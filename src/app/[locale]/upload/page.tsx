@@ -190,7 +190,7 @@ export default function UploadPage() {
       .catch(console.error);
   }, []);
 
-  // 영상 ObjectURL 생성 & 정리
+  // 영상 ObjectURL 생성 & 재생 시간(duration) 추출
   useEffect(() => {
     if (!file) {
       setVideoPreviewUrl(null);
@@ -199,7 +199,21 @@ export default function UploadPage() {
     }
     const url = URL.createObjectURL(file);
     setVideoPreviewUrl(url);
+
+    let cancelled = false;
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.onloadedmetadata = () => {
+      if (!cancelled && Number.isFinite(probe.duration) && probe.duration > 0) {
+        setVideoDurationSec(probe.duration);
+      }
+    };
+    probe.src = url;
+
     return () => {
+      cancelled = true;
+      probe.removeAttribute('src');
+      probe.load();
       URL.revokeObjectURL(url);
     };
   }, [file]);
@@ -421,6 +435,7 @@ export default function UploadPage() {
           difficulty: difficulty as Difficulty,
           visibility: visibility as Visibility,
           price,
+          duration: Math.max(0, Math.round(videoDurationSec || 0)),
           clinical: hasClinicalData ? clinical : undefined,
           consentAgreed,
         },

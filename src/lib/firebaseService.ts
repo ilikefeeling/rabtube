@@ -207,7 +207,7 @@ export async function toggleLike(
 export function uploadCaseVideo(
   file: File,
   userId: string,
-  metadata: Omit<CaseVideo, 'id' | 'userId' | 'userProfile' | 'videoUrl' | 'thumbnailUrl' | 'duration' | 'views' | 'likes' | 'createdAt' | 'updatedAt'>,
+  metadata: Omit<CaseVideo, 'id' | 'userId' | 'userProfile' | 'videoUrl' | 'thumbnailUrl' | 'duration' | 'views' | 'likes' | 'createdAt' | 'updatedAt'> & { duration?: number },
   userProfile: UserProfile,
   thumbnailFile: File | Blob | null,
   onProgress: (p: UploadProgress) => void
@@ -258,7 +258,7 @@ export function uploadCaseVideo(
           ...metadata,
           videoUrl,
           thumbnailUrl,
-          duration: 0,
+          duration: Math.max(0, Math.round(metadata.duration ?? 0)),
           views: 0,
           likes: [],
           createdAt: serverTimestamp(),
@@ -367,6 +367,16 @@ export function updateCaseVideo(
       onProgress({ phase: 'error', percent: 0, error: e.message });
       reject(e);
     }
+  });
+}
+
+export async function quickUpdateCase(
+  caseId: string,
+  patch: { visibility?: CaseVideo['visibility']; price?: number }
+) {
+  await updateDoc(doc(db, COLLECTIONS.CASES, caseId), {
+    ...patch,
+    updatedAt: serverTimestamp(),
   });
 }
 
