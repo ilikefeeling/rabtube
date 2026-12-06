@@ -25,6 +25,7 @@ export default function EditPage({ params }: { params: { id: string } }) {
   const router = useRouter();
 
   const [file, setFile] = useState<File | null>(null);
+  const [newVideoDuration, setNewVideoDuration] = useState<number | null>(null);
   const [progress, setProgress] = useState<UploadProgress>({ phase: 'idle', percent: 0 });
 
   const [thumbnails, setThumbnails] = useState<string[]>([]);
@@ -119,7 +120,7 @@ export default function EditPage({ params }: { params: { id: string } }) {
     getCustomMaterials().then(list => setCustomMaterialsList(list)).catch(console.error);
   }, []);
 
-  // 영상 파일 변경 시 썸네일 추출 (새 파일 선택 시만 자동 작동)
+  // 영상 파일 변경 시 썸네일 및 재생 시간(duration) 추출 (새 파일 선택 시만 자동 작동)
   useEffect(() => {
     if (file) {
       setIsGeneratingThumbnails(true);
@@ -129,9 +130,27 @@ export default function EditPage({ params }: { params: { id: string } }) {
         setSelectedThumbnailIndex(0);
         setCustomThumbnail(null);
       });
+
+      const url = URL.createObjectURL(file);
+      let cancelled = false;
+      const probe = document.createElement('video');
+      probe.preload = 'metadata';
+      probe.onloadedmetadata = () => {
+        if (!cancelled && Number.isFinite(probe.duration) && probe.duration > 0) {
+          setNewVideoDuration(Math.round(probe.duration));
+        }
+      };
+      probe.src = url;
+      return () => {
+        cancelled = true;
+        probe.removeAttribute('src');
+        probe.load();
+        URL.revokeObjectURL(url);
+      };
     } else {
       setThumbnails([]);
       setCustomThumbnail(null);
+      setNewVideoDuration(null);
       setSelectedThumbnailIndex(-1); // 기존 썸네일 유지
     }
   }, [file]);
@@ -185,7 +204,12 @@ export default function EditPage({ params }: { params: { id: string } }) {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: { 'video/mp4': ['.mp4'], 'video/webm': ['.webm'] },
+    accept: {
+      'video/mp4': ['.mp4'],
+      'video/quicktime': ['.mov'],
+      'video/webm': ['.webm'],
+      'video/x-msvideo': ['.avi'],
+    },
     maxSize: 2 * 1024 * 1024 * 1024, // 2GB
     maxFiles: 1,
   });
@@ -277,6 +301,7 @@ export default function EditPage({ params }: { params: { id: string } }) {
           difficulty: difficulty as Difficulty,
           visibility: visibility as Visibility,
           price,
+          ...(file && newVideoDuration ? { duration: newVideoDuration } : {}),
           clinical: hasClinicalData ? clinical : undefined,
           consentAgreed,
         },

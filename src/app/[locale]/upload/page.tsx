@@ -28,12 +28,12 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
-import { uploadCaseVideo, getCustomMaterials } from '@/lib/firebaseService';
+import { uploadCaseVideo, getCustomMaterials, getMyCases } from '@/lib/firebaseService';
 import { getBalance } from '@/lib/pointService';
 import { calculateUploadFeeRab } from '@/lib/billingService';
 import { generateVideoThumbnails, dataURItoBlob, drawTextOnImage } from '@/lib/videoUtils';
 import { DIAGNOSIS_OPTIONS, TECHNIQUE_OPTIONS } from '@/lib/clinicalPresets';
-import { SYSTEMIC_CONDITIONS } from '@/types';
+import { SYSTEMIC_CONDITIONS, RAB_EXCHANGE } from '@/types';
 import type {
   CaseCategory,
   Difficulty,
@@ -76,7 +76,7 @@ interface AiAutoEditorResult {
   suggestedCategory?: CaseCategory;
 }
 
-type UploadStep = 0 | 1 | 2 | 3;
+type UploadStep = 0 | 1 | 2 | 3 | 4;
 
 function formatDuration(sec: number | null): string {
   if (!sec || !Number.isFinite(sec) || sec <= 0) return '--:--';
@@ -91,8 +91,9 @@ function formatDuration(sec: number | null): string {
 export default function UploadPage() {
   const t = useTranslations('Upload');
   const tCat = useTranslations('HomePage');
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const router = useRouter();
+  void router;
 
   const getCatLabel = (key: string) => {
     switch (key) {
@@ -111,6 +112,7 @@ export default function UploadPage() {
   const [step, setStep] = useState<UploadStep>(0);
   const [showEditorComingSoon, setShowEditorComingSoon] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(false);
+  const [completedStats, setCompletedStats] = useState<{ count: number; minutes: number } | null>(null);
 
   const [file, setFile] = useState<File | null>(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
@@ -359,7 +361,7 @@ export default function UploadPage() {
     }
 
     const uploadFee = calculateUploadFeeRab(price);
-    if (userBalance < uploadFee) {
+    if (uploadFee > 0 && userBalance < uploadFee) {
       alert(
         `업로드 수수료(${uploadFee.toLocaleString()} RAB)를 결제하기 위한 잔액이 부족합니다.\n현재 잔액: ${userBalance.toLocaleString()} RAB\n\n먼저 포인트를 충전해 주세요.`
       );
@@ -444,17 +446,58 @@ export default function UploadPage() {
         (p) => setProgress(p)
       );
 
-      setTimeout(() => router.push('/my'), 1500);
+      setIsSubmitting(false);
+      setStep(4);
+      getMyCases(user.uid)
+        .then((list) => {
+          const totalSec = list.reduce((sum, item) => sum + (Number(item.duration) || 0), 0);
+          setCompletedStats({ count: list.length, minutes: Math.floor(totalSec / 60) });
+        })
+        .catch(() => {});
     } catch (e: any) {
       setProgress({ phase: 'error', percent: 0, error: e.message });
       setIsSubmitting(false);
     }
   };
 
+  const handleStartAnotherUpload = () => {
+    setFile(null);
+    setTitle('');
+    setDescription('');
+    setToothNumber('');
+    setSelectedTeeth([]);
+    setTags('');
+    setThumbnailText('');
+    setThumbnails([]);
+    setCustomThumbnail(null);
+    setSelectedThumbnailIndex(0);
+    setDiagnosis([]);
+    setTechnique([]);
+    setSelectedMaterials([]);
+    setBoneClassification('');
+    setPatientAge('');
+    setPatientGender('');
+    setSystemicConditions([]);
+    setProgress({ phase: 'idle', percent: 0 });
+    setCompletedStats(null);
+    setStep(0);
+  };
+
   const isUploading = progress.phase === 'uploading' || progress.phase === 'processing' || isSubmitting;
   const isDone = progress.phase === 'done';
   const isError = progress.phase === 'error';
   const uploadFee = calculateUploadFeeRab(price);
+
+  // 대용량 영상 업로드 중 실수 이탈 방지 (P2-1)
+  useEffect(() => {
+    if (!isUploading) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isUploading]);
 
   const activeThumbPreview = useMemo(() => {
     if (selectedThumbnailIndex === 3 && customThumbUrl) return customThumbUrl;
@@ -468,6 +511,45 @@ export default function UploadPage() {
     { id: 2, label: '세부정보' },
     { id: 3, label: '가격 · 공개 설정' },
   ];
+
+  // 비로그인 상태 진입 시 즉시 카카오 간편 로그인 게이트 안내 (P0-2)
+  if (!authLoading && !user) {
+    return (
+      <div className="min-h-[calc(100vh-56px)] bg-[#EDF2F7] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-2xl border-2 border-[#94A3B8] shadow-xl p-7 text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-[#EEF3F8] text-[#0B1F3A] flex items-center justify-center mx-auto">
+            <Upload size={26} aria-hidden="true" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="text-xl font-extrabold text-[#0B1F3A]">
+              로그인 후 영상을 업로드하세요
+            </h1>
+            <p className="text-xs sm:text-sm text-[#516178] leading-relaxed">
+              카카오 계정으로 3초 만에 시작할 수 있으며, 업로드 수수료는 0 RAB 무료입니다.
+            </p>
+          </div>
+          <div className="space-y-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                window.location.href = '/api/auth/kakao/login';
+              }}
+              className="w-full py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition-opacity hover:opacity-95"
+              style={{ backgroundColor: '#FEE500', color: '#000000' }}
+            >
+              <span>카카오로 3초 만에 시작하기</span>
+            </button>
+            <Link
+              href="/"
+              className="block w-full py-2.5 rounded-xl bg-white hover:bg-[#F7F9FB] border border-[#CBD5E1] text-[#516178] text-xs font-semibold transition-colors"
+            >
+              피드로 돌아가기
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[calc(100vh-56px)] bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-6">
@@ -563,7 +645,7 @@ export default function UploadPage() {
         )}
 
         {/* Stepper Bar (Steps 1 ~ 3) */}
-        {step > 0 && (
+        {step > 0 && step < 4 && (
           <div className="px-5 sm:px-8 py-3.5 border-b border-slate-100 bg-slate-50/70 shrink-0">
             <div className="flex items-center justify-between max-w-2xl mx-auto">
               {STEPS.map((s, idx) => {
@@ -860,30 +942,34 @@ export default function UploadPage() {
                 {/* Left Column: Main Metadata Form */}
                 <div className="lg:col-span-7 space-y-5">
                   <div>
-                    <h2 className="text-base font-bold text-slate-900">세부정보</h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      시청할 치과의사 선생님들이 케이스를 빠르게 이해할 수 있도록 정보를 입력해 주세요.
+                    <h2 className="text-base font-bold text-[#0B1F3A]">세부정보</h2>
+                    <p className="text-xs text-[#516178] mt-0.5">
+                      필수 2개(제목·과목)만 입력해도 바로 다음 단계로 넘어갈 수 있습니다.
                     </p>
                   </div>
 
-                  {/* Title */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-slate-600 uppercase tracking-wide block mb-1.5">
-                      {t('title_label')} <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      className="input-field"
-                      placeholder={t('title_ph')}
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      disabled={isUploading || isDone}
-                    />
-                  </div>
+                  {/* Essential 2-Field Box (P2-2) */}
+                  <div className="rounded-xl border-2 border-[#0B1F3A]/20 bg-[#F8FAFC] p-4 space-y-3.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-[#0B1F3A]">필수 입력 (2항목)</span>
+                      <span className="text-[11px] font-semibold text-teal-700">30초 빠른 등록</span>
+                    </div>
 
-                  {/* Category + Tooth Number */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-600 uppercase tracking-wide block mb-1.5">
+                      <label className="text-xs font-semibold text-[#334155] block mb-1.5">
+                        {t('title_label')} <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        className="input-field"
+                        placeholder={t('title_ph')}
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        disabled={isUploading || isDone}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-[#334155] block mb-1.5">
                         {t('cat_label')} <span className="text-red-500">*</span>
                       </label>
                       <select
@@ -900,27 +986,36 @@ export default function UploadPage() {
                         ))}
                       </select>
                     </div>
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-600 uppercase tracking-wide block mb-1.5">
-                        {t('tooth_label')}
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          className="input-field flex-1"
-                          placeholder="선택 버튼을 클릭하세요"
-                          value={toothNumber}
-                          onChange={(e) => setToothNumber(e.target.value)}
-                          disabled={isUploading || isDone}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setIsToothModalOpen(true)}
-                          disabled={isUploading || isDone}
-                          className="px-3.5 py-2 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded-xl hover:bg-teal-100 disabled:opacity-50 transition-colors shrink-0"
-                        >
-                          {t('tooth_btn')}
-                        </button>
-                      </div>
+                  </div>
+
+                  {/* Optional Fields Header */}
+                  <div className="pt-1 flex items-center justify-between border-t border-[#CBD5E1]">
+                    <span className="text-xs font-bold text-[#516178] pt-3">
+                      선택 입력 (입력할수록 동료 검색 노출이 높아집니다)
+                    </span>
+                  </div>
+
+                  {/* Tooth Number */}
+                  <div>
+                    <label className="text-xs font-semibold text-[#334155] block mb-1.5">
+                      {t('tooth_label')}
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        className="input-field flex-1"
+                        placeholder="선택 버튼을 클릭하세요"
+                        value={toothNumber}
+                        onChange={(e) => setToothNumber(e.target.value)}
+                        disabled={isUploading || isDone}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setIsToothModalOpen(true)}
+                        disabled={isUploading || isDone}
+                        className="px-3.5 py-2 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded-xl hover:bg-teal-100 disabled:opacity-50 transition-colors shrink-0 cursor-pointer"
+                      >
+                        {t('tooth_btn')}
+                      </button>
                     </div>
                   </div>
 
@@ -1537,15 +1632,40 @@ export default function UploadPage() {
                 </div>
               </div>
 
-              {/* Price (RAB) Setting */}
-              <div className="space-y-2.5">
+              {/* Price (RAB) Setting with Quick Presets & KRW Readout (P1-2) */}
+              <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
+                  <label className="text-xs font-bold text-[#334155]">
                     {t('price_label')}
                   </label>
-                  <span className="text-xs font-semibold text-slate-500">
-                    내 보유 잔액: <strong className="text-slate-800">{userBalance.toLocaleString()} RAB</strong>
+                  <span className="text-xs font-semibold text-[#516178] tabular-nums">
+                    내 보유 잔액: <strong className="text-[#0B1F3A]">{userBalance.toLocaleString()} RAB</strong>
                   </span>
+                </div>
+
+                {/* 1-Click Price Presets */}
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { label: '무료 (0)', val: 0 },
+                    { label: '100 RAB', val: 100 },
+                    { label: '300 RAB', val: 300 },
+                    { label: '500 RAB', val: 500 },
+                    { label: '1,000 RAB', val: 1000 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.val}
+                      type="button"
+                      disabled={isUploading || isDone}
+                      onClick={() => setPrice(preset.val)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer tabular-nums ${
+                        price === preset.val
+                          ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white'
+                          : 'bg-white border-[#CBD5E1] text-[#334155] hover:border-[#0B1F3A]'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
                 </div>
 
                 <div className="flex items-center max-w-md">
@@ -1553,7 +1673,7 @@ export default function UploadPage() {
                     type="button"
                     onClick={() => setPrice((p) => Math.max(0, p - 10))}
                     disabled={isUploading || isDone || price <= 0}
-                    className="px-4 py-2.5 border border-slate-200 rounded-l-xl bg-slate-50 text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-50 transition-colors"
+                    className="px-4 py-2.5 border border-[#CBD5E1] rounded-l-xl bg-[#F8FAFC] text-[#334155] font-semibold hover:bg-slate-100 disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     -10
                   </button>
@@ -1570,12 +1690,12 @@ export default function UploadPage() {
                         if (v > 10000) v = 10000;
                         setPrice(v);
                       }}
-                      className="input-field text-center rounded-none border-x-0 w-full pr-16 font-bold text-base"
+                      className="input-field text-center rounded-none border-x-0 w-full pr-16 font-bold text-base tabular-nums"
                       disabled={isUploading || isDone}
                     />
-                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-full pointer-events-none">
-                      <Coins size={12} className="text-amber-500 shrink-0" />
-                      <span className="text-[10px] font-extrabold text-amber-700 tracking-wider">
+                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full pointer-events-none">
+                      <Coins size={12} className="text-amber-600 shrink-0" aria-hidden="true" />
+                      <span className="text-[10px] font-extrabold text-amber-800 tracking-wider">
                         RAB
                       </span>
                     </div>
@@ -1584,32 +1704,38 @@ export default function UploadPage() {
                     type="button"
                     onClick={() => setPrice((p) => Math.min(10000, p + 10))}
                     disabled={isUploading || isDone || price >= 10000}
-                    className="px-4 py-2.5 border border-slate-200 rounded-r-xl bg-slate-50 text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-50 transition-colors"
+                    className="px-4 py-2.5 border border-[#CBD5E1] rounded-r-xl bg-[#F8FAFC] text-[#334155] font-semibold hover:bg-slate-100 disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     +10
                   </button>
                 </div>
 
-                <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/70 rounded-xl p-4 shadow-sm">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-amber-900 flex items-center gap-1.5">
-                      <Info size={14} className="text-amber-600" /> {t('price_range_title')}
-                    </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 bg-white border border-amber-200 text-amber-700 rounded-md">
-                      0 ~ 10,000 RAB · 10 RAB 단위
+                <div className="bg-[#F8FAFC] border-2 border-[#CBD5E1] rounded-xl p-4 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#516178] font-medium">1회 시청 시 원화 참고치</span>
+                    <span className="font-bold text-[#0B1F3A] tabular-nums">
+                      {price === 0
+                        ? '무료 공개'
+                        : `약 ${Math.round(price * RAB_EXCHANGE.usdPerRab * 1400).toLocaleString()}원`}
                     </span>
                   </div>
-                  <div className="h-px bg-amber-200/60 my-2 w-full" />
-                  <div className="flex justify-between items-center">
-                    <span className="text-amber-950 font-extrabold text-sm sm:text-base">
-                      {t('upload_fee')}
-                    </span>
-                    <div className="flex items-center gap-1.5 bg-white px-3 py-1 rounded-lg border border-amber-300 shadow-sm">
-                      <Coins size={16} className="text-amber-600" />
-                      <span className="font-extrabold text-amber-600 text-lg">
-                        {uploadFee.toLocaleString()} <span className="text-xs">RAB</span>
+                  {price > 0 && (
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-[#516178] font-medium">동료 10명 시청 시 예상 수익(80%)</span>
+                      <span className="font-bold text-teal-700 tabular-nums">
+                        +{Math.round(price * 10 * 0.8).toLocaleString()} RAB (약{' '}
+                        {Math.round(price * 10 * 0.8 * RAB_EXCHANGE.usdPerRab * 1400).toLocaleString()}원)
                       </span>
                     </div>
+                  )}
+                  <div className="h-px bg-[#CBD5E1] my-1.5 w-full" />
+                  <div className="flex justify-between items-center">
+                    <span className="text-[#0B1F3A] font-extrabold text-sm">
+                      {t('upload_fee')}
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 font-extrabold text-sm tabular-nums">
+                      {uploadFee.toLocaleString()} RAB (무료)
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1711,12 +1837,72 @@ export default function UploadPage() {
               )}
             </div>
           )}
+
+          {/* --------------------------------------------------------------
+              STEP 4: Post-Upload Completion & Next-Upload Prompt (P1-1)
+          -------------------------------------------------------------- */}
+          {step === 4 && (
+            <div className="p-8 sm:p-12 max-w-xl mx-auto text-center space-y-6">
+              <div className="w-16 h-16 rounded-2xl bg-teal-50 border-2 border-teal-200 text-teal-700 flex items-center justify-center mx-auto">
+                <CheckCircle size={34} aria-hidden="true" />
+              </div>
+
+              <div className="space-y-1.5">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B1F3A]">
+                  임상 영상이 게시되었습니다
+                </h2>
+                <p className="text-sm text-[#516178]">
+                  <strong className="text-[#0B1F3A]">{title}</strong> ({formatDuration(videoDurationSec)})
+                </p>
+              </div>
+
+              {completedStats && (
+                <div className="rounded-xl border-2 border-[#94A3B8] bg-[#F8FAFC] p-4 text-left space-y-2.5">
+                  <p className="text-xs font-bold text-[#0B1F3A]">
+                    AI 안경 무료 임대 자격 진행 현황
+                  </p>
+                  <div className="grid grid-cols-2 gap-3 text-xs tabular-nums">
+                    <div className="bg-white border border-[#CBD5E1] rounded-lg p-3">
+                      <p className="text-[#516178]">업로드 영상</p>
+                      <p className="text-base font-extrabold text-[#0B1F3A] mt-0.5">
+                        {completedStats.count} <span className="text-xs text-[#64748B]">/ 10건</span>
+                      </p>
+                    </div>
+                    <div className="bg-white border border-[#CBD5E1] rounded-lg p-3">
+                      <p className="text-[#516178]">누적 영상 시간</p>
+                      <p className="text-base font-extrabold text-[#0B1F3A] mt-0.5">
+                        {completedStats.minutes}분 <span className="text-xs text-[#64748B]">/ 30분</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={handleStartAnotherUpload}
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0B1F3A] hover:bg-[#132E52] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Upload size={16} aria-hidden="true" />
+                  <span>영상 하나 더 올리기</span>
+                </button>
+                <Link
+                  href="/my"
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-[#F7F9FB] border-2 border-[#94A3B8] text-[#0B1F3A] text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <span>크리에이터 스튜디오에서 보기</span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* ================================================================
             BOTTOM STICKY ACTION BAR (Steps 1 ~ 3)
         ================================================================ */}
-        {step > 0 && (
+        {step > 0 && step < 4 && (
           <div className="px-5 sm:px-6 h-16 border-t border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2 text-xs text-slate-500 min-w-0">
               {isUploading ? (

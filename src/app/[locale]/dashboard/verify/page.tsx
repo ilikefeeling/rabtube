@@ -4,13 +4,14 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { useRouter } from 'next/navigation';
 import { uploadLicenseFile, submitLicenseForReview } from '@/lib/firebaseService';
-import { UploadCloud, CheckCircle, AlertCircle, FileText, Loader2 } from 'lucide-react';
+import { UploadCloud, CheckCircle, AlertCircle, FileText, Loader2, RefreshCw, LogOut, ArrowRight } from 'lucide-react';
+import Link from 'next/link';
 import { UploadProgress } from '@/types';
 
 const REGIONS = ['서울','경기','인천','부산','대구','광주','대전','울산','세종','강원','충북','충남','전북','전남','경북','경남','제주'];
 
 export default function VerifyPage() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, signOut } = useAuth();
   const router = useRouter();
 
   const [form, setForm] = useState({
@@ -122,23 +123,67 @@ export default function VerifyPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 py-12">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-teal-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <FileText className="text-teal-600" size={32} />
+    <div className="min-h-screen bg-[#EDF2F7] flex items-center justify-center p-4 py-12">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border-2 border-[#94A3B8] p-7 sm:p-8">
+        <div className="text-center mb-7">
+          <div className="w-14 h-14 bg-teal-50 border border-teal-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <FileText className="text-teal-700" size={28} aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800 mb-2">면허증 인증 및 추가 정보</h1>
-          <p className="text-slate-500 text-sm">
-            원활한 커뮤니티 활동을 위해<br />아래 정보와 면허증 사본을 등록해 주세요.
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#0B1F3A] mb-1.5">치과의사 면허 인증</h1>
+          <p className="text-[#516178] text-xs sm:text-sm leading-relaxed">
+            면허 인증이 완료되면 임상 영상 업로드와<br />건별 시청 수익 정산을 바로 시작할 수 있습니다.
           </p>
         </div>
 
         {profile.status === 'pending' ? (
-          <div className="bg-blue-50 border border-blue-100 rounded-xl p-6 text-center">
-            <CheckCircle className="text-blue-500 mx-auto mb-3" size={32} />
-            <h3 className="font-semibold text-blue-800 mb-1">관리자 검토 중입니다</h3>
-            <p className="text-blue-600 text-sm">제출하신 정보를 확인 중입니다.<br/>검토는 최대 24시간이 소요될 수 있습니다.</p>
+          <div className="space-y-5">
+            <div className="bg-[#F8FAFC] border-2 border-[#94A3B8] rounded-xl p-5 text-center space-y-2">
+              <CheckCircle className="text-teal-700 mx-auto" size={30} aria-hidden="true" />
+              <h2 className="font-bold text-[#0B1F3A] text-base">관리자 검토가 진행 중입니다</h2>
+              <p className="text-[#516178] text-xs leading-relaxed">
+                제출해 주신 면허 정보를 확인하고 있습니다. 승인 완료 시 즉시 업로드와 피드 열람이 열립니다(최대 24시간 소요).
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 space-y-2.5 text-xs text-[#334155]">
+              <p className="font-bold text-[#0B1F3A]">승인 대기 동안 첫 업로드 미리 준비하기</p>
+              <ul className="space-y-1.5 text-[#516178] leading-relaxed">
+                <li>• 환자 얼굴·성명 등 개인정보가 노출되지 않은 임상 영상 1편 준비</li>
+                <li>• 아이폰 촬영 시 [설정 → 카메라 → 포맷 → 높은 호환성] 권장</li>
+                <li>• 업로드 수수료 0 RAB 무료 · 10건 / 30분 달성 시 AI 안경 무료 임대 대상</li>
+              </ul>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="w-full py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#132E52] text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <RefreshCw size={15} aria-hidden="true" />
+                <span>승인 상태 새로고침</span>
+              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/about"
+                  className="py-2.5 rounded-xl bg-white hover:bg-[#F7F9FB] border border-[#CBD5E1] text-[#0B1F3A] text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors"
+                >
+                  <span>서비스 소개</span>
+                  <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await signOut();
+                    router.push('/auth/login');
+                  }}
+                  className="py-2.5 rounded-xl bg-white hover:bg-rose-50 border border-[#CBD5E1] text-rose-600 text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                >
+                  <LogOut size={13} aria-hidden="true" />
+                  <span>로그아웃</span>
+                </button>
+              </div>
+            </div>
           </div>
         ) : profile.status === 'rejected' ? (
           <div className="bg-red-50 border border-red-100 rounded-xl p-6 text-center mb-6">

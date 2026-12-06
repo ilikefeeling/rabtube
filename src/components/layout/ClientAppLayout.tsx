@@ -22,22 +22,23 @@ export default function ClientAppLayout({ children }: { children: React.ReactNod
 
   const isAuthPage = pathname?.includes('/auth/');
   const isVerifyPage = pathname?.includes('/dashboard/verify');
+  const isAboutPage = pathname?.includes('/about');
   const needsVerification = user && profile && ['associate', 'pending', 'rejected'].includes(profile.status);
 
-  // 로그인한 미승인 유저만 강제 리다이렉트 (비로그인 유저는 자유 탐색 허용)
+  // 로그인한 미승인 유저만 면허 인증 페이지로 안내 (비로그인 유저 및 /about 안내는 자유 탐색 허용)
   useEffect(() => {
-    if (!authLoading && user && needsVerification && !isVerifyPage && !isAuthPage) {
+    if (!authLoading && user && needsVerification && !isVerifyPage && !isAuthPage && !isAboutPage) {
       router.push('/dashboard/verify');
     }
-  }, [authLoading, user, needsVerification, isVerifyPage, isAuthPage, router]);
+  }, [authLoading, user, needsVerification, isVerifyPage, isAuthPage, isAboutPage, router]);
 
   if (isAuthPage) {
     return <>{children}</>;
   }
 
   // 리다이렉션 도중 화면 깜빡임 방지
-  if (needsVerification && !isVerifyPage) {
-    return <div className="h-screen bg-slate-50 flex items-center justify-center">인증 상태를 확인 중입니다...</div>;
+  if (needsVerification && !isVerifyPage && !isAboutPage) {
+    return <div className="h-screen bg-[#EDF2F7] flex items-center justify-center text-sm font-semibold text-[#516178]">인증 상태를 확인 중입니다…</div>;
   }
 
   return (

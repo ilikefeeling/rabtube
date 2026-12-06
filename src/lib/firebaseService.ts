@@ -298,7 +298,7 @@ export function uploadCaseVideo(
 export function updateCaseVideo(
   caseId: string,
   userId: string,
-  metadata: Partial<Omit<CaseVideo, 'id' | 'userId' | 'userProfile' | 'videoUrl' | 'thumbnailUrl' | 'duration' | 'views' | 'likes' | 'createdAt' | 'updatedAt'>>,
+  metadata: Partial<Omit<CaseVideo, 'id' | 'userId' | 'userProfile' | 'videoUrl' | 'thumbnailUrl' | 'duration' | 'views' | 'likes' | 'createdAt' | 'updatedAt'>> & { duration?: number },
   file: File | null,
   oldVideoUrl: string | null,
   thumbnailFile: File | Blob | null,

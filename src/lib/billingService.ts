@@ -36,11 +36,10 @@ export function calculateBilling(rabAmount: number) {
   };
 }
 
-// 업로드 시 부과되는 일회성 과금(RAB) 계산: 설정 열람 금액 * 과금율
-export function calculateUploadFeeRab(priceRab: number): number {
-  if (priceRab <= 0) return 0;
-  const billing = calculateBilling(priceRab);
-  return Math.max(1, Math.round(priceRab * (billing.rate / 100)));
+// 업로드 시 부과되는 일회성 과금(RAB): 업로더 확보 정책에 따라 전 구간 0 RAB 무료 적용
+export function calculateUploadFeeRab(_priceRab: number): number {
+  void _priceRab;
+  return 0;
 }
 
 // $10 부터 구매 가능해야 하므로 최소값을 계산
