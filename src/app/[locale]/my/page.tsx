@@ -27,11 +27,13 @@ import {
   SlidersHorizontal,
   Wallet,
   Calendar,
+  BookOpen,
 } from 'lucide-react';
 import VideoPlayer from '@/components/VideoPlayer';
 import { getMyCases, deleteCaseVideo, quickUpdateCase } from '@/lib/firebaseService';
 import { getBalance, getTransactions } from '@/lib/pointService';
 import { useAuth } from '@/lib/AuthContext';
+import { useUIStore } from '@/store/uiStore';
 import type {
   CaseCategory,
   CaseVideo,
@@ -79,6 +81,7 @@ function formatDateKr(d: Date): string {
 
 export default function MyCasesPage() {
   const { user, profile, loading: authLoading } = useAuth();
+  const { setIsUploaderGuideOpen } = useUIStore();
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<StudioTab>('content');
@@ -678,12 +681,21 @@ export default function MyCasesPage() {
                 <p className="text-xs sm:text-sm text-slate-500 mt-1.5 max-w-md mx-auto">
                   첫 임상 영상을 업로드하면 이곳에서 조회수·건별 수익·AI 안경 무료 임대 진행 현황을 한눈에 관리할 수 있습니다.
                 </p>
-                <Link
-                  href="/upload"
-                  className="mt-5 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold inline-flex items-center gap-1.5 shadow-md"
-                >
-                  <Plus size={15} /> 첫 동영상 업로드
-                </Link>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                  <Link
+                    href="/upload"
+                    className="px-6 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#132E52] text-white text-sm font-bold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Plus size={15} aria-hidden="true" /> 첫 동영상 업로드
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setIsUploaderGuideOpen(true)}
+                    className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#F7F9FB] border-2 border-[#94A3B8] text-[#0B1F3A] text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <BookOpen size={15} className="text-teal-700" aria-hidden="true" /> 업로더 가이드
+                  </button>
+                </div>
               </div>
             ) : filteredCases.length === 0 ? (
               <div className="py-16 px-6 text-center text-sm text-slate-500">

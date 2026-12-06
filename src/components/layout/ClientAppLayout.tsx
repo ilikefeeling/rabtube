@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/AuthContext';
 import Header from '@/components/Header';
 import Sidebar from '@/components/Sidebar';
 import Footer from '@/components/Footer';
+import UploaderGuideModal from '@/components/UploaderGuideModal';
 import { useUIStore } from '@/store/uiStore';
 
 export default function ClientAppLayout({ children }: { children: React.ReactNode }) {
@@ -51,6 +52,7 @@ export default function ClientAppLayout({ children }: { children: React.ReactNod
           <Footer />
         </main>
       </div>
+      <UploaderGuideModal />
     </div>
   );
 }

@@ -12,13 +12,14 @@ import {
   X,
   Info,
   Users,
+  BookOpen,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 
 export default function MobileDrawer() {
-  const { isDrawerOpen, setIsDrawerOpen } = useUIStore();
+  const { isDrawerOpen, setIsDrawerOpen, setIsUploaderGuideOpen } = useUIStore();
   const pathname = usePathname();
   const normalizedPath = pathname.replace(/^\/[a-zA-Z]{2}/, '') || '/';
   const { profile } = useAuth();
@@ -124,6 +125,20 @@ export default function MobileDrawer() {
               </Link>
             );
           })}
+
+          <div className="pt-3 mt-3 border-t border-[#CBD5E1]">
+            <button
+              type="button"
+              onClick={() => {
+                setIsDrawerOpen(false);
+                setIsUploaderGuideOpen(true);
+              }}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border-2 border-[#94A3B8] bg-[#F8FAFC] hover:border-[#0B1F3A] hover:bg-white text-[#0B1F3A] font-bold transition-colors cursor-pointer"
+            >
+              <BookOpen size={18} className="text-teal-700 shrink-0" aria-hidden="true" />
+              <span className="text-[13.5px] tracking-[-0.01em]">업로더 가이드</span>
+            </button>
+          </div>
 
           {adminItems.length > 0 && (
             <>
