@@ -70,7 +70,7 @@ export default function Header() {
   const initials = profile?.name?.slice(0, 1) ?? '?';
 
   return (
-    <header className="bg-white/95 backdrop-blur-md sticky top-0 z-40 border-b border-[#CBD5E1] h-14 flex items-center justify-between px-3 sm:px-5 gap-3">
+    <header className="bg-white/95 backdrop-blur-md sticky top-0 z-40 border-b-2 border-[#CBD5E1] h-14 flex items-center justify-between px-3 sm:px-5 gap-3">
       {/* Left: Sidebar Toggle & Brand */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
         <button

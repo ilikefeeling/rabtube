@@ -491,7 +491,7 @@ export default function UploadPage() {
         role="dialog"
         aria-modal="true"
         aria-label="동영상 업로드"
-        className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-[#E5EAF0] overflow-hidden flex flex-col max-h-[calc(100vh-92px)] overscroll-contain"
+        className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl border-2 border-[#94A3B8] overflow-hidden flex flex-col max-h-[calc(100vh-92px)] overscroll-contain"
       >
         {/* Top Modal Header */}
         <div className="px-5 sm:px-6 h-14 sm:h-16 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0 bg-white">

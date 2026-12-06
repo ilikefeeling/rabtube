@@ -315,7 +315,7 @@ export default function MyCasesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F1F5F9]">
+    <div className="min-h-screen bg-[#EDF2F7]">
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* ================================================================
             STUDIO HEADER
@@ -456,7 +456,7 @@ export default function MyCasesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#CBD5E1] border-t border-[#CBD5E1] bg-[#F8FAFC]">
+          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x-2 divide-[#CBD5E1] border-t-2 border-[#CBD5E1] bg-[#F8FAFC]">
             <div className="px-5 py-3.5 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs text-[#516178]">회원가입</p>
@@ -505,7 +505,7 @@ export default function MyCasesPage() {
         <div
           role="tablist"
           aria-label="크리에이터 스튜디오 탭"
-          className="border-b border-[#CBD5E1] flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide"
+          className="border-b-2 border-[#CBD5E1] flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide"
         >
           {[
             { id: 'content' as StudioTab, label: '콘텐츠', count: metrics.totalCount, icon: Film },

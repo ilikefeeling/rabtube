@@ -6,12 +6,12 @@
   --font-sans: 'Pretendard Variable', Pretendard, var(--font-sans-latin, 'DM Sans'), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-serif: 'DM Serif Display', Georgia, serif;
 
-  /* RabTube Clinical Editorial Palette (High-Clarity Clinic Monitor Contrast) */
+  /* RabTube Clinical Editorial Palette (High-Clarity 2px Box Framing) */
   --rab-ink: #0B1F3A;
   --rab-ink-muted: #516178;
-  --rab-canvas: #F1F5F9;
+  --rab-canvas: #EDF2F7;
   --rab-surface: #FFFFFF;
-  --rab-border: #B8C4D4;
+  --rab-border: #94A3B8;
   --rab-border-soft: #CBD5E1;
   --rab-teal: #0D9488;
   --rab-teal-hover: #0F766E;
@@ -91,8 +91,19 @@
            bg-white transition-colors;
   }
   .card {
-    @apply bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] overflow-hidden;
+    @apply bg-white rounded-2xl border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.06)] overflow-hidden;
   }
+}
+
+/* Global bold 2px box borders so section boundaries are unmistakably clear across ALL pages */
+main div.bg-white[class*="rounded-2xl"][class*="border"]:not([class*="border-0"]):not([class*="border-dashed"]):not([class*="border-teal-"]):not([class*="border-rose-"]):not([class*="border-red-"]):not([class*="border-amber-"]):not([class*="border-blue-"]),
+main div.bg-white[class*="rounded-xl"][class*="border"]:not([class*="border-0"]):not([class*="border-dashed"]):not([class*="border-teal-"]):not([class*="border-rose-"]):not([class*="border-red-"]):not([class*="border-amber-"]):not([class*="border-blue-"]),
+main section.bg-white[class*="rounded-2xl"][class*="border"],
+main dl.bg-white[class*="rounded-2xl"][class*="border"],
+main article.bg-white[class*="rounded-2xl"][class*="border"] {
+  border-width: 2px;
+  border-color: #94A3B8;
+  box-shadow: 0 2px 6px rgba(11, 31, 58, 0.06);
 }
 
 .scrollbar-hide {

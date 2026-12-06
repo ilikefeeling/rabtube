@@ -69,14 +69,14 @@ export default function HomePage() {
 
   if (!mounted || authLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[calc(100vh-56px)] bg-[#F7F9FB]">
+      <div className="flex items-center justify-center min-h-[calc(100vh-56px)] bg-[#EDF2F7]">
         <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="bg-[#F7F9FB] flex flex-col min-h-full">
+    <div className="bg-[#EDF2F7] flex flex-col min-h-full">
       {/* Editorial Deep Navy Banner for Visitors (Single Bold Focal Point) */}
       {!user && (
         <section className="bg-[#0B1F3A] text-white px-4 sm:px-6 py-5 border-b border-slate-800">
@@ -113,7 +113,7 @@ export default function HomePage() {
       )}
 
       {/* Sticky Category Filter Bar */}
-      <div className="bg-white/95 backdrop-blur-sm sticky top-0 z-30 border-b border-[#E5EAF0]">
+      <div className="bg-white/95 backdrop-blur-sm sticky top-0 z-30 border-b-2 border-[#CBD5E1]">
         <div className="px-4 sm:px-6 py-2.5">
           <div
             role="tablist"

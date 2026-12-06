@@ -94,11 +94,11 @@ export default function VideoCard({ video, onClick }: Props) {
     <button
       type="button"
       onClick={() => onClick(video)}
-      className="flex flex-col text-left cursor-pointer group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F9FB]"
+      className="flex flex-col text-left cursor-pointer group bg-white border-2 border-[#94A3B8] hover:border-[#0B1F3A] rounded-2xl p-2.5 shadow-[0_2px_6px_rgba(11,31,58,0.06)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#EDF2F7]"
     >
       {/* Thumbnail — Unobstructed at rest, subtle reveal on hover */}
       <div
-        className="relative w-full aspect-video rounded-2xl overflow-hidden border border-[#E5EAF0] shadow-sm"
+        className="relative w-full aspect-video rounded-xl overflow-hidden border border-[#CBD5E1]"
         style={{ background: bgColor }}
       >
         {video.thumbnailUrl ? (

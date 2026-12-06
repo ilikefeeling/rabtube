@@ -118,7 +118,7 @@ export default function LandingPage() {
       {/* ================================================================
           1. HERO — Left-Aligned Clinical Editorial Layout
       ================================================================ */}
-      <section className="border-b border-[#CBD5E1]">
+      <section className="border-b-2 border-[#CBD5E1]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7 space-y-6">
@@ -207,7 +207,7 @@ export default function LandingPage() {
 
             {/* Right: Real Photography Frame + Editorial Caption */}
             <div className="lg:col-span-5 space-y-3">
-              <div className="relative aspect-[16/11] w-full rounded-2xl overflow-hidden border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.08)] bg-[#0B1F3A]">
+              <div className="relative aspect-[16/11] w-full rounded-2xl overflow-hidden border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.08)] bg-[#0B1F3A]">
                 <Image
                   src="/images/promo-ai-glasses.jpg"
                   alt={isKo ? '1인칭 치과 임상 촬영용 AI 스마트 안경' : 'AI smart glasses for POV dental recording'}
@@ -239,7 +239,7 @@ export default function LandingPage() {
       {/* ================================================================
           2. HOW IT WORKS — 3 Crisp White Bordered Step Cards on #F1F5F9
       ================================================================ */}
-      <section id="flow" className="bg-[#F1F5F9] border-b border-[#CBD5E1]">
+      <section id="flow" className="bg-[#EDF2F7] border-b-2 border-[#CBD5E1]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
           <div className="max-w-xl mb-10">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-[-0.025em]">
@@ -256,7 +256,7 @@ export default function LandingPage() {
             {steps.map((item) => (
               <div
                 key={item.label}
-                className="bg-white border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] rounded-2xl p-6 space-y-2.5"
+                className="bg-white border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.06)] rounded-2xl p-6 space-y-2.5"
               >
                 <span className="text-xs font-bold text-teal-700">{item.label}</span>
                 <h3 className="text-base sm:text-lg font-bold text-[#0B1F3A]">{item.title}</h3>
@@ -270,7 +270,7 @@ export default function LandingPage() {
       {/* ================================================================
           3. REVENUE SIMULATOR — Clean Light Financial Sheet
       ================================================================ */}
-      <section id="calculator" className="bg-white border-b border-[#CBD5E1]">
+      <section id="calculator" className="bg-white border-b-2 border-[#CBD5E1]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
           <div className="max-w-xl mb-10">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-[-0.025em]">
@@ -285,7 +285,7 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
             {/* Sliders */}
-            <div className="lg:col-span-7 space-y-6 bg-white border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] rounded-2xl p-6 sm:p-7">
+            <div className="lg:col-span-7 space-y-6 bg-white border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.06)] rounded-2xl p-6 sm:p-7">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="calc-uploads" className="font-semibold text-[#334155]">
@@ -363,7 +363,7 @@ export default function LandingPage() {
             </div>
 
             {/* Clean Financial Readout */}
-            <div className="lg:col-span-5 bg-[#F8FAFC] border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] rounded-2xl p-6 sm:p-7 space-y-5">
+            <div className="lg:col-span-5 bg-[#F8FAFC] border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.06)] rounded-2xl p-6 sm:p-7 space-y-5">
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-[#516178]">{t('calc_rev_out_2')}</span>
@@ -402,7 +402,7 @@ export default function LandingPage() {
       {/* ================================================================
           4. TRUST & CLINICAL STANDARDS — 2-Column Definition List
       ================================================================ */}
-      <section id="policy" className="bg-[#F1F5F9] border-b border-[#CBD5E1]">
+      <section id="policy" className="bg-[#EDF2F7] border-b-2 border-[#CBD5E1]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-4 space-y-2">
@@ -416,7 +416,7 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <dl className="lg:col-span-8 bg-white border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] rounded-2xl divide-y divide-[#CBD5E1] px-6">
+            <dl className="lg:col-span-8 bg-white border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.06)] rounded-2xl divide-y divide-[#CBD5E1] px-6">
               {principles.map((p) => (
                 <div key={p.title} className="py-5 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6">
                   <dt className="sm:col-span-4 text-sm font-bold text-[#0B1F3A]">{p.title}</dt>
