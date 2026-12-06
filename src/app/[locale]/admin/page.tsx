@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Users, Coins, TrendingUp, TrendingDown, Clock,
+  Users, TrendingUp, Clock,
   RefreshCw, ChevronRight, AlertTriangle, CheckCircle,
-  Search, Filter, MoreVertical, Zap, X, ImagePlus,
+  Search, X, ImagePlus, ShieldCheck, Glasses, Download, ArrowDownToLine,
 } from 'lucide-react';
-import Header from '@/components/Header';
 import StatCard from '@/components/admin/StatCard';
 import AdjustModal from '@/components/admin/AdjustModal';
 import FeeSimulator from '@/components/admin/FeeSimulator';
@@ -15,16 +15,40 @@ import { useAuth } from '@/lib/AuthContext';
 import { db } from '@/lib/firebase';
 import {
   doc, getDoc, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc,
-  query, orderBy, where, serverTimestamp
+  query, orderBy, serverTimestamp
 } from 'firebase/firestore';
 import { uploadGenericImage } from '@/lib/firebaseService';
 import { useAdmin } from '@/hooks/useAdmin';
 import {
   updateMemberStatus,
   confirmAllPendingTransactions,
+  getCreatorUploadStats,
   type MemberWithBalance,
+  type CreatorUploadStat,
 } from '@/lib/adminService';
 import type { PointTxType } from '@/types';
+
+interface WaitlistEntry {
+  id: string;
+  role: 'creator' | 'learner' | 'both' | string;
+  name: string;
+  org: string;
+  email: string;
+  phone: string;
+  source: string;
+  wantsAiGlasses: boolean;
+  status: string;
+  createdAt: string | null;
+}
+
+const WAITLIST_ROLE_LABEL: Record<string, string> = {
+  creator: '크리에이터',
+  learner: '시청자',
+  both: '크리에이터 · 시청자',
+};
+
+const AI_GLASSES_REQUIRED_CASES = 10;
+const AI_GLASSES_REQUIRED_SECONDS = 30 * 60;
 
 const TX_LABELS: Record<PointTxType, string> = {
   SIGNUP_BONUS:         '가입 보너스',
@@ -71,9 +95,17 @@ export default function AdminPage() {
   const router = useRouter();
   const { stats, members, recentTxs, loading, error, refresh, isAdmin } = useAdmin();
 
-  const [activeTab, setActiveTab]       = useState<'overview' | 'members' | 'txs' | 'materials' | 'supply' | 'settings' | 'marketplace' | 'simulator'>('overview');
+  const [activeTab, setActiveTab]       = useState<'overview' | 'waitlist' | 'marketplace' | 'members' | 'txs' | 'materials' | 'supply' | 'settings' | 'simulator'>('overview');
   const [searchQuery, setSearchQuery]   = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'deleted'>('all');
+
+  const [waitlistItems, setWaitlistItems] = useState<WaitlistEntry[]>([]);
+  const [waitlistLoading, setWaitlistLoading] = useState(false);
+  const [waitlistError, setWaitlistError] = useState('');
+  const [onlyAiGlasses, setOnlyAiGlasses] = useState(false);
+  const [waitlistSearch, setWaitlistSearch] = useState('');
+  const [uploadStats, setUploadStats] = useState<Record<string, CreatorUploadStat>>({});
+  const [creatorFilter, setCreatorFilter] = useState<'qualified' | 'active' | 'all'>('active');
 
   const [adminMaterials, setAdminMaterials] = useState<string[]>([]);
   const [newMaterialName, setNewMaterialName] = useState('');
@@ -164,6 +196,114 @@ export default function AdminPage() {
       setMarketLoading(false);
     }
   }, []);
+
+  const loadWaitlistAndEligibility = useCallback(async () => {
+    if (!user) return;
+    setWaitlistLoading(true);
+    setWaitlistError('');
+    try {
+      const token = await user.getIdToken();
+      const [res, statsMap] = await Promise.all([
+        fetch('/api/waitlist', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        getCreatorUploadStats(),
+      ]);
+      setUploadStats(statsMap);
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || '사전 등록 목록을 불러오지 못했습니다.');
+      }
+      setWaitlistItems(Array.isArray(data.items) ? data.items : []);
+    } catch (err: any) {
+      console.error('Failed to load waitlist:', err);
+      setWaitlistError(err?.message || '사전 등록 목록 조회 중 오류가 발생했습니다.');
+    } finally {
+      setWaitlistLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (activeTab === 'waitlist' && isAdmin) {
+      loadWaitlistAndEligibility();
+    }
+  }, [activeTab, isAdmin, loadWaitlistAndEligibility]);
+
+  const filteredWaitlist = useMemo(() => {
+    const q = waitlistSearch.trim().toLowerCase();
+    return waitlistItems.filter((item) => {
+      if (onlyAiGlasses && !item.wantsAiGlasses) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.org.toLowerCase().includes(q) ||
+        item.email.toLowerCase().includes(q) ||
+        item.phone.toLowerCase().includes(q)
+      );
+    });
+  }, [waitlistItems, onlyAiGlasses, waitlistSearch]);
+
+  const creatorEligibilityRows = useMemo(() => {
+    return members
+      .map((m) => {
+        const st = uploadStats[m.uid] ?? { caseCount: 0, totalDurationSec: 0 };
+        const isQualified =
+          st.caseCount >= AI_GLASSES_REQUIRED_CASES &&
+          st.totalDurationSec >= AI_GLASSES_REQUIRED_SECONDS;
+        return {
+          ...m,
+          caseCount: st.caseCount,
+          totalDurationSec: st.totalDurationSec,
+          isQualified,
+        };
+      })
+      .filter((row) => {
+        if (creatorFilter === 'qualified') return row.isQualified;
+        if (creatorFilter === 'active') return row.caseCount > 0;
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.isQualified !== b.isQualified) return a.isQualified ? -1 : 1;
+        if (b.caseCount !== a.caseCount) return b.caseCount - a.caseCount;
+        return b.totalDurationSec - a.totalDurationSec;
+      });
+  }, [members, uploadStats, creatorFilter]);
+
+  const qualifiedCreatorCount = useMemo(
+    () =>
+      members.filter((m) => {
+        const st = uploadStats[m.uid];
+        return (
+          st &&
+          st.caseCount >= AI_GLASSES_REQUIRED_CASES &&
+          st.totalDurationSec >= AI_GLASSES_REQUIRED_SECONDS
+        );
+      }).length,
+    [members, uploadStats]
+  );
+
+  const handleDownloadWaitlistCsv = () => {
+    const headers = ['등록일', '이름', '소속/병원', '역할', '연락처', '이메일', 'AI안경지원', '유입경로'];
+    const escapeCell = (v: string) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredWaitlist.map((w) => [
+      w.createdAt ? new Date(w.createdAt).toLocaleString('ko-KR') : '-',
+      w.name,
+      w.org,
+      WAITLIST_ROLE_LABEL[w.role] || w.role,
+      w.phone,
+      w.email,
+      w.wantsAiGlasses ? '지원' : '미선택',
+      w.source,
+    ]);
+    const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map(escapeCell).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rabtube-waitlist-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   useEffect(() => {
     if (activeTab === 'marketplace') {
@@ -338,9 +478,10 @@ export default function AdminPage() {
 
   const TABS = [
     { id: 'overview', label: '개요' },
+    { id: 'waitlist', label: '사전 등록 · AI 안경' },
     { id: 'marketplace', label: '마켓플레이스 관리' },
     { id: 'members',  label: `회원 관리 (${members.length})` },
-    { id: 'txs',      label: `트랜잭션 (실시간)` },
+    { id: 'txs',      label: '트랜잭션 (실시간)' },
     { id: 'materials', label: '재료 관리' },
     { id: 'supply',   label: 'RAB 공급 현황' },
     { id: 'settings', label: '플랫폼 설정' },
@@ -349,67 +490,95 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-[#EDF2F7]">
-      <div className="bg-[#0d2137] border-t border-white/5">
-        <div className="max-w-7xl mx-auto px-6 h-10 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Zap size={12} className="text-amber-400" />
-            <span className="text-amber-400 font-medium">Admin Console</span>
-            <span>·</span>
-            <span>{profile?.name} 관리자</span>
+      <div className="bg-white border-b-2 border-[#CBD5E1]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-[#0B1F3A] text-white flex items-center justify-center shrink-0">
+              <ShieldCheck size={16} aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-sm font-extrabold text-[#0B1F3A] leading-tight">
+                RabTube 관리자 콘솔
+              </p>
+              <p className="text-[11px] font-medium text-[#516178]">
+                {profile?.name || '최고'} 관리자
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
+
+          <div className="flex flex-wrap items-center gap-2">
             {confirmResult && (
-              <span className="text-xs text-teal-400">{confirmResult}</span>
+              <span className="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-lg">
+                {confirmResult}
+              </span>
             )}
+            <Link
+              href="/admin/users"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1F3A] bg-[#F8FAFC] hover:bg-slate-100 border-2 border-[#94A3B8] px-3 py-1.5 rounded-xl transition-colors"
+            >
+              <Users size={13} />
+              <span>회원 승인</span>
+            </Link>
+            <Link
+              href="/admin/cashout"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1F3A] bg-[#F8FAFC] hover:bg-slate-100 border-2 border-[#94A3B8] px-3 py-1.5 rounded-xl transition-colors"
+            >
+              <ArrowDownToLine size={13} />
+              <span>출금·환전 관리</span>
+            </Link>
             <button
+              type="button"
               onClick={handleConfirmPending}
               disabled={confirmingPending}
-              className="flex items-center gap-1.5 text-xs text-slate-300 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 px-3 py-1.5 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
             >
-              <CheckCircle size={12} />
-              {confirmingPending ? '처리 중...' : `Pending 확정 (${stats?.pendingTxCount ?? 0}건)`}
+              <CheckCircle size={13} />
+              <span>{confirmingPending ? '처리 중…' : `Pending 확정 (${stats?.pendingTxCount ?? 0}건)`}</span>
             </button>
             <button
+              type="button"
               onClick={refresh}
-              className="flex items-center gap-1.5 text-xs text-slate-300 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1F3A] bg-white hover:bg-slate-50 border-2 border-[#94A3B8] px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
             >
-              <RefreshCw size={12} />새로고침
+              <RefreshCw size={13} />
+              <span>새로고침</span>
             </button>
           </div>
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-6 py-6">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
 
         {error && (
-          <div className="flex items-center gap-2 bg-red-50 text-red-600 text-sm p-3 rounded-lg mb-5 border border-red-100">
-            <AlertTriangle size={14} />{error}
+          <div className="flex items-center gap-2 bg-rose-50 text-rose-700 text-sm font-semibold p-3.5 rounded-xl mb-5 border-2 border-rose-200">
+            <AlertTriangle size={15} />{error}
           </div>
         )}
 
-        <div className="grid grid-cols-4 gap-4 mb-6">
-          <StatCard label="총 유통 RAB"     value={fmt(stats?.totalSupply ?? 0)}         sub={`평균 ${fmt(stats?.avgBalance ?? 0)} RAB/회원`}    color="#7c5cbf" />
-          <StatCard label="누적 발행 RAB"   value={fmt(stats?.totalEverIssued ?? 0)}      sub={`소각 ${fmt(stats?.totalEverBurned ?? 0)} RAB`}    color="#1a9e75" />
-          <StatCard label="플랫폼 누적 수익" value={fmt(stats?.totalPlatformRevenue ?? 0)} sub={`오늘 트랜잭션 ${stats?.todayTxCount ?? 0}건`}    color="#2c7be5" />
-          <StatCard label="전체 회원"        value={fmt(stats?.totalMembers ?? 0)}         sub={`케이스 ${fmt(stats?.totalCases ?? 0)}개`}         color="#d4920c" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <StatCard label="총 유통 RAB"     value={fmt(stats?.totalSupply ?? 0)}         sub={`평균 ${fmt(stats?.avgBalance ?? 0)} RAB/회원`}    color="#0B1F3A" />
+          <StatCard label="누적 발행 RAB"   value={fmt(stats?.totalEverIssued ?? 0)}      sub={`소각 ${fmt(stats?.totalEverBurned ?? 0)} RAB`}    color="#0F766E" />
+          <StatCard label="플랫폼 누적 수익" value={fmt(stats?.totalPlatformRevenue ?? 0)} sub={`오늘 트랜잭션 ${stats?.todayTxCount ?? 0}건`}    color="#1D4ED8" />
+          <StatCard label="전체 회원"        value={fmt(stats?.totalMembers ?? 0)}         sub={`케이스 ${fmt(stats?.totalCases ?? 0)}개`}         color="#B45309" />
         </div>
 
-        <div className="flex flex-wrap gap-2 mb-5 border-b border-slate-200">
+        <div className="flex flex-wrap gap-1.5 mb-5 border-b-2 border-[#CBD5E1] pb-0.5">
           {TABS.map(t => (
             <button
               key={t.id}
+              type="button"
               onClick={() => setActiveTab(t.id as any)}
-              className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+              className={`px-3.5 py-2 text-xs sm:text-sm font-bold border-b-2 -mb-[2px] transition-colors cursor-pointer ${
                 activeTab === t.id
-                  ? 'border-teal-500 text-teal-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-700'
+                  ? 'border-teal-600 text-[#0B1F3A]'
+                  : 'border-transparent text-[#516178] hover:text-[#0B1F3A]'
               }`}
             >{t.label}</button>
           ))}
         </div>
 
         {activeTab === 'overview' && (
-          <div className="grid grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div className="card p-5">
               <h3 className="text-sm font-medium text-slate-700 mb-4">RAB 공급 구성</h3>
               {[
@@ -448,7 +617,7 @@ export default function AdminPage() {
               </div>
             </div>
 
-            <div className="card col-span-2 overflow-hidden">
+            <div className="card lg:col-span-2 overflow-hidden">
               <div className="px-5 py-3 border-b border-slate-50 flex items-center justify-between">
                 <h3 className="text-sm font-medium text-slate-700">최근 트랜잭션 (실시간)</h3>
                 <button onClick={() => setActiveTab('txs')} className="text-xs text-teal-600 hover:underline flex items-center gap-1">
@@ -471,6 +640,272 @@ export default function AdminPage() {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'waitlist' && (
+          <div className="space-y-6">
+            {/* 상단 요약 KPI */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-white rounded-2xl border-2 border-[#94A3B8] p-5">
+                <p className="text-[11px] font-bold text-[#516178] mb-1">랜딩 사전 등록</p>
+                <p className="text-2xl font-extrabold text-[#0B1F3A] tabular-nums">
+                  {waitlistItems.length.toLocaleString()}명
+                </p>
+                <p className="text-[11px] text-[#516178] mt-1">landing.html / 홍보영상 유입 전체</p>
+              </div>
+              <div className="bg-white rounded-2xl border-2 border-[#94A3B8] p-5">
+                <p className="text-[11px] font-bold text-[#516178] mb-1">AI 안경 무료 임대 지원</p>
+                <p className="text-2xl font-extrabold text-teal-700 tabular-nums">
+                  {waitlistItems.filter((w) => w.wantsAiGlasses).length.toLocaleString()}명
+                </p>
+                <p className="text-[11px] text-[#516178] mt-1">사전 등록 시 이벤트 지원 체크</p>
+              </div>
+              <div className="bg-white rounded-2xl border-2 border-[#94A3B8] p-5">
+                <p className="text-[11px] font-bold text-[#516178] mb-1">가입 회원 중 자격 달성</p>
+                <p className="text-2xl font-extrabold text-blue-700 tabular-nums">
+                  {qualifiedCreatorCount.toLocaleString()}명
+                </p>
+                <p className="text-[11px] text-[#516178] mt-1">업로드 10건 이상 · 누적 영상 30분 이상</p>
+              </div>
+            </div>
+
+            {waitlistError && (
+              <div className="flex items-center gap-2 bg-rose-50 text-rose-700 border-2 border-rose-200 rounded-xl p-3.5 text-xs font-semibold">
+                <AlertTriangle size={15} />
+                <span>{waitlistError}</span>
+              </div>
+            )}
+
+            {/* 섹션 A: 랜딩 사전 등록자 목록 */}
+            <div className="bg-white rounded-2xl border-2 border-[#94A3B8] overflow-hidden">
+              <div className="px-5 py-4 border-b-2 border-[#CBD5E1] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Glasses size={18} className="text-teal-700 shrink-0" />
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#0B1F3A]">
+                      랜딩 사전 등록 · AI 안경 지원자 ({filteredWaitlist.length}명)
+                    </h3>
+                    <p className="text-[11px] text-[#516178]">
+                      홍보영상 및 랜딩페이지 사전 등록 내역입니다.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search
+                      size={13}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+                    <input
+                      type="text"
+                      value={waitlistSearch}
+                      onChange={(e) => setWaitlistSearch(e.target.value)}
+                      placeholder="이름 · 병원 · 이메일 · 연락처"
+                      className="pl-8 pr-3 py-1.5 text-xs bg-white border-2 border-[#94A3B8] rounded-xl focus:outline-none focus:border-[#0B1F3A] w-52"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setOnlyAiGlasses((prev) => !prev)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-colors cursor-pointer ${
+                      onlyAiGlasses
+                        ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
+                        : 'bg-white text-[#516178] border-[#94A3B8] hover:border-[#0B1F3A]'
+                    }`}
+                  >
+                    AI 안경 지원자만
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadWaitlistCsv}
+                    disabled={filteredWaitlist.length === 0}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <Download size={13} />
+                    <span>CSV 다운로드</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={loadWaitlistAndEligibility}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border-2 border-[#94A3B8] hover:border-[#0B1F3A] text-[#0B1F3A] cursor-pointer"
+                  >
+                    <RefreshCw size={12} />
+                    <span>새로고침</span>
+                  </button>
+                </div>
+              </div>
+
+              {waitlistLoading ? (
+                <div className="py-12 flex items-center justify-center">
+                  <div className="w-5 h-5 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : filteredWaitlist.length === 0 ? (
+                <div className="py-12 text-center text-xs text-[#516178]">
+                  조건에 맞는 사전 등록 내역이 없습니다.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left">
+                    <thead>
+                      <tr className="bg-[#F8FAFC] border-b-2 border-[#CBD5E1] text-[#516178] font-bold">
+                        <th className="px-4 py-2.5 whitespace-nowrap">등록일</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">이름</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">소속 / 병원</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">참여 역할</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">연락처</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">이메일</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">AI 안경</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">유입 경로</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#CBD5E1]">
+                      {filteredWaitlist.map((w) => (
+                        <tr key={w.id} className="hover:bg-[#F8FAFC] transition-colors">
+                          <td className="px-4 py-3 text-[#516178] tabular-nums whitespace-nowrap">
+                            {w.createdAt ? new Date(w.createdAt).toLocaleDateString('ko-KR') : '-'}
+                          </td>
+                          <td className="px-4 py-3 font-bold text-[#0B1F3A] whitespace-nowrap">
+                            {w.name}
+                          </td>
+                          <td className="px-4 py-3 text-[#334155]">{w.org || '-'}</td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[#334155] font-semibold">
+                              {WAITLIST_ROLE_LABEL[w.role] || w.role}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[#0B1F3A] tabular-nums whitespace-nowrap">
+                            {w.phone}
+                          </td>
+                          <td className="px-4 py-3 text-[#516178]">{w.email}</td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            {w.wantsAiGlasses ? (
+                              <span className="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 font-bold">
+                                무료 임대 지원
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">미선택</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-slate-400 whitespace-nowrap">{w.source}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* 섹션 B: 가입 회원별 AI 안경 무료 임대 자격 달성 현황 */}
+            <div className="bg-white rounded-2xl border-2 border-[#94A3B8] overflow-hidden">
+              <div className="px-5 py-4 border-b-2 border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-extrabold text-[#0B1F3A]">
+                    정회원 AI 안경 무료 임대 자격 현황
+                  </h3>
+                  <p className="text-[11px] text-[#516178] mt-0.5">
+                    자격 요건: 회원가입 · 업로드 10건 이상 · 누적 영상 시간 30분 이상
+                  </p>
+                </div>
+                <div className="flex gap-1.5">
+                  {[
+                    { id: 'qualified', label: `자격 달성 (${qualifiedCreatorCount})` },
+                    { id: 'active', label: '업로드 1건 이상' },
+                    { id: 'all', label: `전체 회원 (${members.length})` },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setCreatorFilter(f.id as any)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-colors cursor-pointer ${
+                        creatorFilter === f.id
+                          ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
+                          : 'bg-white text-[#516178] border-[#94A3B8] hover:border-[#0B1F3A]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {creatorEligibilityRows.length === 0 ? (
+                <div className="py-10 text-center text-xs text-[#516178]">
+                  해당 조건의 회원이 없습니다.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left">
+                    <thead>
+                      <tr className="bg-[#F8FAFC] border-b-2 border-[#CBD5E1] text-[#516178] font-bold">
+                        <th className="px-4 py-2.5 whitespace-nowrap">이름 / 이메일</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">병원명</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">연락처</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">업로드 건수</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">누적 영상 시간</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">자격 판정</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#CBD5E1]">
+                      {creatorEligibilityRows.map((row) => {
+                        const mins = Math.floor(row.totalDurationSec / 60);
+                        const secs = Math.floor(row.totalDurationSec % 60);
+                        return (
+                          <tr key={row.uid} className="hover:bg-[#F8FAFC] transition-colors">
+                            <td className="px-4 py-3">
+                              <p className="font-bold text-[#0B1F3A]">{row.name}</p>
+                              <p className="text-[11px] text-[#516178]">{row.email}</p>
+                            </td>
+                            <td className="px-4 py-3 text-[#334155] font-medium">
+                              {row.hospital || '-'}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-[#0B1F3A] tabular-nums whitespace-nowrap">
+                              {row.phoneNumber || '-'}
+                            </td>
+                            <td className="px-4 py-3 tabular-nums whitespace-nowrap">
+                              <span
+                                className={`font-bold ${
+                                  row.caseCount >= AI_GLASSES_REQUIRED_CASES
+                                    ? 'text-teal-700'
+                                    : 'text-[#0B1F3A]'
+                                }`}
+                              >
+                                {row.caseCount}건
+                              </span>{' '}
+                              <span className="text-slate-400">/ 10건</span>
+                            </td>
+                            <td className="px-4 py-3 tabular-nums whitespace-nowrap">
+                              <span
+                                className={`font-bold ${
+                                  row.totalDurationSec >= AI_GLASSES_REQUIRED_SECONDS
+                                    ? 'text-teal-700'
+                                    : 'text-[#0B1F3A]'
+                                }`}
+                              >
+                                {mins}분 {secs}초
+                              </span>{' '}
+                              <span className="text-slate-400">/ 30분</span>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              {row.isQualified ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 font-bold">
+                                  <CheckCircle size={12} />
+                                  자격 달성
+                                </span>
+                              ) : (
+                                <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-[#516178] font-semibold">
+                                  진행 중
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -515,6 +950,7 @@ export default function AdminPage() {
             </div>
 
             <div className="card overflow-hidden">
+              <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-100">
@@ -625,6 +1061,7 @@ export default function AdminPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
@@ -676,7 +1113,7 @@ export default function AdminPage() {
         )}
 
         {activeTab === 'supply' && (
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[
               { label:'소각률 (소비/발행)', val: stats ? `${Math.round((stats.totalEverBurned / Math.max(stats.totalEverIssued, 1)) * 100)}%` : '-', good: true, desc:'목표: 15% 이상' },
               { label:'유통 공급량',        val: fmt(stats?.totalSupply ?? 0) + ' RAB', good: true, desc:'확정 잔액 합계' },

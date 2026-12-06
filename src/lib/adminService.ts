@@ -349,6 +349,143 @@ export async function confirmAllPendingTransactions(): Promise<number> {
   return count;
 }
 
+/* ─────────────────────────────────────
+   환전(출금) 승인 · 거절 (트랜잭션)
+───────────────────────────────────── */
+
+export async function approveCashoutRequest(
+  cashoutId: string,
+  adminUserId: string
+): Promise<void> {
+  const adminSnap = await getDoc(doc(db, COL.USERS, adminUserId));
+  if (!adminSnap.exists() || adminSnap.data().role !== 'admin') {
+    throw new Error('관리자 권한이 없습니다.');
+  }
+
+  await runTransaction(db, async (tx) => {
+    const reqRef = doc(db, 'rab_cashouts', cashoutId);
+    const reqSnap = await tx.get(reqRef);
+    if (!reqSnap.exists()) throw new Error('출금 신청 내역을 찾을 수 없습니다.');
+
+    const reqData = reqSnap.data();
+    if (reqData.status !== 'pending' && reqData.status !== 'processing') {
+      throw new Error('이미 처리 완료되었거나 거절된 신청입니다.');
+    }
+
+    const userId = String(reqData.userId || '');
+    const rabAmount = Number(reqData.rabAmount || 0);
+    const krwAmount = Number(reqData.krwAmount || 0);
+    if (!userId || rabAmount <= 0) {
+      throw new Error('출금 신청 데이터가 올바르지 않습니다.');
+    }
+
+    const balRef = doc(db, COL.BALANCES, userId);
+    const balSnap = await tx.get(balRef);
+    const current = balSnap.exists()
+      ? {
+          balance: Number(balSnap.data().balance ?? 0),
+          pendingBalance: Number(balSnap.data().pendingBalance ?? 0),
+          totalEarned: Number(balSnap.data().totalEarned ?? 0),
+          totalSpent: Number(balSnap.data().totalSpent ?? 0),
+        }
+      : { balance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
+
+    if (current.balance < rabAmount) {
+      throw new Error(
+        `회원 보유 잔액(${current.balance.toLocaleString()} RAB)이 신청 금액(${rabAmount.toLocaleString()} RAB)보다 부족합니다.`
+      );
+    }
+
+    const newBalance = current.balance - rabAmount;
+
+    tx.set(balRef, {
+      userId,
+      balance: newBalance,
+      pendingBalance: current.pendingBalance,
+      totalEarned: current.totalEarned,
+      totalSpent: current.totalSpent + rabAmount,
+      updatedAt: serverTimestamp(),
+    });
+
+    tx.update(reqRef, {
+      status: 'completed',
+      processedAt: serverTimestamp(),
+      processedBy: adminUserId,
+    });
+
+    const txRef = doc(collection(db, COL.TRANSACTIONS));
+    tx.set(txRef, {
+      userId,
+      type: 'ADMIN_DEDUCT',
+      amount: -rabAmount,
+      balanceAfter: newBalance,
+      status: 'confirmed',
+      description: `[출금 정산 완료] ${reqData.bankName || ''} ${reqData.accountHolder || ''} (₩${krwAmount.toLocaleString()})`,
+      relatedUserId: adminUserId,
+      confirmedAt: null,
+      createdAt: serverTimestamp(),
+    });
+  });
+}
+
+export async function rejectCashoutRequest(
+  cashoutId: string,
+  rejectedReason: string,
+  adminUserId: string
+): Promise<void> {
+  if (!rejectedReason.trim()) {
+    throw new Error('거절 사유를 입력해 주세요.');
+  }
+
+  const adminSnap = await getDoc(doc(db, COL.USERS, adminUserId));
+  if (!adminSnap.exists() || adminSnap.data().role !== 'admin') {
+    throw new Error('관리자 권한이 없습니다.');
+  }
+
+  await runTransaction(db, async (tx) => {
+    const reqRef = doc(db, 'rab_cashouts', cashoutId);
+    const reqSnap = await tx.get(reqRef);
+    if (!reqSnap.exists()) throw new Error('출금 신청 내역을 찾을 수 없습니다.');
+
+    const reqData = reqSnap.data();
+    if (reqData.status !== 'pending' && reqData.status !== 'processing') {
+      throw new Error('이미 처리된 신청입니다.');
+    }
+
+    tx.update(reqRef, {
+      status: 'rejected',
+      rejectedReason: rejectedReason.trim(),
+      processedAt: serverTimestamp(),
+      processedBy: adminUserId,
+    });
+  });
+}
+
+/* ─────────────────────────────────────
+   회원별 업로드 건수 · 누적 영상 시간 집계 (AI 안경 자격 판정)
+───────────────────────────────────── */
+
+export interface CreatorUploadStat {
+  caseCount: number;
+  totalDurationSec: number;
+}
+
+export async function getCreatorUploadStats(): Promise<Record<string, CreatorUploadStat>> {
+  const snap = await getDocs(collection(db, COL.CASES));
+  const stats: Record<string, CreatorUploadStat> = {};
+  snap.docs.forEach((d) => {
+    const data = d.data();
+    const uid = String(data.userId || '');
+    if (!uid) return;
+    if (!stats[uid]) {
+      stats[uid] = { caseCount: 0, totalDurationSec: 0 };
+    }
+    stats[uid].caseCount += 1;
+    stats[uid].totalDurationSec += Number(data.duration || 0);
+  });
+  return stats;
+}
+
 /* ── 헬퍼 ── */
 function startOfDay() {
   const d = new Date();

@@ -62,39 +62,41 @@ export default function AdjustModal({ member, onClose, onDone }: Props) {
 
   return (
     <div
-      className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-[#0B1F3A]/50 backdrop-blur-[2px] z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden"
+        className="bg-white rounded-2xl border-2 border-[#94A3B8] w-full max-w-md shadow-2xl overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#0d2137] px-5 py-4 flex items-center justify-between">
+        <div className="bg-[#F8FAFC] border-b-2 border-[#CBD5E1] px-5 py-4 flex items-center justify-between">
           <div>
-            <p className="text-white text-sm font-medium">RAB 수동 조정</p>
-            <p className="text-slate-400 text-xs mt-0.5">{member.name} 원장 · {member.hospital}</p>
+            <p className="text-[#0B1F3A] text-sm font-extrabold">RAB 수동 조정</p>
+            <p className="text-[#516178] text-xs mt-0.5">{member.name} 원장 · {member.hospital || '병원 미입력'}</p>
           </div>
           <button
+            type="button"
+            aria-label="닫기"
             onClick={onClose}
-            className="w-7 h-7 bg-white/10 hover:bg-white/20 rounded-lg flex items-center justify-center text-white transition-colors"
+            className="w-8 h-8 bg-white hover:bg-slate-100 border border-[#CBD5E1] rounded-lg flex items-center justify-center text-[#516178] hover:text-[#0B1F3A] transition-colors cursor-pointer"
           >
-            <X size={13} />
+            <X size={14} />
           </button>
         </div>
 
         <div className="p-5">
           {/* Current balance */}
-          <div className="bg-slate-50 rounded-xl p-3 mb-5 flex items-center justify-between">
+          <div className="bg-[#F8FAFC] border-2 border-[#CBD5E1] rounded-xl p-3.5 mb-5 flex items-center justify-between">
             <div>
-              <p className="text-[10px] text-slate-400 uppercase tracking-wide mb-0.5">현재 잔액</p>
-              <p className="text-xl font-medium text-slate-800">{fmt(member.balance)} <span className="text-xs font-bold text-amber-500">RAB</span></p>
+              <p className="text-[11px] font-bold text-[#516178] mb-0.5">현재 잔액</p>
+              <p className="text-xl font-extrabold text-[#0B1F3A] tabular-nums">{fmt(member.balance)} <span className="text-xs font-bold text-teal-700">RAB</span></p>
             </div>
             {parsedAmount > 0 && (
               <div className="text-right">
-                <p className="text-[10px] text-slate-400 uppercase tracking-wide mb-0.5">조정 후</p>
-                <p className={`text-xl font-medium ${afterBalance < 0 ? 'text-red-500' : 'text-slate-800'}`}>
-                  {fmt(afterBalance)} <span className="text-xs font-bold text-amber-500">RAB</span>
+                <p className="text-[11px] font-bold text-[#516178] mb-0.5">조정 후</p>
+                <p className={`text-xl font-extrabold tabular-nums ${afterBalance < 0 ? 'text-rose-600' : 'text-[#0B1F3A]'}`}>
+                  {fmt(afterBalance)} <span className="text-xs font-bold text-teal-700">RAB</span>
                 </p>
               </div>
             )}

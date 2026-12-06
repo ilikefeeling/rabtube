@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   Users,
   BookOpen,
+  ArrowDownToLine,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useUIStore } from '@/store/uiStore';
@@ -36,6 +37,7 @@ export default function Sidebar() {
     profile?.role === 'admin' && isAdminRoute
       ? [
           { href: '/admin/users', icon: Users, label: '회원 승인' },
+          { href: '/admin/cashout', icon: ArrowDownToLine, label: '출금·환전 관리' },
           { href: '/admin', icon: Settings, label: t('admin_home') },
         ]
       : [];

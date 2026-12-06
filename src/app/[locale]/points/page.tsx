@@ -204,6 +204,10 @@ function PointsPageContent() {
     }).format(d);
 
   const availableRab = balance?.balance ?? 0;
+  const pendingCashoutRab = cashouts
+    .filter((c) => c.status === 'pending' || c.status === 'processing')
+    .reduce((sum, c) => sum + c.rabAmount, 0);
+  const withdrawableRab = Math.max(0, availableRab - pendingCashoutRab);
   const computedFee = Math.round(cashoutRab * CASHOUT_FEE_RATE);
   const computedNetRab = Math.max(0, cashoutRab - computedFee);
   const computedKrw = Math.round(computedNetRab * RAB_EXCHANGE.usdPerRab * 1400);
@@ -217,8 +221,12 @@ function PointsPageContent() {
       setCashoutError(`최소 출금 신청 금액은 ${MIN_CASHOUT_RAB.toLocaleString()} RAB입니다.`);
       return;
     }
-    if (cashoutRab > availableRab) {
-      setCashoutError(`출금 가능 잔액(${availableRab.toLocaleString()} RAB)을 초과했습니다.`);
+    if (cashoutRab > withdrawableRab) {
+      setCashoutError(
+        pendingCashoutRab > 0
+          ? `진행 중인 출금 신청(${pendingCashoutRab.toLocaleString()} RAB)을 제외한 출금 가능 잔액은 ${withdrawableRab.toLocaleString()} RAB입니다.`
+          : `출금 가능 잔액(${availableRab.toLocaleString()} RAB)을 초과했습니다.`
+      );
       return;
     }
     if (!accountNo.trim() || accountNo.replace(/\D/g, '').length < 8) {
