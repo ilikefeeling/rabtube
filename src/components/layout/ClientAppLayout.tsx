@@ -21,6 +21,8 @@ export default function ClientAppLayout({ children }: { children: React.ReactNod
   }, []);
 
   const isAuthPage = pathname?.includes('/auth/');
+  const isStandaloneAuthPage =
+    pathname?.includes('/auth/admin-login') || pathname?.includes('/auth/kakao/success');
   const isVerifyPage = pathname?.includes('/dashboard/verify');
   const isAboutPage = pathname?.includes('/about');
   const needsVerification = user && profile && ['associate', 'pending', 'rejected'].includes(profile.status);
@@ -32,12 +34,12 @@ export default function ClientAppLayout({ children }: { children: React.ReactNod
     }
   }, [authLoading, user, needsVerification, isVerifyPage, isAuthPage, isAboutPage, router]);
 
-  if (isAuthPage) {
+  if (isStandaloneAuthPage) {
     return <>{children}</>;
   }
 
   // 리다이렉션 도중 화면 깜빡임 방지
-  if (needsVerification && !isVerifyPage && !isAboutPage) {
+  if (needsVerification && !isVerifyPage && !isAboutPage && !isAuthPage) {
     return <div className="h-screen bg-[#EDF2F7] flex items-center justify-center text-sm font-semibold text-[#516178]">인증 상태를 확인 중입니다…</div>;
   }
 
