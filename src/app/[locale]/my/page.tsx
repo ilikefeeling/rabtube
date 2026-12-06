@@ -315,26 +315,24 @@ export default function MyCasesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#F7F9FB]">
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* ================================================================
-            STUDIO HEADER (YouTube Studio Inspired)
+            STUDIO HEADER
         ================================================================ */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-900 to-teal-800 text-white font-extrabold text-lg flex items-center justify-center shadow-md shrink-0">
+            <div
+              aria-hidden="true"
+              className="w-11 h-11 rounded-2xl bg-[#0B1F3A] text-white font-extrabold text-base flex items-center justify-center shrink-0"
+            >
               {(profile?.name || 'R').slice(0, 1)}
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                  크리에이터 스튜디오
-                </h1>
-                <span className="px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-700 text-[11px] font-bold">
-                  RabTube Studio
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-500 truncate mt-0.5">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#0B1F3A] tracking-[-0.025em]">
+                크리에이터 스튜디오
+              </h1>
+              <p className="text-xs sm:text-sm text-[#516178] truncate mt-0.5">
                 {profile?.name ? `${profile.name} 원장` : '크리에이터'}
                 {profile?.hospital ? ` · ${profile.hospital}` : ''}
               </p>
@@ -344,103 +342,104 @@ export default function MyCasesPage() {
           <div className="flex items-center gap-2.5 shrink-0">
             <Link
               href="/points"
-              className="px-3.5 py-2.5 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+              className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-[#DCE3EC] text-[#0B1F3A] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors tabular-nums"
             >
-              <Wallet size={15} className="text-amber-500" />
+              <Wallet size={15} className="text-amber-600" aria-hidden="true" />
               <span>{(balance?.balance ?? 0).toLocaleString()} RAB</span>
             </Link>
             <Link
               href="/upload"
-              className="px-4 sm:px-5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-md transition-colors"
+              className="px-4 sm:px-5 py-2 rounded-xl bg-[#0B1F3A] hover:bg-[#132E52] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors"
             >
-              <Plus size={16} />
+              <Plus size={15} aria-hidden="true" />
               <span>동영상 업로드</span>
             </Link>
           </div>
         </div>
 
         {/* ================================================================
-            TOP KPI CARDS (4 Creator Essentials)
+            TOP KPI CARDS (Clean Hairline Surfaces)
         ================================================================ */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+          <div className="bg-white rounded-2xl border border-[#E5EAF0] p-4">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#516178] mb-2">
               <span>업로드 영상</span>
-              <Film size={15} className="text-slate-400" />
+              <Film size={15} className="text-slate-400" aria-hidden="true" />
             </div>
-            <p className="text-2xl font-extrabold text-slate-900 tabular-nums">
+            <p className="text-2xl font-extrabold text-[#0B1F3A] tabular-nums">
               {metrics.totalCount}
               <span className="text-sm font-semibold text-slate-400 ml-1">건</span>
             </p>
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
               공개 {metrics.publicCount} · 비공개 {metrics.privateCount}
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+          <div className="bg-white rounded-2xl border border-[#E5EAF0] p-4">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#516178] mb-2">
               <span>누적 영상 시간</span>
-              <Clock size={15} className="text-teal-500" />
+              <Clock size={15} className="text-teal-600" aria-hidden="true" />
             </div>
-            <p className="text-2xl font-extrabold text-slate-900 tabular-nums">
+            <p className="text-2xl font-extrabold text-[#0B1F3A] tabular-nums">
               {formatTotalDurationKr(metrics.totalDurationSec)}
             </p>
-            <p className="text-[11px] text-teal-600 font-medium mt-1">
+            <p className="text-[11px] text-teal-700 font-semibold mt-1 tabular-nums">
               AI 안경 목표 30분 대비 {metrics.durationPct}%
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+          <div className="bg-white rounded-2xl border border-[#E5EAF0] p-4">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#516178] mb-2">
               <span>총 조회수 · 좋아요</span>
-              <Eye size={15} className="text-blue-500" />
+              <Eye size={15} className="text-slate-400" aria-hidden="true" />
             </div>
-            <p className="text-2xl font-extrabold text-slate-900 tabular-nums">
+            <p className="text-2xl font-extrabold text-[#0B1F3A] tabular-nums">
               {metrics.totalViews.toLocaleString()}
               <span className="text-sm font-semibold text-slate-400 ml-1">회</span>
             </p>
-            <p className="text-[11px] text-slate-400 mt-1 inline-flex items-center gap-1">
-              <Heart size={11} className="text-rose-400" /> 좋아요 {metrics.totalLikes.toLocaleString()}
+            <p className="text-[11px] text-slate-500 mt-1 inline-flex items-center gap-1 tabular-nums">
+              <Heart size={11} className="text-rose-500" aria-hidden="true" /> 좋아요 {metrics.totalLikes.toLocaleString()}
             </p>
           </div>
 
-          <div className="bg-gradient-to-br from-amber-50 via-white to-teal-50/40 rounded-2xl border border-amber-200/80 p-4 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold text-amber-800 mb-2">
+          <div className="bg-white rounded-2xl border border-[#E5EAF0] p-4">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#516178] mb-2">
               <span>누적 시청 수익</span>
-              <Coins size={15} className="text-amber-500" />
+              <Coins size={15} className="text-amber-600" aria-hidden="true" />
             </div>
             <p className="text-2xl font-extrabold text-amber-700 tabular-nums">
               +{metrics.totalViewShareRab.toLocaleString()}
               <span className="text-xs font-bold ml-1">RAB</span>
             </p>
-            <p className="text-[11px] text-amber-800/80 font-medium mt-1">
+            <p className="text-[11px] text-slate-500 font-medium mt-1 tabular-nums">
               유료 시청 {metrics.totalPaidUnlocks}건 · 정산 대기 {(balance?.pendingBalance ?? 0).toLocaleString()}
             </p>
           </div>
         </div>
 
         {/* ================================================================
-            AI GLASSES FREE RENTAL MISSION TRACKER BANNER
+            AI GLASSES FREE RENTAL MISSION TRACKER (Single Bold Deep Navy Focal Anchor)
         ================================================================ */}
         <div
-          className={`rounded-2xl border p-4 sm:p-5 shadow-sm transition-colors ${
+          className={`rounded-2xl border p-4 sm:p-5 ${
             metrics.isGlassesEligible
-              ? 'bg-gradient-to-r from-teal-900 via-slate-900 to-teal-900 border-teal-500 text-white'
-              : 'bg-gradient-to-r from-slate-900 via-slate-900 to-slate-800 border-slate-700 text-white'
+              ? 'bg-[#0B1F3A] border-teal-500 text-white'
+              : 'bg-[#0B1F3A] border-[#1B3354] text-white'
           }`}
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-2 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold">
-                  <Gift size={12} /> AI 안경 무료 임대 미션
+            <div className="space-y-2.5 flex-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-400 text-[#0B1F3A] text-[11px] font-extrabold">
+                  <Gift size={12} aria-hidden="true" /> AI 안경 무료 임대 미션
                 </span>
                 {metrics.isGlassesEligible ? (
-                  <span className="text-xs sm:text-sm font-bold text-teal-300">
-                    🎉 모든 조건을 달성하셨습니다! 무료 임대 대상자입니다.
+                  <span className="text-xs sm:text-sm font-bold text-teal-300 inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={15} aria-hidden="true" />
+                    모든 조건을 달성했습니다. 무료 임대 대상자입니다.
                   </span>
                 ) : (
-                  <span className="text-xs sm:text-sm font-semibold text-slate-200">
+                  <span className="text-xs sm:text-sm font-medium text-slate-300">
                     회원가입 · 업로드 10건 이상 · 영상 시간 30분 이상 달성 시 지급 대상
                   </span>
                 )}
@@ -515,7 +514,11 @@ export default function MyCasesPage() {
         {/* ================================================================
             STUDIO NAVIGATION TABS (Focused 4 Tabs for Dentists)
         ================================================================ */}
-        <div className="border-b border-slate-200 flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
+        <div
+          role="tablist"
+          aria-label="크리에이터 스튜디오 탭"
+          className="border-b border-[#E5EAF0] flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide"
+        >
           {[
             { id: 'content' as StudioTab, label: '콘텐츠', count: metrics.totalCount, icon: Film },
             { id: 'revenue' as StudioTab, label: '수익 · 정산', icon: TrendingUp },
@@ -528,26 +531,28 @@ export default function MyCasesPage() {
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-bold inline-flex items-center gap-2 border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                   active
-                    ? 'border-slate-900 text-slate-900'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                    ? 'border-[#0B1F3A] text-[#0B1F3A]'
+                    : 'border-transparent text-[#516178] hover:text-[#0B1F3A]'
                 }`}
               >
-                <Icon size={15} />
+                <Icon size={15} aria-hidden="true" />
                 <span>{tab.label}</span>
                 {typeof tab.count === 'number' && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      active ? 'bg-slate-900 text-white' : 'bg-slate-200/80 text-slate-600'
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                      active ? 'bg-[#0B1F3A] text-white' : 'bg-slate-200/80 text-slate-600'
                     }`}
                   >
                     {tab.count}
                   </span>
                 )}
                 {tab.badge && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">
+                  <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
                     {tab.badge}
                   </span>
                 )}
@@ -569,11 +574,12 @@ export default function MyCasesPage() {
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                 />
                 <input
-                  type="text"
+                  type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="제목, 태그, 치아번호로 내 영상 필터링..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-colors"
+                  placeholder="제목, 태그, 치아번호로 필터링…"
+                  aria-label="내 영상 검색"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#DCE3EC] bg-[#F7F9FB] focus:bg-white text-xs sm:text-sm text-[#0B1F3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25 focus-visible:border-teal-600 transition-colors"
                 />
               </div>
 
@@ -701,7 +707,7 @@ export default function MyCasesPage() {
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      <tr className="border-b border-[#E5EAF0] bg-[#F7F9FB] text-[12px] font-semibold text-[#516178]">
                         <th className="py-3 pl-4 pr-2 w-10">
                           <input
                             type="checkbox"

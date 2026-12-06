@@ -487,7 +487,12 @@ export default function UploadPage() {
       />
 
       {/* YouTube Studio Style Centered Upload Dialog */}
-      <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col max-h-[calc(100vh-92px)] animate-in fade-in zoom-in-95 duration-200">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="동영상 업로드"
+        className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-[#E5EAF0] overflow-hidden flex flex-col max-h-[calc(100vh-92px)] overscroll-contain"
+      >
         {/* Top Modal Header */}
         <div className="px-5 sm:px-6 h-14 sm:h-16 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0 bg-white">
           <div className="flex items-center gap-3 min-w-0">
@@ -621,7 +626,7 @@ export default function UploadPage() {
         {/* ================================================================
             BODY CONTENT (Scrollable)
         ================================================================ */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto overscroll-contain">
           {/* --------------------------------------------------------------
               STEP 0: YouTube Studio Clean Drag & Drop Screen
           -------------------------------------------------------------- */}
@@ -629,31 +634,31 @@ export default function UploadPage() {
             <div className="min-h-[480px] sm:min-h-[540px] flex flex-col justify-between px-6 py-8 sm:py-10">
               <div
                 {...getRootProps()}
-                className={`flex-1 flex flex-col items-center justify-center text-center rounded-2xl transition-all cursor-pointer py-8 px-4 ${
+                className={`flex-1 flex flex-col items-center justify-center text-center rounded-2xl transition-colors cursor-pointer py-8 px-4 ${
                   isDragActive
-                    ? 'bg-teal-50/70 ring-2 ring-dashed ring-teal-500'
-                    : 'hover:bg-slate-50/60'
+                    ? 'bg-teal-50/70 ring-2 ring-dashed ring-teal-600'
+                    : 'hover:bg-[#F7F9FB]'
                 }`}
               >
                 <input {...getInputProps()} />
 
                 {/* Signature YouTube-style circular icon */}
                 <div
-                  className={`w-32 h-32 sm:w-36 sm:h-36 rounded-full flex items-center justify-center mb-7 transition-all duration-200 ${
+                  className={`w-32 h-32 sm:w-36 sm:h-36 rounded-full flex items-center justify-center mb-7 transition-colors duration-200 ${
                     isDragActive
-                      ? 'bg-teal-100 text-teal-700 scale-105 shadow-lg shadow-teal-500/20'
-                      : 'bg-slate-100 text-slate-500 hover:bg-slate-200/80'
+                      ? 'bg-teal-100 text-teal-700'
+                      : 'bg-[#EEF3F8] text-[#516178] hover:bg-slate-200/80'
                   }`}
                 >
-                  <Upload size={52} strokeWidth={2.2} />
+                  <Upload size={50} strokeWidth={2} aria-hidden="true" />
                 </div>
 
-                <p className="text-base sm:text-lg font-semibold text-slate-900 mb-1.5">
+                <p className="text-base sm:text-lg font-bold text-[#0B1F3A] mb-1.5">
                   {isDragActive
                     ? '여기에 동영상 파일을 놓아주세요'
                     : '동영상 파일을 드래그 앤 드롭하여 업로드'}
                 </p>
-                <p className="text-xs sm:text-sm text-slate-500 mb-7">
+                <p className="text-xs sm:text-sm text-[#516178] mb-7">
                   MP4, MOV, WEBM, AVI 지원 (최대 2GB) · 게시하기 전까지 비공개 초안으로 유지됩니다.
                 </p>
 
@@ -663,16 +668,16 @@ export default function UploadPage() {
                     e.stopPropagation();
                     openFilePicker();
                   }}
-                  className="px-7 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-sm font-bold shadow-md transition-all cursor-pointer"
+                  className="px-7 py-2.5 rounded-full bg-[#0B1F3A] hover:bg-[#132E52] text-white text-sm font-bold transition-colors cursor-pointer"
                 >
                   파일 선택
                 </button>
 
                 {/* Subtle preview hint for upcoming AI Auto-Editor */}
-                <div className="mt-7 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-[11px] sm:text-xs font-semibold text-amber-800">
-                  <Sparkles size={13} className="text-amber-500" />
+                <div className="mt-7 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F7F9FB] border border-[#E5EAF0] text-[11px] sm:text-xs font-semibold text-[#334155]">
+                  <Sparkles size={13} className="text-amber-600" aria-hidden="true" />
                   <span>AI 영상 자동 편집기 연동 예정</span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[10px] font-bold">
+                  <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
                     준비 중
                   </span>
                 </div>
@@ -765,12 +770,12 @@ export default function UploadPage() {
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="w-full text-left p-5 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white hover:bg-slate-800 transition-all shadow-md group cursor-pointer"
+                    className="w-full text-left p-5 rounded-2xl border border-[#0B1F3A] bg-[#0B1F3A] text-white hover:bg-[#132E52] transition-colors group cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/40 text-teal-300 flex items-center justify-center shrink-0">
-                          <Upload size={20} />
+                        <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-teal-300 flex items-center justify-center shrink-0">
+                          <Upload size={19} aria-hidden="true" />
                         </div>
                         <div>
                           <p className="text-sm sm:text-base font-bold">바로 업로드 계속하기</p>
@@ -781,28 +786,29 @@ export default function UploadPage() {
                       </div>
                       <ArrowRight
                         size={18}
-                        className="text-teal-300 shrink-0 group-hover:translate-x-1 transition-transform"
+                        aria-hidden="true"
+                        className="text-teal-300 shrink-0 group-hover:translate-x-0.5 transition-transform"
                       />
                     </div>
                   </button>
 
-                  {/* Option B: Upcoming Standalone AI Auto-Editor Card (with 준비 중 badge) */}
-                  <div className="rounded-2xl border-2 border-dashed border-amber-300 bg-gradient-to-br from-amber-50/90 via-white to-teal-50/50 p-5 space-y-3">
+                  {/* Option B: Upcoming Standalone AI Auto-Editor Card (Clean Hairline Surface) */}
+                  <div className="rounded-2xl border border-dashed border-[#CBD5E1] bg-[#F7F9FB] p-5 space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
-                          <Wand2 size={20} />
+                        <div className="w-10 h-10 rounded-xl bg-white border border-[#E5EAF0] text-amber-700 flex items-center justify-center shrink-0">
+                          <Wand2 size={19} aria-hidden="true" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-sm sm:text-base font-bold text-slate-900">
+                            <p className="text-sm sm:text-base font-bold text-[#0B1F3A]">
                               AI 영상 자동 편집기
                             </p>
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-400/60 text-amber-900 text-[10px] font-extrabold">
-                              <Sparkles size={10} /> 준비 중
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
+                              <Sparkles size={10} aria-hidden="true" /> 준비 중
                             </span>
                           </div>
-                          <p className="text-xs text-slate-600 mt-0.5">
+                          <p className="text-xs text-[#516178] mt-0.5">
                             AI 안경·스마트폰 촬영 원본을 클릭 한 번에 임상 콘텐츠로 자동 편집
                           </p>
                         </div>
@@ -818,9 +824,9 @@ export default function UploadPage() {
                       ].map((feat) => (
                         <span
                           key={feat}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-amber-200/80 text-[11px] font-semibold text-slate-700"
+                          className="px-2.5 py-1 rounded-lg bg-white border border-[#E5EAF0] text-[11px] font-semibold text-[#334155]"
                         >
-                          ✓ {feat}
+                          {feat}
                         </span>
                       ))}
                     </div>
@@ -828,15 +834,15 @@ export default function UploadPage() {
                     <button
                       type="button"
                       onClick={() => setShowEditorComingSoon((v) => !v)}
-                      className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-[#DCE3EC] text-[#0B1F3A] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <Sparkles size={14} className="text-amber-500" />
+                      <Sparkles size={14} className="text-amber-600" aria-hidden="true" />
                       <span>AI 자동 편집기 연동 안내 보기</span>
                     </button>
 
                     {showEditorComingSoon && (
-                      <div className="p-3 rounded-xl bg-amber-100/60 border border-amber-200 text-[11px] text-amber-950 leading-relaxed animate-in fade-in duration-150">
-                        현재 전용 <strong>AI 영상 자동 편집기</strong>를 별도 모듈로 개발 중입니다. 오픈 후에는 이 버튼 하나로 원본 영상을 자동 컷편집·비식별화한 뒤 바로 업로드 단계로 연결됩니다. 지금은 위의 <strong>「바로 업로드 계속하기」</strong>로 게시해 주세요.
+                      <div className="p-3 rounded-xl bg-white border border-[#E5EAF0] text-[11px] text-[#334155] leading-relaxed">
+                        현재 전용 <strong>AI 영상 자동 편집기</strong>를 별도 모듈로 개발 중입니다. 오픈 후에는 이 버튼 하나로 원본 영상을 자동 컷편집·비식별화한 뒤 바로 업로드 단계로 연결됩니다. 지금은 위의 <strong>바로 업로드 계속하기</strong>로 게시해 주세요.
                       </div>
                     )}
                   </div>
@@ -1714,12 +1720,12 @@ export default function UploadPage() {
           <div className="px-5 sm:px-6 h-16 border-t border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2 text-xs text-slate-500 min-w-0">
               {isUploading ? (
-                <span className="font-semibold text-teal-700 truncate">
-                  업로드 중... {progress.percent}%
+                <span className="font-semibold text-teal-700 truncate tabular-nums">
+                  업로드 중… {progress.percent}%
                 </span>
               ) : isDone ? (
                 <span className="font-semibold text-teal-700 flex items-center gap-1">
-                  <CheckCircle size={14} /> 게시 완료! 내 케이스로 이동합니다...
+                  <CheckCircle size={14} aria-hidden="true" /> 게시 완료. 크리에이터 스튜디오로 이동합니다…
                 </span>
               ) : step === 2 && !canGoStep3 ? (
                 <span className="text-amber-700 font-medium truncate">
@@ -1805,7 +1811,12 @@ export default function UploadPage() {
 
       {/* 치아 선택 모달 */}
       {isToothModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('tooth_modal_title')}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1F3A]/55 backdrop-blur-sm p-4 overscroll-contain"
+        >
           <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
               <h3 className="text-sm font-semibold text-slate-800">{t('tooth_modal_title')}</h3>
@@ -2043,7 +2054,12 @@ export default function UploadPage() {
 
       {/* 면책 동의 및 약관 팝업 모달 */}
       {isPolicyModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('policy_modal_title')}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1F3A]/55 backdrop-blur-sm p-4 overscroll-contain"
+        >
           <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
             <h3 className="text-base font-semibold text-slate-800 mb-4 border-b border-slate-100 pb-3 flex items-center gap-2">
               {t('policy_modal_title')}

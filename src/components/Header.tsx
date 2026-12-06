@@ -3,7 +3,16 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { Upload, Bookmark, LogOut, Settings, CreditCard, ShoppingBag, Search, Menu } from 'lucide-react';
+import {
+  Upload,
+  Bookmark,
+  LogOut,
+  CreditCard,
+  ShoppingBag,
+  Search,
+  Menu,
+  Coins,
+} from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import RabBadge from '@/components/RabBadge';
 import MobileDrawer from '@/components/MobileDrawer';
@@ -16,15 +25,23 @@ export default function Header() {
   const { user, profile, signOut } = useAuth();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { setIsDrawerOpen, toggleDesktopSidebar } = useUIStore();
   const pathname = usePathname();
 
   const handleHamburgerClick = () => {
-    if (window.innerWidth >= 768 && pathname === '/') {
+    if (window.innerWidth >= 768) {
       toggleDesktopSidebar();
     } else {
       setIsDrawerOpen(true);
+    }
+  };
+
+  const submitSearch = () => {
+    const q = searchValue.trim();
+    if (q) {
+      router.push(`/search?q=${encodeURIComponent(q)}`);
     }
   };
 
@@ -34,8 +51,15 @@ export default function Header() {
         setIsOpen(false);
       }
     };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
     document.addEventListener('click', handleOutsideClick);
-    return () => document.removeEventListener('click', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('click', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const handleSignOut = async () => {
@@ -46,125 +70,156 @@ export default function Header() {
   const initials = profile?.name?.slice(0, 1) ?? '?';
 
   return (
-    <header className="bg-white sticky top-0 z-40 border-b border-slate-200 h-14 flex items-center justify-between px-4">
-      {/* Left: Logo & Menu */}
-      <div className="flex items-center gap-4 min-w-[200px]">
-        <button 
+    <header className="bg-white/95 backdrop-blur-md sticky top-0 z-40 border-b border-[#E5EAF0] h-14 flex items-center justify-between px-3 sm:px-5 gap-3">
+      {/* Left: Sidebar Toggle & Brand */}
+      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <button
+          type="button"
           onClick={handleHamburgerClick}
-          className="p-2 hover:bg-slate-100 rounded-full transition-colors block"
+          aria-label="메뉴 열기 또는 사이드바 전환"
+          className="w-9 h-9 inline-flex items-center justify-center hover:bg-slate-100 rounded-xl transition-colors text-[#0B1F3A] cursor-pointer"
         >
-          <Menu size={20} className="text-slate-700" />
+          <Menu size={19} strokeWidth={2} aria-hidden="true" />
         </button>
-        <Link href="/" className="flex items-center gap-1.5">
-          <div className="w-7 h-7 bg-teal-600 rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-lg leading-none mt-0.5">R</span>
+        <Link href="/" className="flex items-center gap-2 group">
+          <div className="w-7 h-7 bg-[#0B1F3A] group-hover:bg-teal-700 rounded-lg flex items-center justify-center transition-colors relative">
+            <span className="text-white font-extrabold text-[15px] leading-none">R</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-teal-400 absolute -top-0.5 -right-0.5 ring-2 ring-white" />
           </div>
-          <span className="font-sans font-bold text-xl tracking-tighter text-slate-900 hidden sm:block">RabTube</span>
+          <span className="font-extrabold text-[18px] tracking-[-0.03em] text-[#0B1F3A] hidden sm:block">
+            RabTube
+          </span>
         </Link>
       </div>
 
-      {/* Center: Search Bar */}
-      <div className="hidden md:flex flex-1 max-w-[600px] mx-4 items-center">
-        <div className="flex w-full items-center border border-slate-300 rounded-full overflow-hidden bg-slate-50 focus-within:bg-white focus-within:border-blue-500 focus-within:shadow-inner transition-all">
-          <div className="pl-4 pr-2 text-slate-400">
-            <Search size={18} />
+      {/* Center: Clinical Search Bar */}
+      <div className="hidden md:flex flex-1 max-w-[540px] mx-2 items-center">
+        <div className="flex w-full items-center border border-[#DCE3EC] rounded-full overflow-hidden bg-[#F7F9FB] focus-within:bg-white focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/15 transition-colors">
+          <div className="pl-3.5 pr-2 text-slate-400" aria-hidden="true">
+            <Search size={16} />
           </div>
-          <input 
-            type="text" 
-            placeholder={t('search_ph')} 
-            className="w-full bg-transparent border-none outline-none py-2 text-sm text-slate-900"
+          <input
+            type="search"
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            placeholder={t('search_ph')}
+            aria-label={t('search_ph')}
+            className="w-full bg-transparent border-none focus:outline-none py-2 text-[13.5px] text-[#0B1F3A] placeholder:text-slate-400"
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && e.currentTarget.value.trim()) {
-                router.push(`/search?q=${encodeURIComponent(e.currentTarget.value.trim())}`);
-              }
+              if (e.key === 'Enter') submitSearch();
             }}
           />
-          <button className="px-5 py-2 bg-slate-100 border-l border-slate-300 hover:bg-slate-200 transition-colors">
-            <Search size={18} className="text-slate-600" />
+          <button
+            type="button"
+            onClick={submitSearch}
+            aria-label="검색"
+            className="px-4 py-2 bg-slate-100/80 border-l border-[#DCE3EC] hover:bg-slate-200/70 transition-colors cursor-pointer text-slate-600"
+          >
+            <Search size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {/* Right: Actions */}
-      <div className="flex items-center gap-2 sm:gap-4 min-w-[200px] justify-end">
-        <select 
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 justify-end">
+        <select
           value={locale}
+          aria-label="언어 선택"
           onChange={(e) => {
             const newLocale = e.target.value;
             const currentPath = pathname.replace(/^\/(ko|en)/, '') || '/';
             window.location.href = `/${newLocale}${currentPath === '/' ? '' : currentPath}`;
           }}
-          className="text-xs bg-slate-100 text-slate-600 border border-slate-200 rounded-md px-2 py-1 outline-none hover:bg-slate-200 transition-colors cursor-pointer hidden sm:block"
+          className="text-xs font-semibold bg-[#F7F9FB] text-[#516178] border border-[#DCE3EC] rounded-lg px-2 py-1.5 hover:bg-slate-100 transition-colors cursor-pointer hidden sm:block"
         >
           <option value="ko">KR</option>
           <option value="en">EN</option>
         </select>
-        
+
         {user ? (
           <>
             <div className="hidden sm:block">
               <RabBadge />
             </div>
-            <Link href="/upload" className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-medium px-3 sm:px-4 py-1.5 rounded-full transition-colors">
-              <Upload size={16} />
+            <Link
+              href="/upload"
+              className="inline-flex items-center gap-1.5 bg-[#0B1F3A] hover:bg-[#132E52] text-white text-xs sm:text-[13px] font-semibold px-3.5 py-2 rounded-full transition-colors"
+            >
+              <Upload size={14} aria-hidden="true" />
               <span className="hidden sm:inline">{t('upload')}</span>
             </Link>
-            <div ref={dropdownRef} className="relative group ml-2">
-              <button 
+
+            <div ref={dropdownRef} className="relative ml-0.5">
+              <button
                 type="button"
+                aria-label="내 계정 메뉴"
+                aria-expanded={isOpen}
                 onClick={(e) => {
                   e.preventDefault();
-                  setIsOpen(prev => !prev);
+                  setIsOpen((prev) => !prev);
                 }}
-                className="list-none outline-none cursor-pointer w-8 h-8 rounded-full bg-teal-600 text-white text-xs font-semibold flex items-center justify-center hover:bg-teal-700 transition-colors ring-2 ring-transparent focus:ring-slate-200"
+                className="w-8 h-8 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center justify-center transition-colors cursor-pointer ring-2 ring-transparent focus-visible:ring-teal-500/40"
               >
                 {initials}
               </button>
-              
+
               {isOpen && (
-                <div className="absolute right-0 top-10 bg-white border border-slate-100 rounded-xl shadow-lg p-1 min-w-[140px] z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                  <div className="px-3 py-2 border-b border-slate-100 mb-1">
-                    <p className="text-xs font-medium text-slate-800">{t('doctor', { name: profile?.name ?? '' })}</p>
-                    <p className="text-[11px] text-slate-400">{profile?.hospital}</p>
+                <div className="absolute right-0 top-11 bg-white border border-[#E5EAF0] rounded-2xl shadow-xl shadow-slate-900/10 p-1.5 min-w-[180px] z-50">
+                  <div className="px-3 py-2.5 border-b border-[#F1F5F9] mb-1">
+                    <p className="text-xs font-bold text-[#0B1F3A] truncate">
+                      {t('doctor', { name: profile?.name ?? '' })}
+                    </p>
+                    {profile?.hospital && (
+                      <p className="text-[11px] text-[#516178] truncate mt-0.5">
+                        {profile.hospital}
+                      </p>
+                    )}
                   </div>
-                  <Link 
-                    href="/points" 
+                  <Link
+                    href="/my"
                     onClick={() => setIsOpen(false)}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50 rounded-lg"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
                   >
-                    💰 {t('points')}
+                    <Bookmark size={14} className="text-slate-400" aria-hidden="true" />
+                    <span>{t('my_cases')}</span>
                   </Link>
-                  <Link 
-                    href="/my" 
+                  <Link
+                    href="/points"
                     onClick={() => setIsOpen(false)}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50 rounded-lg"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
                   >
-                    <Bookmark size={14} /> {t('my_cases')}
+                    <Coins size={14} className="text-amber-600" aria-hidden="true" />
+                    <span>{t('points')}</span>
                   </Link>
-                  <Link 
-                    href="/marketplace" 
+                  <Link
+                    href="/marketplace"
                     onClick={() => setIsOpen(false)}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50 rounded-lg"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
                   >
-                    <ShoppingBag size={14} /> 마켓플레이스
+                    <ShoppingBag size={14} className="text-slate-400" aria-hidden="true" />
+                    <span>마켓플레이스</span>
                   </Link>
                   {profile?.role === 'admin' && (
-                    <Link 
-                      href="/billing" 
+                    <Link
+                      href="/billing"
                       onClick={() => setIsOpen(false)}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50 rounded-lg"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
                     >
-                      <CreditCard size={14} />RAB 충전
+                      <CreditCard size={14} className="text-slate-400" aria-hidden="true" />
+                      <span>RAB 충전</span>
                     </Link>
                   )}
+                  <div className="my-1 border-t border-[#F1F5F9]" />
                   <button
+                    type="button"
                     onClick={() => {
                       setIsOpen(false);
                       handleSignOut();
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 rounded-lg"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
                   >
-                    <LogOut size={14} />{t('logout')}
+                    <LogOut size={14} aria-hidden="true" />
+                    <span>{t('logout')}</span>
                   </button>
                 </div>
               )}
@@ -172,14 +227,19 @@ export default function Header() {
           </>
         ) : (
           <>
-            <button
-              onClick={() => router.push('/auth/login')}
-              className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-medium px-3 sm:px-4 py-1.5 rounded-full transition-colors"
+            <Link
+              href="/auth/login"
+              className="inline-flex items-center gap-1.5 bg-[#F7F9FB] hover:bg-slate-200/70 border border-[#DCE3EC] text-[#0B1F3A] text-xs sm:text-[13px] font-semibold px-3 sm:px-3.5 py-1.5 rounded-full transition-colors"
             >
-              <Upload size={16} />
+              <Upload size={14} aria-hidden="true" />
               <span className="hidden sm:inline">{t('upload')}</span>
-            </button>
-            <Link href="/auth/login" className="btn-primary rounded-full px-5">{t('login')}</Link>
+            </Link>
+            <Link
+              href="/auth/login"
+              className="inline-flex items-center bg-[#0B1F3A] hover:bg-[#132E52] text-white text-xs sm:text-[13px] font-semibold px-4 py-2 rounded-full transition-colors"
+            >
+              {t('login')}
+            </Link>
           </>
         )}
       </div>
