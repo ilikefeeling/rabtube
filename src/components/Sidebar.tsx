@@ -20,7 +20,8 @@ export default function Sidebar() {
     { href: '/billing', icon: CreditCard, label: t('billing') },
   ];
 
-  const adminItems = profile?.role === 'admin' ? [
+  const isAdminRoute = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/');
+  const adminItems = profile?.role === 'admin' && isAdminRoute ? [
     { href: '/admin/users', icon: Users, label: '회원 승인' },
     { href: '/admin', icon: Settings, label: t('admin_home') },
   ] : [];

@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>아직도 환자가 저절로 내원하기만을 기다리시나요? — RabTube</title>
+  <meta name="description" content="치과의사도 이제 병원만 해서는 예전 같지 않습니다. AI 안경 하나로 일하면서 돈 되는 글로벌 콘텐츠를 만들고, 랩튜브에서 좋은 자리를 선점하세요." />
+  <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:site_name" content="RabTube (랩튜브)" />
+  <meta property="og:url" content="https://www.rabtube.com/promo-video-v2.html" />
+  <meta property="og:title" content="아직도 환자 내원만 기다리시나요? 답답합니다." />
+  <meta property="og:description" content="좋은 영상 하나가 만드는 수익 · AI 안경 무료 임대 대상자 모집(회원가입 · 업로드 10건↑ · 영상 시간 30분↑). 랩튜브, 이제 시작입니다." />
+  <meta property="og:image" content="https://www.rabtube.com/images/og-promo-v2.png?v=2" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="아직도 환자 내원만 기다리시나요? 답답합니다." />
+  <meta name="twitter:description" content="좋은 영상 하나가 만드는 수익 · AI 안경 무료 임대 대상자 모집(회원가입 · 업로드 10건↑ · 영상 시간 30분↑). 랩튜브, 이제 시작입니다." />
+  <meta name="twitter:image" content="https://www.rabtube.com/images/og-promo-v2.png?v=2" />
+
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Pretendard Variable"', 'Pretendard', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: { 950: '#050D1A', 900: '#0B1F3A', 800: '#102A4C', 700: '#1A3B66' },
+            medical: { 300: '#5EEAD4', 400: '#2DD4BF', 500: '#14B8A6', 600: '#0D9488' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+      background: #02060D;
+      color: #FFFFFF;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .clinical-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    /* Dynamic mood backgrounds switched per scene (red alert -> amber -> electric teal -> gold spotlight) */
+    #video-stage {
+      position: relative;
+      overflow: hidden;
+      background: #050D1A;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.9);
+      transition: background 0.65s ease, width 0.35s cubic-bezier(.22,1,.36,1), border-radius 0.35s;
+    }
+    #video-stage.mood-alert {
+      background: radial-gradient(circle at 50% 35%, rgba(225, 29, 72, 0.28), transparent 58%),
+                  radial-gradient(circle at 80% 85%, rgba(153, 27, 27, 0.18), transparent 50%),
+                  #0A0710;
+    }
+    #video-stage.mood-amber {
+      background: radial-gradient(circle at 50% 38%, rgba(245, 158, 11, 0.24), transparent 58%),
+                  radial-gradient(circle at 20% 80%, rgba(225, 29, 72, 0.14), transparent 50%),
+                  #0C0A08;
+    }
+    #video-stage.mood-teal {
+      background: radial-gradient(circle at 70% 25%, rgba(20, 184, 166, 0.24), transparent 55%),
+                  radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.14), transparent 50%),
+                  #061224;
+    }
+    #video-stage.mood-gold {
+      background: radial-gradient(circle at 50% 32%, rgba(250, 204, 21, 0.22), transparent 55%),
+                  radial-gradient(circle at 80% 80%, rgba(20, 184, 166, 0.20), transparent 55%),
+                  #081426;
+    }
+
+    #video-stage.ratio-16-9 {
+      width: min(94vw, 980px);
+      aspect-ratio: 16 / 9;
+      border-radius: 20px;
+    }
+    #video-stage.ratio-9-16 {
+      width: min(90vw, 390px);
+      aspect-ratio: 9 / 16;
+      border-radius: 28px;
+    }
+
+    /* Viewer Mode (Default for shared links) */
+    body.viewer-mode #control-bar,
+    body.viewer-mode #top-toolbar,
+    body.viewer-mode #script-bar {
+      display: none !important;
+    }
+    body.viewer-mode {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      background: #02060D;
+    }
+    body.viewer-mode #video-stage.ratio-16-9 {
+      width: min(96vw, calc(94vh * 16 / 9), 1200px);
+      border-radius: 18px;
+    }
+    body.viewer-mode #video-stage.ratio-9-16 {
+      width: min(100vw, calc(100vh * 9 / 16));
+      max-height: 100svh;
+      border-radius: 0;
+      border: none;
+    }
+    @media (max-width: 640px) {
+      body.viewer-mode #video-stage {
+        width: 100vw !important;
+        height: 100svh !important;
+        aspect-ratio: auto !important;
+        border-radius: 0 !important;
+        border: none !important;
+      }
+    }
+
+    /* Clean recording mode */
+    body.clean-mode #control-bar,
+    body.clean-mode #top-toolbar,
+    body.clean-mode #script-bar {
+      display: none !important;
+    }
+    body.clean-mode {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000000;
+    }
+
+    /* Scene transitions */
+    .scene {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 6% 7% 16%;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.03);
+      transition: opacity 0.45s cubic-bezier(.22,1,.36,1), transform 0.55s cubic-bezier(.22,1,.36,1);
+    }
+    .scene.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    /* Bright framed photo scene (AI Glasses) */
+    .scene.photo-scene {
+      padding: 0;
+    }
+    .scene.photo-scene img.photo-backdrop {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: blur(28px) brightness(0.45) saturate(1.15);
+      transform: scale(1.18);
+      pointer-events: none;
+    }
+    .scene.photo-scene .photo-frame {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .scene.photo-scene img.hero-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.0);
+      transition: transform 6.5s ease-out;
+    }
+    .scene.photo-scene.active img.hero-photo {
+      transform: scale(1.05);
+    }
+    .photo-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: linear-gradient(180deg, rgba(6,18,36,0.35) 0%, rgba(6,18,36,0.0) 30%, rgba(6,18,36,0.12) 70%, rgba(6,18,36,0.72) 100%);
+      pointer-events: none;
+    }
+
+    /* Scene 4 (AI Glasses) Direct Rental CTA */
+    .v4-cta-wrap {
+      position: absolute;
+      bottom: 126px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      width: max-content;
+      max-width: 92%;
+    }
+    .scene.active .v4-cta-wrap.k-item {
+      transform: translateX(-50%) translateY(0);
+    }
+    .v4-cta-wrap.k-item {
+      transform: translateX(-50%) translateY(16px);
+    }
+
+    /* Persistent Mini Rental Pill (Scenes 5~7) */
+    #viewer-glasses-pill {
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #viewer-glasses-pill.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(-8px);
+    }
+    body.clean-mode #viewer-glasses-pill {
+      display: none !important;
+    }
+
+    /* Kinetic entrance */
+    .scene .k-item {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.48s cubic-bezier(.22,1,.36,1), transform 0.52s cubic-bezier(.22,1,.36,1);
+    }
+    .scene.active .k-item {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .scene.active .k-d1 { transition-delay: 0.14s; }
+    .scene.active .k-d2 { transition-delay: 0.30s; }
+    .scene.active .k-d3 { transition-delay: 0.50s; }
+
+    /* Custom Animations */
+    @keyframes pulseRingTeal {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      75% { transform: scale(1.28); opacity: 0; }
+      100% { transform: scale(1.28); opacity: 0; }
+    }
+    .pulse-teal::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: inherit;
+      border: 2px solid #2DD4BF;
+      animation: pulseRingTeal 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes pulseRingRed {
+      0% { transform: scale(0.94); opacity: 0.85; }
+      75% { transform: scale(1.32); opacity: 0; }
+      100% { transform: scale(1.32); opacity: 0; }
+    }
+    .pulse-red::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: inherit;
+      border: 2.5px solid #FB7185;
+      animation: pulseRingRed 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes pulseRingGold {
+      0% { transform: scale(0.95); opacity: 0.85; }
+      75% { transform: scale(1.28); opacity: 0; }
+      100% { transform: scale(1.28); opacity: 0; }
+    }
+    .pulse-gold::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: inherit;
+      border: 2px solid #FACC15;
+      animation: pulseRingGold 1.7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes drawLine {
+      from { stroke-dashoffset: 420; }
+      to { stroke-dashoffset: 0; }
+    }
+    .scene.active .svg-draw {
+      stroke-dasharray: 420;
+      stroke-dashoffset: 420;
+      animation: drawLine 1.4s cubic-bezier(.22,1,.36,1) 0.2s forwards;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-slow {
+      animation: spinSlow 18s linear infinite;
+    }
+
+    /* 9:16 vertical & Mobile Portrait Optimization */
+    #video-stage.ratio-9-16 .scene {
+      padding: 14% 6% 46%;
+    }
+    #video-stage.ratio-9-16 .scene.photo-scene {
+      padding: 14% 4% 46%;
+    }
+    #video-stage.ratio-9-16 .scene.photo-scene img.photo-backdrop {
+      display: block;
+    }
+    #video-stage.ratio-9-16 .scene.photo-scene .photo-frame {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      border-radius: 18px;
+      border: 1.5px solid rgba(45, 212, 191, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 36px -8px rgba(20, 184, 166, 0.4);
+    }
+    #video-stage.ratio-9-16 .v4-cta-wrap,
+    #video-stage.ratio-9-16 .scene.active .v4-cta-wrap.k-item {
+      position: relative;
+      bottom: auto;
+      left: auto;
+      transform: none;
+      margin-top: 16px;
+      width: 100%;
+      max-width: 100%;
+    }
+    #video-stage.ratio-9-16 #viewer-glasses-pill {
+      top: max(58px, calc(env(safe-area-inset-top, 0px) + 54px));
+    }
+    #video-stage.ratio-9-16 .stage-row {
+      flex-direction: column !important;
+      gap: 14px !important;
+    }
+    #video-stage.ratio-9-16 .stage-arrow {
+      transform: rotate(90deg);
+    }
+    #video-stage.ratio-9-16 .subtitle-box {
+      bottom: max(22px, calc(env(safe-area-inset-bottom, 0px) + 18px)) !important;
+      width: 94% !important;
+      font-size: 1.32rem !important;
+      font-weight: 800 !important;
+      line-height: 1.38 !important;
+      letter-spacing: -0.02em !important;
+      word-break: keep-all !important;
+      padding: 15px 16px !important;
+      border-radius: 20px !important;
+      background: rgba(4, 10, 22, 0.90) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.22) !important;
+    }
+
+    @media (max-width: 767px) and (orientation: portrait) {
+      #video-stage .scene {
+        padding: 12% 5% 48% !important;
+      }
+      #video-stage .scene.photo-scene {
+        padding: 12% 3.5% 48% !important;
+      }
+      #video-stage .scene.photo-scene img.photo-backdrop {
+        display: block !important;
+      }
+      #video-stage .scene.photo-scene .photo-frame {
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 16 / 9 !important;
+        border-radius: 16px !important;
+        border: 1.5px solid rgba(45, 212, 191, 0.45) !important;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72) !important;
+      }
+      #video-stage .v4-cta-wrap,
+      #video-stage .scene.active .v4-cta-wrap.k-item {
+        position: relative !important;
+        bottom: auto !important;
+        left: auto !important;
+        transform: none !important;
+        margin-top: 16px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      #viewer-glasses-pill {
+        top: max(58px, calc(env(safe-area-inset-top, 0px) + 54px)) !important;
+      }
+      #video-stage .subtitle-box {
+        bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) + 20px)) !important;
+        width: 94% !important;
+        font-size: clamp(1.36rem, 6.0vw, 1.82rem) !important;
+        font-weight: 800 !important;
+        line-height: 1.38 !important;
+        letter-spacing: -0.025em !important;
+        word-break: keep-all !important;
+        padding: 16px 18px !important;
+        border-radius: 20px !important;
+        background: rgba(4, 10, 22, 0.92) !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.24) !important;
+      }
+    }
+  </style>
+</head>
+<body class="viewer-mode flex flex-col items-center justify-between py-5 px-4 gap-4">
+
+  <!-- =========================================================
+       STUDIO TOOLBAR (?studio=1 only)
+  ========================================================== -->
+  <div id="top-toolbar" class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 bg-navy-900/80 border border-white/10 rounded-2xl px-4 py-3 backdrop-blur-md">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-rose-500 text-white font-extrabold flex items-center justify-center text-sm">V2</div>
+      <div>
+        <h1 class="text-sm font-extrabold text-white leading-tight">RabTube 프로모션 영상 v2 (현실 직격 · 선점 에디션)</h1>
+        <p class="text-[11px] text-slate-400">단축키: Space(재생) / H(클린 녹화모드) / R(처음부터)</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="inline-flex bg-navy-950 p-1 rounded-xl border border-white/10 text-xs font-bold">
+        <button type="button" data-ratio="16-9" class="ratio-btn px-2.5 py-1.5 rounded-lg bg-white/15 text-white transition-colors">16:9 가로</button>
+        <button type="button" data-ratio="9-16" class="ratio-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition-colors">9:16 숏폼</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN VIDEO STAGE
+  ========================================================== -->
+  <div id="video-stage" class="ratio-16-9 mood-alert clinical-grid select-none">
+
+    <!-- Brand Watermark -->
+    <div style="top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));" class="absolute left-5 z-30 flex items-center gap-2 pointer-events-none">
+      <div class="w-7 h-7 rounded-lg bg-navy-950/75 border border-white/25 backdrop-blur-sm flex items-center justify-center text-xs font-extrabold text-white relative">
+        R
+        <span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-medical-400"></span>
+      </div>
+      <span class="text-sm font-extrabold tracking-tight text-white/95 drop-shadow">RabTube</span>
+    </div>
+
+    <!-- Viewer Mode Floating Sound / Replay Pills -->
+    <div id="viewer-sound-pill" style="top: max(14px, calc(env(safe-area-inset-top, 0px) + 10px));" class="hidden absolute right-4 z-40">
+      <button id="btn-unlock-sound" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-medical-400 hover:bg-medical-300 text-navy-950 text-sm font-extrabold shadow-xl shadow-medical-500/45 animate-bounce cursor-pointer">
+        <i data-lucide="volume-2" class="w-4 h-4"></i>
+        <span>소리 켜고 듣기</span>
+      </button>
+    </div>
+
+    <div id="viewer-replay-pill" style="top: max(14px, calc(env(safe-area-inset-top, 0px) + 10px));" class="hidden absolute right-4 z-40">
+      <button id="btn-viewer-replay" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 backdrop-blur-md text-white text-sm font-bold cursor-pointer transition-colors">
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        <span>다시 보기</span>
+      </button>
+    </div>
+
+    <!-- Persistent Mini AI Glasses Rental Pill (Scenes 5~7) -->
+    <div id="viewer-glasses-pill" class="is-hidden absolute z-40">
+      <a href="landing.html?event=ai-glasses#waitlist" onclick="event.stopPropagation();" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 hover:from-amber-200 hover:to-yellow-300 text-navy-950 text-xs sm:text-sm font-extrabold shadow-lg shadow-amber-500/35 border border-amber-100/80 whitespace-nowrap transition-transform active:scale-95">
+        <span>🎁 AI 안경 무료 임대 지원</span>
+        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+      </a>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="absolute top-0 left-0 right-0 h-1 bg-white/10 z-40">
+      <div id="stage-progress" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-medical-400 w-0"></div>
+    </div>
+
+    <!-- ──────────────────────────────────────────────────────
+         SCENE 1: 0초 어그로 — 내원 대기 경고
+    ────────────────────────────────────────────────────────── -->
+    <div class="scene" data-scene="v1">
+      <div class="flex flex-col items-center text-center gap-5">
+        <div class="k-item relative pulse-red w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-rose-500/20 border-2 border-rose-500 text-rose-400 flex items-center justify-center shadow-2xl shadow-rose-900/60">
+          <i data-lucide="clock-alert" class="w-14 h-14 sm:w-16 sm:h-16 stroke-[2]"></i>
+        </div>
+        <div class="k-item k-d1 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-200 text-sm sm:text-base font-extrabold tracking-wide">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+          <span>대기실 0명 · 내원 대기 중…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──────────────────────────────────────────────────────
+         SCENE 2: 개원가 현실 직격 — 체어 멈춤 = ₩0
+    ────────────────────────────────────────────────────────── -->
+    <div class="scene" data-scene="v2">
+      <div class="w-full max-w-md flex flex-col items-center gap-5">
+        <!-- Falling Revenue SVG Chart -->
+        <div class="k-item w-full rounded-2xl bg-black/45 border border-rose-500/40 p-5 shadow-2xl">
+          <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-rose-300 mb-3">
+            <span class="flex items-center gap-1.5"><i data-lucide="trending-down" class="w-4 h-4"></i>체어 진료 외 매출</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-500/25 text-rose-200">₩0</span>
+          </div>
+          <svg class="w-full h-24 sm:h-28" viewBox="0 0 360 110" fill="none">
+            <path d="M12 20 L95 34 L175 58 L255 82 L345 98" stroke="#FB7185" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="svg-draw"/>
+            <circle cx="345" cy="98" r="7" fill="#F43F5E"/>
+          </svg>
+        </div>
+        <div class="k-item k-d1 text-2xl sm:text-3xl font-extrabold text-rose-300 tracking-tight">
+          진료 멈춤 = 매출 ₩0
+        </div>
+      </div>
+    </div>
+
+    <!-- ──────────────────────────────────────────────────────
+         SCENE 3: 좋은 영상 하나가 만드는 수익 — 급상승 곡선
+    ────────────────────────────────────────────────────────── -->
+    <div class="scene" data-scene="v3">
+      <div class="w-full max-w-md flex flex-col items-center gap-5">
+        <div class="k-item w-full rounded-2xl bg-black/45 border border-amber-400/50 p-5 shadow-2xl">
+          <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-amber-300 mb-3">
+            <span class="flex items-center gap-1.5"><i data-lucide="film" class="w-4 h-4"></i>수술 영상 단 1편의 누적 수익</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200">24시간 자동</span>
+          </div>
+          <svg class="w-full h-24 sm:h-28" viewBox="0 0 360 110" fill="none">
+            <path d="M12 96 L95 84 L175 62 L255 34 L345 12" stroke="#FBBF24" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="svg-draw"/>
+            <circle cx="345" cy="12" r="7" fill="#FACC15"/>
+          </svg>
+        </div>
+        <div id="v2-rev-counter" class="k-item k-d1 text-4xl sm:text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-white tracking-tight">
+          ₩2,840,000+
+        </div>
+      </div>
+    </div>
+
+    <!-- ──────────────────────────────────────────────────────
+         SCENE 4: 틸 급반전 — AI 스마트 안경 실사
+    ────────────────────────────────────────────────────────── -->
+    <div class="scene photo-scene" data-scene="v4">
+      <img src="images/promo-ai-glasses.jpg?v=2" alt="" aria-hidden="true" class="photo-backdrop" />
+      <div class="photo-frame">
+        <img src="images/promo-ai-glasses.jpg?v=2" alt="AI 스마트 안경" class="hero-photo" />
+        <div class="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 border border-medical-400/40 backdrop-blur-md text-xs font-bold tracking-wider text-white">
+          <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+          <span>REC · AI GLASSES</span>
+        </div>
+      </div>
+      <!-- Direct Free Rental CTA on AI Glasses Scene -->
+      <div class="v4-cta-wrap k-item k-d2 flex flex-col items-center gap-1.5">
+        <a href="landing.html?event=ai-glasses#waitlist" onclick="event.stopPropagation();" class="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 hover:from-amber-200 hover:to-yellow-300 text-navy-950 font-extrabold text-sm sm:text-base shadow-2xl shadow-amber-500/45 border border-amber-100/80 transition-transform active:scale-95">
+          <span>🎁 AI 안경 무료 임대 지원하기</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+        <span class="text-[11px] sm:text-xs font-bold text-amber-200/95 bg-black/60 backdrop-blur-sm px-3 py-0.5 rounded-full border border-amber-300/30">
+          회원가입 · 업로드 10건 이상 · 영상 시간 30분 이상
+        </span>
+      </div>
+      <div class="photo-vignette"></div>
+    </div>
+
+    <!-- ──────────────────────────────────────────────────────
+         SCENE 5: 유통망 해결 — 잠긴 영상 → 랩튜브 돌파
+    ────────────────────────────────────────────────────────── -->
+    <div class="scene" data-scene="v5">
+      <div class="stage-row flex items-center justify-center gap-6 sm:gap-12">
+        <div class="k-item flex flex-col items-center gap-2.5">
+          <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white/10 border border-white/20 text-slate-400 flex items-center justify-center">
+            <i data-lucide="lock" class="w-12 h-12"></i>
+          </div>
+          <span class="text-xs sm:text-sm font-bold text-slate-400">유통 수단 없음</span>
+        </div>
+
+        <div class="k-item k-d1 stage-arrow text-medical-300">
+          <i data-lucide="arrow-right" class="w-10 h-10 stroke-[2.5]"></i>
+        </div>
+
+        <div class="k-item k-d2 flex flex-col items-center gap-2.5">
+          <div class="relative pulse-teal w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-br from-medical-400 to-teal-600 text-navy-950 flex items-center justify-center shadow-2xl shadow-medical-500/50">
+            <span class="text-5xl sm:text-6xl font-extrabold">R</span>
+          </div>
+          <span class="text-sm sm:text-base font-extrabold text-medical-300">RabTube 국내외 유통 · 정산</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──────────────────────────────────────────────────────
+         SCENE 6: 글로벌 K-DENTAL · 원장님 수익 ↔ 환자 더 나은 진료
+    ────────────────────────────────────────────────────────── -->
+    <div class="scene" data-scene="v6">
+      <div class="flex flex-col items-center gap-5">
+        <div class="k-item relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-medical-500/20 border-2 border-medical-400/70 flex items-center justify-center shadow-2xl shadow-medical-500/35">
+          <i data-lucide="globe" class="w-16 h-16 sm:w-18 sm:h-18 text-medical-300 stroke-[1.6] spin-slow"></i>
+        </div>
+        <div class="k-item k-d1 flex flex-wrap items-center justify-center gap-3 text-sm sm:text-base font-extrabold">
+          <span class="px-4 py-2 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200">원장님 글로벌 수익 📈</span>
+          <span class="text-medical-300">⇄</span>
+          <span class="px-4 py-2 rounded-full bg-medical-500/20 border border-medical-400/50 text-medical-200">환자 최상의 진료 🦷</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──────────────────────────────────────────────────────
+         SCENE 7: 선점 FOMO — 좋은 자리 잡으셔야죠
+    ────────────────────────────────────────────────────────── -->
+    <div class="scene" data-scene="v7">
+      <div class="flex flex-col items-center gap-5 text-center">
+        <div class="k-item relative pulse-gold w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-500 text-navy-950 flex items-center justify-center shadow-2xl shadow-amber-500/40">
+          <i data-lucide="crown" class="w-16 h-16 stroke-[2.2]"></i>
+        </div>
+        <div class="k-item k-d1 space-y-1">
+          <p class="text-xs sm:text-sm font-extrabold tracking-widest uppercase text-amber-300">FIRST MOVER · 초기 선점</p>
+          <p class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">좋은 자리, 지금 선점</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──────────────────────────────────────────────────────
+         SCENE 8: 엔딩 CTA + AI 안경 무료 임대 대상자 모집
+    ────────────────────────────────────────────────────────── -->
+    <div class="scene" data-scene="v8">
+      <div class="text-center flex flex-col items-center gap-4 sm:gap-5 w-full max-w-lg">
+        <div class="k-item flex items-center gap-3.5">
+          <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-medical-400 text-navy-950 font-extrabold text-3xl sm:text-4xl flex items-center justify-center shadow-2xl shadow-medical-500/50">R</div>
+          <span class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">RabTube</span>
+        </div>
+
+        <!-- Highlighted AI Glasses Free Rental Recruitment Card -->
+        <div class="k-item k-d1 w-full rounded-2xl bg-gradient-to-br from-amber-400/20 via-navy-900/95 to-medical-500/20 border-2 border-amber-400/75 p-4 sm:p-5 shadow-2xl shadow-amber-500/20 space-y-2.5" style="word-break: keep-all;">
+          <p class="text-base sm:text-xl font-extrabold text-amber-300 tracking-tight">
+            🎁 AI 안경 무료 임대 대상자 모집
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold">
+            <span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-white">✓ 회원가입</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-white">✓ 업로드 10건 이상</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-white">✓ 영상 시간 30분 이상</span>
+          </div>
+        </div>
+
+        <a href="landing.html?event=ai-glasses#waitlist" class="k-item k-d2 relative pulse-gold inline-flex items-center gap-2.5 px-7 py-3.5 sm:py-4 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 hover:from-amber-200 hover:to-yellow-300 text-navy-950 font-extrabold text-base sm:text-lg shadow-2xl shadow-amber-500/40 transition-all">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+          <span>AI 안경 무료 임대 지원하기 →</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Large Synchronized Subtitle Bar (= 100% Exact Narration) -->
+    <div id="subtitle-box" style="word-break: keep-all;" class="subtitle-box absolute bottom-5 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-4xl px-6 py-3.5 rounded-2xl bg-black/85 border border-white/20 backdrop-blur-md text-center text-lg sm:text-2xl font-extrabold text-white leading-snug tracking-tight shadow-2xl pointer-events-none">
+      ▶ 재생 버튼을 눌러 v2 프로모션 영상을 시작하세요.
+    </div>
+  </div>
+
+  <!-- =========================================================
+       STUDIO CONTROLS (?studio=1 only)
+  ========================================================== -->
+  <div id="control-bar" class="w-full max-w-5xl bg-navy-900/90 border border-white/10 rounded-2xl p-4 space-y-3 backdrop-blur-md">
+    <div class="flex items-center gap-3">
+      <span id="time-current" class="text-xs font-mono text-medical-300 w-12">00:00</span>
+      <input id="scrubber" type="range" min="0" max="65" step="0.1" value="0" class="flex-1 accent-teal-400 cursor-pointer" />
+      <span id="time-total" class="text-xs font-mono text-slate-400 w-12 text-right">01:05</span>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2">
+        <button id="btn-play" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-medical-600 hover:bg-medical-500 text-white text-xs sm:text-sm font-bold transition-colors">
+          <i data-lucide="play" class="w-4 h-4"></i>
+          <span id="btn-play-label">재생</span>
+        </button>
+        <button id="btn-restart" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>처음부터</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-bgm" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-medical-500/20 border border-medical-400/40 text-medical-300 text-xs font-bold transition-colors">
+          <i data-lucide="music" class="w-3.5 h-3.5"></i>
+          <span>BGM: ON</span>
+        </button>
+        <button id="btn-voice" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-medical-500/20 border border-medical-400/40 text-medical-300 text-xs font-bold transition-colors">
+          <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+          <span>내 목소리 AI: ON (낭독 완료 후 전환)</span>
+        </button>
+        <button id="btn-clean" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors">
+          <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+          <span>클린 모드 (H)</span>
+        </button>
+        <button id="btn-record" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors">
+          <i data-lucide="circle-dot" class="w-3.5 h-3.5"></i>
+          <span id="btn-record-label">WebM 녹화</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="script-bar" class="w-full max-w-5xl text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2 px-1">
+    <span>💡 v2 현실 직격 · 선점 에디션 · 기본 링크는 컨트롤 바 없는 자동 재생, <code>?studio=1</code>은 녹화/검수 모드입니다.</span>
+    <div class="flex items-center gap-3">
+      <a href="promo-video.html" class="text-slate-300 hover:text-white">v1 영상 보기</a>
+      <span>·</span>
+      <a href="landing.html" class="text-medical-400 hover:underline font-semibold">랜딩페이지 →</a>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      const SCENES = [
+        { id: 'v1', mood: 'mood-alert', audio: 'audio/promo-v2/v2_1.wav', minDuration: 6.3,  text: '아직도 환자가 저절로 내원하기만을 기다리시나요? 답답합니다.' },
+        { id: 'v2', mood: 'mood-alert', audio: 'audio/promo-v2/v2_2.wav', minDuration: 9.5,  text: '치과의사도 이제 병원만 해서는 예전 같지 않습니다. 체어에 서 있을 때만 돈 버는 구조, 언제까지 버티실 건가요?' },
+        { id: 'v3', mood: 'mood-amber', audio: 'audio/promo-v2/v2_3.wav', minDuration: 11.5, text: '좋은 영상 하나가 만드는 수익이 얼마나 되는 줄 아시나요? 매일 수술하는 게 일인데, 그 돈 되는 노하우를 왜 매일 허공에 날려버리십니까?' },
+        { id: 'v4', mood: 'mood-teal',  audio: 'audio/promo-v2/v2_4.wav', minDuration: 10.4, text: '치과의사 선생님들! AI 안경 하나 쓰고 평소처럼 진료하면, 일하는 순간 그대로 돈 되는 글로벌 콘텐츠가 만들어집니다.' },
+        { id: 'v5', mood: 'mood-teal',  audio: 'audio/promo-v2/v2_5.wav?v=2', minDuration: 9.0,  text: '그 동안은 좋은 영상이 있어도, 안전하게 유통할 판이 없었을 뿐입니다. 이제 그 영상의 활성화를 랩튜브가 전담하겠습니다.' },
+        { id: 'v6', mood: 'mood-teal',  audio: 'audio/promo-v2/v2_6.wav', minDuration: 10.4, text: '대한민국 치과의사들의 실전 노하우를 전 세계에 알립니다. 원장님은 영상으로 수익을 얻고, 그 덕분에 환자들은 더 나은 진료를 받는 선순환!' },
+        { id: 'v7', mood: 'mood-gold',  audio: 'audio/promo-v2/v2_7.wav', minDuration: 8.4,  text: '망설이는 사이 남들이 먼저 올라갑니다. 랩튜브, 이제 시작입니다. 좋은 자리 잡으셔야죠.' },
+        { id: 'v8', mood: 'mood-gold',  audio: 'audio/promo-v2/v2_8.wav?v=3', minDuration: 8.4,  text: '진료만 고집하는 시대는 끝났습니다. 지금 AI 안경 무료 임대 대상자에 지원하고, 랩튜브에 합류하세요.' }
+      ];
+
+      let totalDuration = 0;
+      SCENES.forEach((sc) => {
+        sc.start = totalDuration;
+        totalDuration += sc.minDuration;
+        sc.end = totalDuration;
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const isStudioMode = params.get('studio') === '1';
+      if (isStudioMode) document.body.classList.remove('viewer-mode');
+
+      let isPlaying = false;
+      let currentSceneIdx = 0;
+      let sceneElapsed = 0;
+      let lastFrameTs = null;
+      let bgmEnabled = true;
+      let voiceEnabled = true;
+      let soundUnlocked = isStudioMode;
+
+      let speechState = 'idle';
+      let speechFinishedAt = 0;
+      let activeAudio = null;
+      let activeUtterance = null;
+      let speechSafetyTimer = null;
+      let speechToken = 0;
+      const POST_SPEECH_PAUSE_MS = 550;
+
+      const stage = document.getElementById('video-stage');
+      const stageProgress = document.getElementById('stage-progress');
+      const subtitleBox = document.getElementById('subtitle-box');
+      const scrubber = document.getElementById('scrubber');
+      const timeCurrent = document.getElementById('time-current');
+      const timeTotal = document.getElementById('time-total');
+      const btnPlay = document.getElementById('btn-play');
+      const btnPlayLabel = document.getElementById('btn-play-label');
+      const revCounter = document.getElementById('v2-rev-counter');
+      const viewerSoundPill = document.getElementById('viewer-sound-pill');
+      const viewerReplayPill = document.getElementById('viewer-replay-pill');
+      const viewerGlassesPill = document.getElementById('viewer-glasses-pill');
+
+      const allSceneEls = {};
+      document.querySelectorAll('.scene').forEach((el) => {
+        allSceneEls[el.dataset.scene] = el;
+      });
+
+      function formatSec(sec) {
+        const total = Math.max(0, Math.floor(sec));
+        return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+      }
+
+      // Dramatic Tense -> Uplifting Synth BGM (Web Audio API)
+      let audioCtx = null;
+      let bgmTimer = null;
+      let pulseStep = 0;
+      const TENSE_CHORDS = [[110.0, 164.81, 220.0], [116.54, 174.61, 233.08]];
+      const HERO_CHORDS = [
+        [220.0, 261.63, 329.63, 392.0],
+        [174.61, 220.0, 261.63, 329.63],
+        [196.0, 246.94, 293.66, 392.0],
+        [261.63, 329.63, 392.0, 493.88],
+      ];
+
+      function playBgmPulse() {
+        if (!bgmEnabled || !isPlaying) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const isTense = currentSceneIdx < 3;
+          const pool = isTense ? TENSE_CHORDS : HERO_CHORDS;
+          const chord = pool[pulseStep % pool.length];
+          pulseStep++;
+
+          chord.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = idx === 0 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+
+            const duck = (voiceEnabled && speechState === 'speaking') ? 0.5 : 1.0;
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime((idx === 0 ? 0.038 : 0.016) * duck, now + 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 1.9);
+          });
+        } catch (_) {}
+      }
+
+      function startBgm() {
+        stopBgm();
+        if (!bgmEnabled) return;
+        playBgmPulse();
+        bgmTimer = setInterval(playBgmPulse, 1900);
+      }
+
+      function stopBgm() {
+        if (bgmTimer) {
+          clearInterval(bgmTimer);
+          bgmTimer = null;
+        }
+      }
+
+      function cancelSpeech() {
+        speechToken++;
+        if (speechSafetyTimer) {
+          clearTimeout(speechSafetyTimer);
+          speechSafetyTimer = null;
+        }
+        if (activeAudio) {
+          try {
+            activeAudio.onended = null;
+            activeAudio.onerror = null;
+            activeAudio.pause();
+            activeAudio.currentTime = 0;
+          } catch (_) {}
+          activeAudio = null;
+        }
+        activeUtterance = null;
+        speechState = 'idle';
+        speechFinishedAt = 0;
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+      }
+
+      function fallbackWebSpeech(text, myToken, markFinished) {
+        if (!('speechSynthesis' in window)) return markFinished();
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'ko-KR';
+          utter.rate = 1.04;
+          const voices = window.speechSynthesis.getVoices();
+          const koVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko'));
+          if (koVoice) utter.voice = koVoice;
+          utter.onend = markFinished;
+          utter.onerror = markFinished;
+          activeUtterance = utter;
+          speechSafetyTimer = setTimeout(markFinished, Math.max(10000, text.length * 260 + 4000));
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
+          markFinished();
+        }
+      }
+
+      function speakScene(sc) {
+        cancelSpeech();
+        if (!voiceEnabled) {
+          speechState = 'done';
+          speechFinishedAt = performance.now();
+          return;
+        }
+
+        const myToken = speechToken;
+        speechState = 'speaking';
+
+        const markFinished = () => {
+          if (myToken !== speechToken) return;
+          if (speechSafetyTimer) {
+            clearTimeout(speechSafetyTimer);
+            speechSafetyTimer = null;
+          }
+          speechState = 'done';
+          speechFinishedAt = performance.now();
+        };
+
+        if (sc.audio) {
+          const audio = new Audio(sc.audio);
+          audio.preload = 'auto';
+          audio.volume = 1.0;
+          activeAudio = audio;
+          audio.onended = markFinished;
+          audio.onerror = () => {
+            if (myToken !== speechToken) return;
+            activeAudio = null;
+            fallbackWebSpeech(sc.text, myToken, markFinished);
+          };
+
+          const p = audio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              soundUnlocked = true;
+              viewerSoundPill.classList.add('hidden');
+            }).catch(() => {
+              if (myToken !== speechToken) return;
+              activeAudio = null;
+              if (!isStudioMode && !soundUnlocked) {
+                viewerSoundPill.classList.remove('hidden');
+                speechState = 'done';
+                speechFinishedAt = performance.now();
+                return;
+              }
+              fallbackWebSpeech(sc.text, myToken, markFinished);
+            });
+          }
+          speechSafetyTimer = setTimeout(markFinished, 25000);
+          return;
+        }
+
+        fallbackWebSpeech(sc.text, myToken, markFinished);
+      }
+
+      function animateV2Counter() {
+        const target = 2840000;
+        const startTs = performance.now();
+        const dur = 1200;
+        function step(now) {
+          const p = Math.min(1, (now - startTs) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          revCounter.textContent = '₩' + Math.round(target * eased).toLocaleString('ko-KR') + '+';
+          if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function updateTimelineUI() {
+        const sc = SCENES[currentSceneIdx] || SCENES[SCENES.length - 1];
+        const visualTime = sc.start + Math.min(sceneElapsed, sc.minDuration);
+        stageProgress.style.width = `${Math.min(100, (visualTime / totalDuration) * 100)}%`;
+        scrubber.max = totalDuration.toFixed(1);
+        scrubber.value = visualTime.toFixed(1);
+        timeCurrent.textContent = formatSec(visualTime);
+        timeTotal.textContent = formatSec(totalDuration);
+      }
+
+      function enterScene(idx, triggerSpeech) {
+        currentSceneIdx = Math.max(0, Math.min(SCENES.length - 1, idx));
+        const sc = SCENES[currentSceneIdx];
+
+        stage.classList.remove('mood-alert', 'mood-amber', 'mood-teal', 'mood-gold');
+        stage.classList.add(sc.mood);
+
+        Object.values(allSceneEls).forEach((el) => el.classList.remove('active'));
+        if (allSceneEls[sc.id]) {
+          void allSceneEls[sc.id].offsetWidth;
+          allSceneEls[sc.id].classList.add('active');
+        }
+
+        subtitleBox.textContent = sc.text;
+        sceneElapsed = 0;
+
+        // Option 2: Show persistent mini AI glasses rental pill during Scenes 5~7 (v5, v6, v7)
+        if (viewerGlassesPill) {
+          const showMiniPill = sc.id === 'v5' || sc.id === 'v6' || sc.id === 'v7';
+          viewerGlassesPill.classList.toggle('is-hidden', !showMiniPill);
+        }
+
+        if (sc.id === 'v3') animateV2Counter();
+
+        if (triggerSpeech && isPlaying) speakScene(sc);
+        else cancelSpeech();
+
+        updateTimelineUI();
+      }
+
+      let mediaRecorder = null;
+      let recordedChunks = [];
+
+      function finishPlayback() {
+        isPlaying = false;
+        lastFrameTs = null;
+        btnPlayLabel.textContent = '재생';
+        stopBgm();
+        cancelSpeech();
+        stageProgress.style.width = '100%';
+        viewerSoundPill.classList.add('hidden');
+        if (!isStudioMode) viewerReplayPill.classList.remove('hidden');
+
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          setTimeout(() => {
+            if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+          }, 450);
+        }
+      }
+
+      function tick(ts) {
+        if (!isPlaying) return;
+        if (lastFrameTs === null) lastFrameTs = ts;
+        const dt = Math.min(0.2, (ts - lastFrameTs) / 1000);
+        lastFrameTs = ts;
+
+        sceneElapsed += dt;
+        const sc = SCENES[currentSceneIdx];
+        updateTimelineUI();
+
+        let ready = false;
+        if (voiceEnabled && soundUnlocked) {
+          ready = (speechState === 'done') &&
+                  ((performance.now() - speechFinishedAt) >= POST_SPEECH_PAUSE_MS) &&
+                  (sceneElapsed >= 1.8);
+        } else {
+          ready = sceneElapsed >= sc.minDuration;
+        }
+
+        if (ready) {
+          if (currentSceneIdx < SCENES.length - 1) enterScene(currentSceneIdx + 1, true);
+          else { finishPlayback(); return; }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function play() {
+        const atEnd = currentSceneIdx >= SCENES.length - 1 && sceneElapsed >= SCENES[SCENES.length - 1].minDuration;
+        if (atEnd) { currentSceneIdx = 0; sceneElapsed = 0; }
+        viewerReplayPill.classList.add('hidden');
+        isPlaying = true;
+        lastFrameTs = null;
+        btnPlayLabel.textContent = '일시정지';
+        if (soundUnlocked) startBgm();
+        enterScene(currentSceneIdx, true);
+        requestAnimationFrame(tick);
+      }
+
+      function pause() {
+        isPlaying = false;
+        lastFrameTs = null;
+        btnPlayLabel.textContent = '재생';
+        stopBgm();
+        cancelSpeech();
+      }
+
+      function restart() {
+        currentSceneIdx = 0;
+        sceneElapsed = 0;
+        play();
+      }
+
+      btnPlay.addEventListener('click', () => (isPlaying ? pause() : play()));
+      document.getElementById('btn-restart').addEventListener('click', restart);
+
+      scrubber.addEventListener('input', (e) => {
+        const target = Number(e.target.value);
+        let idx = SCENES.length - 1;
+        for (let i = 0; i < SCENES.length; i++) {
+          if (target >= SCENES[i].start && target < SCENES[i].end) { idx = i; break; }
+        }
+        enterScene(idx, isPlaying);
+        if (!isPlaying) {
+          sceneElapsed = Math.max(0, target - SCENES[idx].start);
+          updateTimelineUI();
+        }
+      });
+
+      document.querySelectorAll('.ratio-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = btn.dataset.ratio;
+          stage.classList.toggle('ratio-16-9', r === '16-9');
+          stage.classList.toggle('ratio-9-16', r === '9-16');
+          document.querySelectorAll('.ratio-btn').forEach((b) => {
+            b.className = b === btn
+              ? 'ratio-btn px-2.5 py-1.5 rounded-lg bg-white/15 text-white transition-colors'
+              : 'ratio-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition-colors';
+          });
+        });
+      });
+
+      const btnBgm = document.getElementById('btn-bgm');
+      btnBgm.addEventListener('click', () => {
+        bgmEnabled = !bgmEnabled;
+        btnBgm.querySelector('span').textContent = `BGM: ${bgmEnabled ? 'ON' : 'OFF'}`;
+        btnBgm.className = bgmEnabled
+          ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-medical-500/20 border border-medical-400/40 text-medical-300 text-xs font-bold transition-colors'
+          : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-slate-400 text-xs font-bold transition-colors';
+        if (bgmEnabled && isPlaying) startBgm(); else stopBgm();
+      });
+
+      const btnVoice = document.getElementById('btn-voice');
+      btnVoice.addEventListener('click', () => {
+        voiceEnabled = !voiceEnabled;
+        btnVoice.querySelector('span').textContent = voiceEnabled
+          ? '내 목소리 AI: ON (낭독 완료 후 전환)'
+          : '내 목소리 AI: OFF';
+        btnVoice.className = voiceEnabled
+          ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-medical-500/20 border border-medical-400/40 text-medical-300 text-xs font-bold transition-colors'
+          : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-slate-300 text-xs font-bold transition-colors';
+        if (!voiceEnabled) cancelSpeech();
+        else if (isPlaying) speakScene(SCENES[currentSceneIdx]);
+      });
+
+      document.getElementById('btn-clean').addEventListener('click', () => {
+        document.body.classList.toggle('clean-mode');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') { e.preventDefault(); isPlaying ? pause() : play(); }
+        else if (e.key === 'h' || e.key === 'H' || e.key === 'Escape') {
+          if (e.key === 'Escape') document.body.classList.remove('clean-mode');
+          else document.body.classList.toggle('clean-mode');
+        } else if (e.key === 'r' || e.key === 'R') restart();
+      });
+
+      const btnRecord = document.getElementById('btn-record');
+      const btnRecordLabel = document.getElementById('btn-record-label');
+      btnRecord.addEventListener('click', async () => {
+        if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.stop(); return; }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          alert('클린 모드(H)에서 OBS 또는 Win+Alt+R로 녹화해 주세요.');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+          recordedChunks = [];
+          const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+          mediaRecorder = new MediaRecorder(stream, { mimeType });
+          mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) recordedChunks.push(ev.data); };
+          mediaRecorder.onstop = () => {
+            stream.getTracks().forEach((tr) => tr.stop());
+            document.body.classList.remove('clean-mode');
+            btnRecordLabel.textContent = 'WebM 녹화';
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'rabtube-promo-v2.webm';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+          };
+          document.body.classList.add('clean-mode');
+          mediaRecorder.start();
+          btnRecordLabel.textContent = '녹화 중지';
+          restart();
+        } catch (_) {}
+      });
+
+      function unlockAndPlaySound() {
+        if (soundUnlocked) return;
+        soundUnlocked = true;
+        viewerSoundPill.classList.add('hidden');
+        viewerReplayPill.classList.add('hidden');
+        startBgm();
+        if (currentSceneIdx === 0) restart();
+        else { isPlaying = true; lastFrameTs = null; enterScene(currentSceneIdx, true); requestAnimationFrame(tick); }
+      }
+
+      document.getElementById('btn-unlock-sound').addEventListener('click', (e) => { e.stopPropagation(); unlockAndPlaySound(); });
+      document.getElementById('btn-viewer-replay').addEventListener('click', (e) => { e.stopPropagation(); soundUnlocked = true; restart(); });
+      stage.addEventListener('click', (e) => {
+        if (isStudioMode || e.target.closest('a, button')) return;
+        if (!soundUnlocked) unlockAndPlaySound();
+      });
+
+      if (!isStudioMode && window.innerWidth < 640) {
+        stage.classList.remove('ratio-16-9');
+        stage.classList.add('ratio-9-16');
+      }
+
+      if (!isStudioMode) play();
+      else enterScene(0, false);
+    });
+  </script>
+</body>
+</html>
+

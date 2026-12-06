@@ -130,6 +130,12 @@ service cloud.firestore {
       allow delete: if request.auth != null && (resource.data.requesterId == request.auth.uid || isAdmin());
     }
 
+    // ── Waitlist (랜딩페이지 사전 등록 — 서버 API 전용) ──
+    match /waitlist/{docId} {
+      allow read: if isAdmin();
+      allow write: if false; // Next.js API Route (Admin SDK) 전용
+    }
+
     function isAdmin() {
       return request.auth != null && 
              exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
