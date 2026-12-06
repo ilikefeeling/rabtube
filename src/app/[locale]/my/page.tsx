@@ -315,7 +315,7 @@ export default function MyCasesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F9FB]">
+    <div className="min-h-screen bg-[#F1F5F9]">
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* ================================================================
             STUDIO HEADER
@@ -358,10 +358,10 @@ export default function MyCasesPage() {
         </div>
 
         {/* ================================================================
-            TOP KPI CARDS (Clean Hairline Surfaces)
+            TOP KPI CARDS (High-Clarity Bordered Surfaces)
         ================================================================ */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="bg-white rounded-2xl border border-[#E5EAF0] p-4">
+          <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-4">
             <div className="flex items-center justify-between text-xs font-semibold text-[#516178] mb-2">
               <span>업로드 영상</span>
               <Film size={15} className="text-slate-400" aria-hidden="true" />
@@ -375,7 +375,7 @@ export default function MyCasesPage() {
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#E5EAF0] p-4">
+          <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-4">
             <div className="flex items-center justify-between text-xs font-semibold text-[#516178] mb-2">
               <span>누적 영상 시간</span>
               <Clock size={15} className="text-teal-600" aria-hidden="true" />
@@ -388,7 +388,7 @@ export default function MyCasesPage() {
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#E5EAF0] p-4">
+          <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-4">
             <div className="flex items-center justify-between text-xs font-semibold text-[#516178] mb-2">
               <span>총 조회수 · 좋아요</span>
               <Eye size={15} className="text-slate-400" aria-hidden="true" />
@@ -402,7 +402,7 @@ export default function MyCasesPage() {
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#E5EAF0] p-4">
+          <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-4">
             <div className="flex items-center justify-between text-xs font-semibold text-[#516178] mb-2">
               <span>누적 시청 수익</span>
               <Coins size={15} className="text-amber-600" aria-hidden="true" />
@@ -418,11 +418,11 @@ export default function MyCasesPage() {
         </div>
 
         {/* ================================================================
-            AI GLASSES FREE RENTAL ELIGIBILITY TRACKER (Understated White Card)
+            AI GLASSES FREE RENTAL ELIGIBILITY TRACKER (High-Clarity White Card)
         ================================================================ */}
         <section
           aria-label="AI 안경 무료 임대 자격 현황"
-          className="bg-white rounded-2xl border border-[#E5EAF0] overflow-hidden"
+          className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] overflow-hidden"
         >
           <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -447,7 +447,7 @@ export default function MyCasesPage() {
               ) : (
                 <Link
                   href="/upload"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-[#F7F9FB] border border-[#CBD5E1] text-[#0B1F3A] text-xs font-semibold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-[#F7F9FB] border border-[#B8C4D4] text-[#0B1F3A] text-xs font-semibold transition-colors"
                 >
                   <span>영상 올리기</span>
                   <ArrowUpRight size={14} aria-hidden="true" />
@@ -456,7 +456,7 @@ export default function MyCasesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5EAF0] border-t border-[#E5EAF0] bg-[#FAFBFD]">
+          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#CBD5E1] border-t border-[#CBD5E1] bg-[#F8FAFC]">
             <div className="px-5 py-3.5 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs text-[#516178]">회원가입</p>
@@ -505,7 +505,7 @@ export default function MyCasesPage() {
         <div
           role="tablist"
           aria-label="크리에이터 스튜디오 탭"
-          className="border-b border-[#E5EAF0] flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide"
+          className="border-b border-[#CBD5E1] flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide"
         >
           {[
             { id: 'content' as StudioTab, label: '콘텐츠', count: metrics.totalCount, icon: Film },
@@ -553,9 +553,9 @@ export default function MyCasesPage() {
             TAB 1: YOUTUBE STUDIO STYLE CONTENT TABLE
         ================================================================ */}
         {activeTab === 'content' && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] overflow-hidden">
             {/* Filter & Search Toolbar */}
-            <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="p-4 border-b border-[#CBD5E1] flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="relative flex-1 max-w-md">
                 <Search
                   size={15}
@@ -695,7 +695,7 @@ export default function MyCasesPage() {
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-[#E5EAF0] bg-[#F7F9FB] text-[12px] font-semibold text-[#516178]">
+                      <tr className="border-b border-[#CBD5E1] bg-[#F8FAFC] text-[12px] font-semibold text-[#516178]">
                         <th className="py-3 pl-4 pr-2 w-10">
                           <input
                             type="checkbox"
@@ -714,7 +714,7 @@ export default function MyCasesPage() {
                         <th className="py-3 pl-3 pr-4 w-24 text-right">관리</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-[#CBD5E1]/70">
                       {filteredCases.map((v) => {
                         const rev = revenueByCaseId[v.id] || { rab: 0, purchases: 0 };
                         const isChecked = selectedIds.includes(v.id);
@@ -764,9 +764,11 @@ export default function MyCasesPage() {
                                       className="text-white opacity-0 group-hover/thumb:opacity-100 transition-opacity fill-white"
                                     />
                                   </div>
-                                  <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-bold tabular-nums">
-                                    {formatVideoDuration(v.duration)}
-                                  </span>
+                                  {v.duration > 0 && (
+                                    <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-bold tabular-nums">
+                                      {formatVideoDuration(v.duration)}
+                                    </span>
+                                  )}
                                 </button>
 
                                 <div className="min-w-0 flex-1">
@@ -913,9 +915,11 @@ export default function MyCasesPage() {
                                 <Film size={18} />
                               </div>
                             )}
-                            <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/80 text-white text-[9px] font-bold">
-                              {formatVideoDuration(v.duration)}
-                            </span>
+                            {v.duration > 0 && (
+                              <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/80 text-white text-[9px] font-bold">
+                                {formatVideoDuration(v.duration)}
+                              </span>
+                            )}
                           </button>
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-bold text-slate-900 line-clamp-1">{v.title}</p>
@@ -982,7 +986,7 @@ export default function MyCasesPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Left: Balance & Top Earning Videos */}
             <div className="lg:col-span-5 space-y-5">
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
+              <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-bold text-slate-900">내 RAB 수익 지갑</h2>
                   <Link
@@ -1017,7 +1021,7 @@ export default function MyCasesPage() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-3">
+              <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-5 space-y-3">
                 <h2 className="text-sm font-bold text-slate-900">수익 TOP 영상</h2>
                 {topEarningCases.length === 0 ? (
                   <p className="text-xs text-slate-400 py-4 text-center">
@@ -1055,7 +1059,7 @@ export default function MyCasesPage() {
             </div>
 
             {/* Right: Recent Creator Income Transactions */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-5">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-sm font-bold text-slate-900">최근 크리에이터 수익 내역</h2>
                 <span className="text-[11px] text-slate-400">최근 {incomeTransactions.length}건</span>
@@ -1108,8 +1112,8 @@ export default function MyCasesPage() {
             TAB 3: AI GLASSES FREE RENTAL STATUS (AI 안경 임대)
         ================================================================ */}
         {activeTab === 'glasses' && (
-          <div className="bg-white rounded-2xl border border-[#E5EAF0] p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5EAF0] pb-5">
+          <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-6 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#CBD5E1] pb-5">
               <div>
                 <h2 className="text-lg font-extrabold text-[#0B1F3A]">
                   AI 안경 무료 임대 대상자 기준
@@ -1126,7 +1130,7 @@ export default function MyCasesPage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5EAF0] border border-[#E5EAF0] rounded-xl overflow-hidden">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#CBD5E1] border border-[#B8C4D4] rounded-xl overflow-hidden">
               <div className="p-5 space-y-1.5 bg-white">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#516178]">회원가입</span>
@@ -1201,7 +1205,7 @@ export default function MyCasesPage() {
             TAB 4: AI AUTO-EDITOR QUEUE (AI 자동 편집함 · 준비 중)
         ================================================================ */}
         {activeTab === 'editor' && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-6 sm:p-8 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">

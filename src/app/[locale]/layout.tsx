@@ -76,7 +76,7 @@ export default async function RootLayout({
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       </head>
-      <body suppressHydrationWarning className={`${dmSans.variable} ${dmSerif.variable} font-sans bg-[#F7F9FB] text-[#0B1F3A] antialiased selection:bg-teal-100 selection:text-teal-950`}>
+      <body suppressHydrationWarning className={`${dmSans.variable} ${dmSerif.variable} font-sans bg-[#F1F5F9] text-[#0B1F3A] antialiased selection:bg-teal-100 selection:text-teal-950`}>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <AuthProvider>
             <ClientAppLayout>

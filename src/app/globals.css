@@ -6,12 +6,13 @@
   --font-sans: 'Pretendard Variable', Pretendard, var(--font-sans-latin, 'DM Sans'), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-serif: 'DM Serif Display', Georgia, serif;
 
-  /* RabTube Clinical Editorial Palette */
+  /* RabTube Clinical Editorial Palette (High-Clarity Clinic Monitor Contrast) */
   --rab-ink: #0B1F3A;
   --rab-ink-muted: #516178;
-  --rab-canvas: #F7F9FB;
+  --rab-canvas: #F1F5F9;
   --rab-surface: #FFFFFF;
-  --rab-border: #E5EAF0;
+  --rab-border: #B8C4D4;
+  --rab-border-soft: #CBD5E1;
   --rab-teal: #0D9488;
   --rab-teal-hover: #0F766E;
   --rab-gold: #B45309;
@@ -90,7 +91,7 @@
            bg-white transition-colors;
   }
   .card {
-    @apply bg-white rounded-2xl border border-[#E5EAF0] overflow-hidden;
+    @apply bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] overflow-hidden;
   }
 }
 

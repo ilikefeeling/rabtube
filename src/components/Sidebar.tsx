@@ -40,7 +40,7 @@ export default function Sidebar() {
   return (
     <aside
       aria-label="주요 메뉴"
-      className="hidden md:flex flex-col w-56 h-[calc(100vh-56px)] sticky top-14 bg-white border-r border-[#E5EAF0] overflow-y-auto shrink-0 z-20 scrollbar-hide py-4"
+      className="hidden md:flex flex-col w-56 h-[calc(100vh-56px)] sticky top-14 bg-white border-r border-[#CBD5E1] overflow-y-auto shrink-0 z-20 scrollbar-hide py-4"
     >
       <nav className="flex-1 px-2.5 space-y-0.5">
         {navItems.map((item) => {

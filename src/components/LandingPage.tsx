@@ -118,7 +118,7 @@ export default function LandingPage() {
       {/* ================================================================
           1. HERO — Left-Aligned Clinical Editorial Layout
       ================================================================ */}
-      <section className="border-b border-[#E5EAF0]">
+      <section className="border-b border-[#CBD5E1]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7 space-y-6">
@@ -182,8 +182,8 @@ export default function LandingPage() {
                 )}
               </div>
 
-              {/* Clean 3-column key facts (hairline separated, no colored pills) */}
-              <div className="grid grid-cols-3 divide-x divide-[#E5EAF0] border-t border-[#E5EAF0] pt-6 max-w-lg">
+              {/* Clean 3-column key facts (crisp hairline separated) */}
+              <div className="grid grid-cols-3 divide-x divide-[#CBD5E1] border-t border-[#CBD5E1] pt-6 max-w-lg">
                 <div className="pr-4">
                   <p className="text-[11px] text-[#64748B]">{isKo ? '참여 대상' : 'Access'}</p>
                   <p className="text-sm font-bold text-[#0B1F3A] mt-0.5">
@@ -207,7 +207,7 @@ export default function LandingPage() {
 
             {/* Right: Real Photography Frame + Editorial Caption */}
             <div className="lg:col-span-5 space-y-3">
-              <div className="relative aspect-[16/11] w-full rounded-2xl overflow-hidden border border-[#E5EAF0] bg-[#0B1F3A]">
+              <div className="relative aspect-[16/11] w-full rounded-2xl overflow-hidden border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.08)] bg-[#0B1F3A]">
                 <Image
                   src="/images/promo-ai-glasses.jpg"
                   alt={isKo ? '1인칭 치과 임상 촬영용 AI 스마트 안경' : 'AI smart glasses for POV dental recording'}
@@ -237,11 +237,11 @@ export default function LandingPage() {
       </section>
 
       {/* ================================================================
-          2. HOW IT WORKS — 3-Column Editorial Index (No Decorative Cards)
+          2. HOW IT WORKS — 3 Crisp White Bordered Step Cards on #F1F5F9
       ================================================================ */}
-      <section id="flow" className="bg-[#F7F9FB] border-b border-[#E5EAF0]">
+      <section id="flow" className="bg-[#F1F5F9] border-b border-[#CBD5E1]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
-          <div className="max-w-xl mb-12">
+          <div className="max-w-xl mb-10">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-[-0.025em]">
               {isKo ? '업로드부터 정산까지' : 'How RabTube works'}
             </h2>
@@ -252,10 +252,13 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
             {steps.map((item) => (
-              <div key={item.label} className="border-t border-[#CBD5E1] pt-5 space-y-2.5">
-                <span className="text-xs font-semibold text-teal-700">{item.label}</span>
+              <div
+                key={item.label}
+                className="bg-white border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] rounded-2xl p-6 space-y-2.5"
+              >
+                <span className="text-xs font-bold text-teal-700">{item.label}</span>
                 <h3 className="text-base sm:text-lg font-bold text-[#0B1F3A]">{item.title}</h3>
                 <p className="text-sm text-[#475569] leading-[1.7]">{item.body}</p>
               </div>
@@ -267,7 +270,7 @@ export default function LandingPage() {
       {/* ================================================================
           3. REVENUE SIMULATOR — Clean Light Financial Sheet
       ================================================================ */}
-      <section id="calculator" className="bg-white border-b border-[#E5EAF0]">
+      <section id="calculator" className="bg-white border-b border-[#CBD5E1]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
           <div className="max-w-xl mb-10">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-[-0.025em]">
@@ -280,9 +283,9 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
             {/* Sliders */}
-            <div className="lg:col-span-7 space-y-6 bg-white border border-[#E5EAF0] rounded-2xl p-6 sm:p-7">
+            <div className="lg:col-span-7 space-y-6 bg-white border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] rounded-2xl p-6 sm:p-7">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="calc-uploads" className="font-semibold text-[#334155]">
@@ -360,7 +363,7 @@ export default function LandingPage() {
             </div>
 
             {/* Clean Financial Readout */}
-            <div className="lg:col-span-5 bg-[#F7F9FB] border border-[#E5EAF0] rounded-2xl p-6 sm:p-7 space-y-5">
+            <div className="lg:col-span-5 bg-[#F8FAFC] border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] rounded-2xl p-6 sm:p-7 space-y-5">
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-[#516178]">{t('calc_rev_out_2')}</span>
@@ -380,7 +383,7 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              <div className="border-t border-[#DCE3EC] pt-5">
+              <div className="border-t border-[#CBD5E1] pt-5">
                 <p className="text-xs font-semibold text-[#516178]">{t('calc_rev_out_1')}</p>
                 <p className="text-3xl sm:text-4xl font-extrabold text-[#0B1F3A] tracking-[-0.03em] mt-1 tabular-nums">
                   {netRab.toLocaleString()}
@@ -399,7 +402,7 @@ export default function LandingPage() {
       {/* ================================================================
           4. TRUST & CLINICAL STANDARDS — 2-Column Definition List
       ================================================================ */}
-      <section id="policy" className="bg-[#F7F9FB] border-b border-[#E5EAF0]">
+      <section id="policy" className="bg-[#F1F5F9] border-b border-[#CBD5E1]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-4 space-y-2">
@@ -413,7 +416,7 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <dl className="lg:col-span-8 divide-y divide-[#E5EAF0] border-t border-b border-[#E5EAF0]">
+            <dl className="lg:col-span-8 bg-white border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] rounded-2xl divide-y divide-[#CBD5E1] px-6">
               {principles.map((p) => (
                 <div key={p.title} className="py-5 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6">
                   <dt className="sm:col-span-4 text-sm font-bold text-[#0B1F3A]">{p.title}</dt>
@@ -453,7 +456,7 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="lg:col-span-8 divide-y divide-[#E5EAF0] border-t border-b border-[#E5EAF0]">
+            <div className="lg:col-span-8 divide-y divide-[#CBD5E1] border-t border-b border-[#CBD5E1]">
               {faqs.map((faq, idx) => {
                 const isOpen = openFaq === idx;
                 return (
@@ -487,7 +490,7 @@ export default function LandingPage() {
           </div>
 
           {/* Quiet Closing Action Bar */}
-          <div className="mt-16 pt-10 border-t border-[#E5EAF0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="mt-16 pt-10 border-t border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="text-lg font-extrabold text-[#0B1F3A]">
                 {isKo ? '첫 임상 케이스를 지금 등록해 보세요' : 'Ready to share your first clinical case?'}
