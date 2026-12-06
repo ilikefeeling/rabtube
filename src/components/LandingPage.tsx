@@ -126,7 +126,7 @@ export default function LandingPage() {
                 {isKo ? '치과의사 전용 임상 영상 아카이브' : 'Clinical Video Archive for Licensed Dentists'}
               </p>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#0B1F3A] leading-[1.22] tracking-[-0.03em]">
+              <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#0B1F3A] leading-[1.3] tracking-[-0.03em]">
                 {isKo ? (
                   <>
                     매일 쌓이는 진료 노하우,
