@@ -418,98 +418,86 @@ export default function MyCasesPage() {
         </div>
 
         {/* ================================================================
-            AI GLASSES FREE RENTAL MISSION TRACKER (Single Bold Deep Navy Focal Anchor)
+            AI GLASSES FREE RENTAL ELIGIBILITY TRACKER (Understated White Card)
         ================================================================ */}
-        <div
-          className={`rounded-2xl border p-4 sm:p-5 ${
-            metrics.isGlassesEligible
-              ? 'bg-[#0B1F3A] border-teal-500 text-white'
-              : 'bg-[#0B1F3A] border-[#1B3354] text-white'
-          }`}
+        <section
+          aria-label="AI 안경 무료 임대 자격 현황"
+          className="bg-white rounded-2xl border border-[#E5EAF0] overflow-hidden"
         >
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-2.5 flex-1">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-400 text-[#0B1F3A] text-[11px] font-extrabold">
-                  <Gift size={12} aria-hidden="true" /> AI 안경 무료 임대 미션
-                </span>
-                {metrics.isGlassesEligible ? (
-                  <span className="text-xs sm:text-sm font-bold text-teal-300 inline-flex items-center gap-1.5">
-                    <CheckCircle2 size={15} aria-hidden="true" />
-                    모든 조건을 달성했습니다. 무료 임대 대상자입니다.
-                  </span>
-                ) : (
-                  <span className="text-xs sm:text-sm font-medium text-slate-300">
-                    회원가입 · 업로드 10건 이상 · 영상 시간 30분 이상 달성 시 지급 대상
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                {/* Condition 1: Member */}
-                <div className="bg-white/10 rounded-xl px-3.5 py-2.5 border border-white/10 flex items-center justify-between">
-                  <div>
-                    <p className="text-[11px] text-slate-300">1. 회원가입</p>
-                    <p className="text-xs font-bold text-teal-300 mt-0.5">완료</p>
-                  </div>
-                  <CheckCircle2 size={18} className="text-teal-400 shrink-0" />
-                </div>
-
-                {/* Condition 2: 10+ Videos */}
-                <div className="bg-white/10 rounded-xl px-3.5 py-2.5 border border-white/10 space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-300">2. 업로드 10건 이상</span>
-                    <span className="font-extrabold text-amber-300 tabular-nums">
-                      {metrics.totalCount} / {GLASSES_TARGET_COUNT}건
-                    </span>
-                  </div>
-                  <div className="h-1.5 bg-white/15 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-amber-400 to-teal-400 rounded-full transition-all duration-500"
-                      style={{ width: `${metrics.countPct}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Condition 3: 30+ Minutes */}
-                <div className="bg-white/10 rounded-xl px-3.5 py-2.5 border border-white/10 space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-300">3. 영상 시간 30분 이상</span>
-                    <span className="font-extrabold text-amber-300 tabular-nums">
-                      {metrics.totalMinutes} / {GLASSES_TARGET_MINUTES}분
-                    </span>
-                  </div>
-                  <div className="h-1.5 bg-white/15 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-amber-400 to-teal-400 rounded-full transition-all duration-500"
-                      style={{ width: `${metrics.durationPct}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[15px] font-bold text-[#0B1F3A] tracking-[-0.015em]">
+                AI 안경 무료 임대 자격 현황
+              </h2>
+              <p className="text-xs text-[#516178] mt-0.5">
+                {metrics.isGlassesEligible
+                  ? '모든 기본 조건을 충족했습니다. 무료 임대 대상자로 신청할 수 있습니다.'
+                  : '회원가입, 업로드 10건 이상, 누적 영상 시간 30분 이상 충족 시 지급 대상이 됩니다.'}
+              </p>
             </div>
-
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="shrink-0">
               {metrics.isGlassesEligible ? (
                 <a
                   href="/landing.html?event=ai-glasses#waitlist"
-                  className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 shadow-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0B1F3A] hover:bg-[#132E52] text-white text-xs font-semibold transition-colors"
                 >
-                  <span>무료 임대 신청 확인</span>
-                  <ArrowUpRight size={15} />
+                  <span>대상자 신청 확인</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
                 </a>
               ) : (
                 <Link
                   href="/upload"
-                  className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 shadow-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-[#F7F9FB] border border-[#CBD5E1] text-[#0B1F3A] text-xs font-semibold transition-colors"
                 >
-                  <span>영상 올리고 조건 채우기</span>
-                  <ArrowUpRight size={15} />
+                  <span>영상 올리기</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
                 </Link>
               )}
             </div>
           </div>
-        </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5EAF0] border-t border-[#E5EAF0] bg-[#FAFBFD]">
+            <div className="px-5 py-3.5 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-[#516178]">회원가입</p>
+                <p className="text-sm font-bold text-[#0B1F3A] mt-0.5">충족됨</p>
+              </div>
+              <CheckCircle2 size={18} className="text-teal-700 shrink-0" aria-hidden="true" />
+            </div>
+
+            <div className="px-5 py-3.5 space-y-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs text-[#516178]">업로드 영상</span>
+                <span className="text-xs font-bold text-[#0B1F3A] tabular-nums">
+                  {metrics.totalCount}
+                  <span className="text-[#64748B] font-medium"> / {GLASSES_TARGET_COUNT}건</span>
+                </span>
+              </div>
+              <div className="h-1 bg-[#E2E8F0] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-teal-700 rounded-full transition-all duration-300"
+                  style={{ width: `${metrics.countPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 space-y-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs text-[#516178]">누적 영상 시간</span>
+                <span className="text-xs font-bold text-[#0B1F3A] tabular-nums">
+                  {metrics.totalMinutes}
+                  <span className="text-[#64748B] font-medium"> / {GLASSES_TARGET_MINUTES}분</span>
+                </span>
+              </div>
+              <div className="h-1 bg-[#E2E8F0] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-teal-700 rounded-full transition-all duration-300"
+                  style={{ width: `${metrics.durationPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* ================================================================
             STUDIO NAVIGATION TABS (Focused 4 Tabs for Dentists)
@@ -1120,105 +1108,90 @@ export default function MyCasesPage() {
             TAB 3: AI GLASSES FREE RENTAL STATUS (AI 안경 임대)
         ================================================================ */}
         {activeTab === 'glasses' && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+          <div className="bg-white rounded-2xl border border-[#E5EAF0] p-6 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5EAF0] pb-5">
               <div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold mb-2">
-                  <Gift size={13} /> 초기 업로더 특별 이벤트
-                </span>
-                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                  AI 안경 무료 임대 대상자 달성 현황
+                <h2 className="text-lg font-extrabold text-[#0B1F3A]">
+                  AI 안경 무료 임대 대상자 기준
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  아래 3가지 기본 조건을 모두 충족하시면 진료 시 1인칭 자동 촬영이 가능한 AI 안경 무료 임대 대상자로 자동 자격이 부여됩니다.
+                <p className="text-xs sm:text-sm text-[#516178] mt-1">
+                  아래 3가지 조건을 모두 충족하면 진료 중 1인칭 촬영이 가능한 AI 안경 무료 임대 대상자가 됩니다.
                 </p>
               </div>
               <Link
                 href="/upload"
-                className="px-5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shrink-0"
+                className="px-4 py-2 rounded-lg bg-[#0B1F3A] hover:bg-[#132E52] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors"
               >
-                <Plus size={15} /> 영상 추가 업로드
+                <Plus size={15} aria-hidden="true" /> 영상 업로드
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="rounded-2xl border-2 border-teal-500 bg-teal-50/40 p-5 space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5EAF0] border border-[#E5EAF0] rounded-xl overflow-hidden">
+              <div className="p-5 space-y-1.5 bg-white">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-teal-800">조건 1 · 회원가입</span>
-                  <CheckCircle2 size={20} className="text-teal-600" />
+                  <span className="text-xs font-semibold text-[#516178]">회원가입</span>
+                  <CheckCircle2 size={18} className="text-teal-700" aria-hidden="true" />
                 </div>
-                <p className="text-2xl font-extrabold text-teal-900">달성 완료</p>
-                <p className="text-xs text-teal-700">RabTube 정회원 계정 확인됨</p>
+                <p className="text-xl font-extrabold text-[#0B1F3A]">충족됨</p>
+                <p className="text-xs text-[#64748B]">RabTube 정회원 계정 확인</p>
               </div>
 
-              <div
-                className={`rounded-2xl border-2 p-5 space-y-3 ${
-                  metrics.totalCount >= GLASSES_TARGET_COUNT
-                    ? 'border-teal-500 bg-teal-50/40'
-                    : 'border-slate-200 bg-slate-50/50'
-                }`}
-              >
+              <div className="p-5 space-y-2.5 bg-white">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-700">조건 2 · 업로드 10건 이상</span>
-                  <span className="text-xs font-extrabold text-teal-700">{metrics.countPct}%</span>
+                  <span className="text-xs font-semibold text-[#516178]">업로드 10건 이상</span>
+                  <span className="text-xs font-bold text-teal-700 tabular-nums">{metrics.countPct}%</span>
                 </div>
-                <p className="text-2xl font-extrabold text-slate-900 tabular-nums">
-                  {metrics.totalCount} <span className="text-sm text-slate-400">/ 10건</span>
+                <p className="text-xl font-extrabold text-[#0B1F3A] tabular-nums">
+                  {metrics.totalCount} <span className="text-sm font-medium text-[#64748B]">/ 10건</span>
                 </p>
-                <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div className="h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-teal-600 rounded-full"
+                    className="h-full bg-teal-700 rounded-full"
                     style={{ width: `${metrics.countPct}%` }}
                   />
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#64748B]">
                   {metrics.remainingCount === 0
-                    ? '목표 건수를 달성했습니다!'
-                    : `앞으로 ${metrics.remainingCount}건 더 업로드하면 달성됩니다.`}
+                    ? '목표 건수를 충족했습니다.'
+                    : `앞으로 ${metrics.remainingCount}건 추가 업로드 시 충족`}
                 </p>
               </div>
 
-              <div
-                className={`rounded-2xl border-2 p-5 space-y-3 ${
-                  metrics.totalDurationSec >= GLASSES_TARGET_SECONDS
-                    ? 'border-teal-500 bg-teal-50/40'
-                    : 'border-slate-200 bg-slate-50/50'
-                }`}
-              >
+              <div className="p-5 space-y-2.5 bg-white">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-700">
-                    조건 3 · 업로드 영상 시간 30분 이상
+                  <span className="text-xs font-semibold text-[#516178]">
+                    업로드 영상 시간 30분 이상
                   </span>
-                  <span className="text-xs font-extrabold text-teal-700">
+                  <span className="text-xs font-bold text-teal-700 tabular-nums">
                     {metrics.durationPct}%
                   </span>
                 </div>
-                <p className="text-2xl font-extrabold text-slate-900 tabular-nums">
-                  {metrics.totalMinutes}분 <span className="text-sm text-slate-400">/ 30분</span>
+                <p className="text-xl font-extrabold text-[#0B1F3A] tabular-nums">
+                  {metrics.totalMinutes}분 <span className="text-sm font-medium text-[#64748B]">/ 30분</span>
                 </p>
-                <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div className="h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-teal-600 rounded-full"
+                    className="h-full bg-teal-700 rounded-full"
                     style={{ width: `${metrics.durationPct}%` }}
                   />
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#64748B]">
                   {metrics.remainingMinutes === 0
-                    ? '목표 누적 시간을 달성했습니다!'
-                    : `앞으로 약 ${metrics.remainingMinutes}분 분량 추가 업로드 시 달성됩니다.`}
+                    ? '목표 누적 시간을 충족했습니다.'
+                    : `앞으로 약 ${metrics.remainingMinutes}분 분량 추가 시 충족`}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-xl bg-amber-50 border border-amber-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-xs text-amber-950 leading-relaxed">
-                <strong>안내:</strong> 지금부터 업로드하는 모든 영상은 재생 시간(초)이 자동 기록되어 누적 시간에 즉시 합산됩니다. 사전 지원 접수를 미리 남겨두시면 조건 달성 즉시 우선 안내해 드립니다.
+            <div className="rounded-xl bg-[#F7F9FB] border border-[#E5EAF0] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-xs text-[#334155] leading-relaxed">
+                업로드하는 모든 영상의 재생 시간(초)은 자동으로 합산됩니다. 사전 지원 접수를 남겨두시면 조건 충족 즉시 우선 안내해 드립니다.
               </p>
               <a
                 href="/landing.html?event=ai-glasses#waitlist"
-                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold whitespace-nowrap inline-flex items-center gap-1 shrink-0"
+                className="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 border border-[#CBD5E1] text-[#0B1F3A] text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1 shrink-0 transition-colors"
               >
-                무료 임대 사전 지원하기 <ArrowUpRight size={14} />
+                무료 임대 사전 지원 <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             </div>
           </div>
