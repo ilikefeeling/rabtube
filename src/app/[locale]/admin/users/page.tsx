@@ -84,7 +84,7 @@ export default function AdminUsersPage() {
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#EDF2F7]">
         <Loader2 className="animate-spin text-teal-600" size={32} />
       </div>
     );

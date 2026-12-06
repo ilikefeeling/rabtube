@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { signInWithCustomToken } from 'firebase/auth';
+import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 
@@ -19,9 +21,9 @@ export default function AdminLoginPage() {
       const res = await fetch('/api/auth/admin-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passkey })
+        body: JSON.stringify({ passkey }),
       });
-      
+
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to login');
 
@@ -35,36 +37,50 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0d2137] flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-10">
-          <span className="font-serif text-4xl text-white font-bold">RabTube</span>
-          <p className="text-slate-400 text-sm mt-3">최고관리자 로그인</p>
+    <div className="min-h-screen bg-[#EDF2F7] flex items-center justify-center p-4">
+      <div className="w-full max-w-sm space-y-4">
+        <div className="flex items-center justify-between text-xs font-semibold text-[#516178]">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 hover:text-[#0B1F3A] transition-colors"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            <span>서비스 홈으로</span>
+          </Link>
         </div>
 
-        <form onSubmit={handleLogin} className="bg-white rounded-2xl p-8 shadow-xl">
-          <h2 className="text-xl font-bold text-slate-900 mb-6 text-center">관리자 접속</h2>
-          
+        <form
+          onSubmit={handleLogin}
+          className="bg-white rounded-2xl border-2 border-[#94A3B8] shadow-[0_2px_8px_rgba(11,31,58,0.06)] p-7 sm:p-8 space-y-5"
+        >
+          <div className="text-center space-y-1.5">
+            <div className="w-11 h-11 rounded-xl bg-[#0B1F3A] text-white flex items-center justify-center mx-auto">
+              <ShieldCheck size={22} aria-hidden="true" />
+            </div>
+            <h1 className="text-xl font-extrabold text-[#0B1F3A]">RabTube 관리자 접속</h1>
+            <p className="text-xs text-[#516178]">최고관리자 전용 인증 화면입니다.</p>
+          </div>
+
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-bold text-[#334155] mb-1.5">
                 관리자 Passkey
               </label>
-              <input 
-                type="password" 
+              <input
+                type="password"
                 value={passkey}
-                onChange={e => setPasskey(e.target.value)}
+                onChange={(e) => setPasskey(e.target.value)}
                 placeholder="Passkey를 입력하세요"
-                className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-900"
+                className="input-field py-2.5"
               />
             </div>
 
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               disabled={loading}
-              className="w-full bg-teal-600 text-white font-bold py-3.5 rounded-xl hover:bg-teal-700 transition-colors disabled:opacity-50"
+              className="w-full bg-[#0B1F3A] hover:bg-[#132E52] text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50 cursor-pointer text-sm"
             >
-              {loading ? '인증 중...' : '로그인'}
+              {loading ? '인증 중…' : '로그인'}
             </button>
           </div>
         </form>

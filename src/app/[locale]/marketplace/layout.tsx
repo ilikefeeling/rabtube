@@ -10,7 +10,7 @@ export default function MarketplaceLayout({
   const { isDesktopSidebarOpen } = useUIStore();
 
   return (
-    <div className="bg-slate-50 h-full">
+    <div className="bg-[#EDF2F7] h-full">
       {children}
     </div>
   );

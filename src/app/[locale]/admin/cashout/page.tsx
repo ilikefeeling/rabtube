@@ -139,7 +139,7 @@ export default function AdminCashoutPage() {
   if (authLoading || profile?.role !== 'admin') return null;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#EDF2F7]">
       {toast && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-sm px-5 py-3 rounded-xl shadow-xl">
           {toast}

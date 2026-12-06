@@ -323,7 +323,7 @@ export default function EditPage({ params }: { params: { id: string } }) {
   const isError = progress.phase === 'error';
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#EDF2F7]">
       {loadingInitial && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/80">
           <div className="w-8 h-8 border-4 border-teal-500/30 border-t-teal-500 rounded-full animate-spin" />

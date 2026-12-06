@@ -127,13 +127,13 @@ export default function BillingPage() {
   const currentTier = subscription?.status === 'active' ? subscription.tier : 'free';
 
   if (authLoading || loading) return (
-    <div className="flex items-center justify-center min-h-screen bg-slate-50">
+    <div className="flex items-center justify-center min-h-screen bg-[#EDF2F7]">
       <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#EDF2F7]">
       <Suspense fallback={null}>
         <SearchParamsHandler
           onSuccess={() => { showToast(t('toast_payment_success')); refreshPoints(); }}
