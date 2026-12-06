@@ -5,8 +5,11 @@ export async function POST(request: Request) {
   try {
     const { passkey } = await request.json();
     
-    // Check against environment variable or a fallback default passkey
-    const validPasskey = process.env.ADMIN_PASSKEY || 'rabtube-admin-2024!';
+    const validPasskey = process.env.ADMIN_PASSKEY?.trim();
+    if (!validPasskey) {
+      console.error('ADMIN_PASSKEY environment variable is not configured');
+      return NextResponse.json({ error: 'Admin login is not configured' }, { status: 500 });
+    }
     if (passkey !== validPasskey) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
