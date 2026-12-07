@@ -10,11 +10,20 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
-import {
-  MIN_VIDEO_VIEW_PRICE_RAB,
-  deductFromBalanceBuckets,
-  resolveBalanceBuckets,
-} from '@/lib/balanceBuckets';
+import { MIN_CASE_PRICE_RAB } from '@/types';
+
+function splitBalance(cur: Record<string, any>) {
+  const balance = Number(cur.balance ?? 0);
+  const earned =
+    typeof cur.earnedBalance === 'number'
+      ? Math.max(0, Math.min(balance, cur.earnedBalance))
+      : Math.max(0, Math.min(balance, Number(cur.totalEarned ?? 0)));
+  const purchased =
+    typeof cur.purchasedBalance === 'number'
+      ? Math.max(0, cur.purchasedBalance)
+      : Math.max(0, balance - earned);
+  return { balance, purchased, earned };
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -56,14 +65,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '치과의사 면허 승인 회원만 열람할 수 있습니다.' }, { status: 403 });
     }
 
-    // 모든 임상 영상은 최소 10 RAB 이상 과금 + RAB 보유자만 열람 (본인/관리자 제외)
+    // 모든 임상 영상은 최소 10 RAB 과금 (무임승차·전송료 적자 방어, 본인·관리자만 예외)
     const rawPrice = Number(caseData.price || 0);
-    const price = Math.max(MIN_VIDEO_VIEW_PRICE_RAB, Math.round(rawPrice));
+    const price = Math.max(MIN_CASE_PRICE_RAB, Number.isFinite(rawPrice) ? Math.round(rawPrice) : MIN_CASE_PRICE_RAB);
     if (isOwner || isAdmin) {
       return NextResponse.json({ unlocked: true, paid: false, price: 0 });
     }
     if (!isApproved) {
-      return NextResponse.json({ error: '치과의사 면허 승인 후 임상 영상을 시청할 수 있습니다.' }, { status: 403 });
+      return NextResponse.json({ error: '치과의사 면허 승인 후 영상을 시청할 수 있습니다.' }, { status: 403 });
     }
 
     const rawFeeRate = settingsSnap.exists ? Number(settingsSnap.data()?.viewFeeRate ?? 0.3) : 0.3;
@@ -88,19 +97,24 @@ export async function POST(req: NextRequest) {
       const vCur = viewerBalSnap.exists
         ? viewerBalSnap.data()!
         : { balance: 0, purchasedBalance: 0, earnedBalance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
-      const vBuckets = resolveBalanceBuckets(vCur);
-      const deducted = deductFromBalanceBuckets(vCur, price);
+      const vSplit = splitBalance(vCur);
 
-      if (!deducted) {
-        return { unlocked: false, insufficientBalance: true, balance: vBuckets.balance, required: price };
+      if (vSplit.balance < price) {
+        return { unlocked: false, insufficientBalance: true, balance: vSplit.balance, required: price };
       }
 
-      const vNextBalance = deducted.balance;
+      // 충전 RAB(purchasedBalance) 먼저 차감 → 부족분만 수익 RAB(earnedBalance) 차감
+      const deductFromPurchased = Math.min(vSplit.purchased, price);
+      const deductFromEarned = price - deductFromPurchased;
+      const vNextPurchased = vSplit.purchased - deductFromPurchased;
+      const vNextEarned = Math.max(0, vSplit.earned - deductFromEarned);
+      const vNextBalance = vNextPurchased + vNextEarned;
+
       t.set(viewerBalRef, {
         userId: viewerUid,
         balance: vNextBalance,
-        purchasedBalance: deducted.purchasedBalance,
-        earnedBalance: deducted.earnedBalance,
+        purchasedBalance: vNextPurchased,
+        earnedBalance: vNextEarned,
         pendingBalance: Number(vCur.pendingBalance ?? 0),
         totalEarned: Number(vCur.totalEarned ?? 0),
         totalSpent: Number(vCur.totalSpent ?? 0) + price,
@@ -126,14 +140,16 @@ export async function POST(req: NextRequest) {
         const uCur = uploaderBalSnap.exists
           ? uploaderBalSnap.data()!
           : { balance: 0, purchasedBalance: 0, earnedBalance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
-        const uBuckets = resolveBalanceBuckets(uCur);
-        const uNextEarned = uBuckets.earnedBalance + uploaderShare;
-        const uNextBalance = uBuckets.purchasedBalance + uNextEarned;
+        const uSplit = splitBalance(uCur);
+        const uNextEarned = uSplit.earned + uploaderShare;
+        const uNextBalance = uSplit.purchased + uNextEarned;
+
+        // 업로더 70% 정산분은 출금 가능한 earnedBalance에 적립
         t.set(uploaderBalRef, {
           userId: uploaderUid,
           balance: uNextBalance,
-          purchasedBalance: uBuckets.purchasedBalance,
-          earnedBalance: uNextEarned, // 시청 수익 70%만 출금 가능 수익 계정에 적립
+          purchasedBalance: uSplit.purchased,
+          earnedBalance: uNextEarned,
           pendingBalance: Number(uCur.pendingBalance ?? 0),
           totalEarned: Number(uCur.totalEarned ?? 0) + uploaderShare,
           totalSpent: Number(uCur.totalSpent ?? 0),

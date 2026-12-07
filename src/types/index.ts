@@ -212,14 +212,16 @@ export interface PointTransaction {
   createdAt: Date;
 }
 
+export const MIN_CASE_PRICE_RAB = 10; // 모든 임상 영상 최소 시청 가격 (무임승차·전송료 적자 방어)
+
 export interface PointBalance {
   userId: string;
-  balance: number;           // 총 확정 잔액 (purchasedBalance + earnedBalance)
-  purchasedBalance?: number; // 카드 충전·보너스 잔액 (시청·마켓 전용 / 출금 불가)
-  earnedBalance?: number;    // 크리에이터 수익 잔액 (현금 출금 가능)
-  pendingBalance: number;    // 보류 중 잔액 (48h 대기)
-  totalEarned: number;       // 누적 수익
-  totalSpent: number;        // 누적 소비
+  balance: number;            // 총 확정 잔액 (purchasedBalance + earnedBalance)
+  purchasedBalance?: number;  // 카드 충전·보너스 RAB (시청·구매 전용, 현금 출금 불가 — 카드깡 차단)
+  earnedBalance?: number;     // 크리에이터 정산 수익 RAB (유일한 현금 출금 가능 잔액)
+  pendingBalance: number;     // 보류 중 잔액 (48h 대기)
+  totalEarned: number;        // 누적 창작자 수익
+  totalSpent: number;         // 누적 소비
   updatedAt: Date;
 }
 

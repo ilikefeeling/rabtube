@@ -132,10 +132,15 @@ export default function VideoPlayer({ video, onClose }: Props) {
     (async () => {
       try {
         const idToken = await user?.getIdToken().catch(() => undefined);
-        // 모든 임상 본편 영상은 최소 10 RAB 과금 + RAB 보유자 전용 (본인 제외, 최초 1회 결제 후 재시청 무료)
-        if (user && user.uid !== video.userId) {
+        const effectivePrice = Math.max(10, Number(video.price || 0));
+
+        // 모든 임상 영상은 RAB 보유·승인 치과의사 전용 (본인 제외 최소 10 RAB 과금, 재시청 무료)
+        if (!user) {
+          throw new Error(`RAB 보유 치과의사 로그인 후 시청할 수 있습니다. (최소 ${effectivePrice} RAB)`);
+        }
+        if (user.uid !== video.userId) {
           if (!idToken) {
-            throw new Error('임상 영상을 시청하려면 로그인이 필요합니다.');
+            throw new Error('영상을 시청하려면 로그인이 필요합니다.');
           }
           const unlockRes = await fetch('/api/video/unlock', {
             method: 'POST',
@@ -147,10 +152,8 @@ export default function VideoPlayer({ video, onClose }: Props) {
           });
           const unlockData = await unlockRes.json().catch(() => ({}));
           if (!unlockRes.ok) {
-            throw new Error(unlockData.error || '영상 시청 결제(최소 10 RAB)에 실패했습니다.');
+            throw new Error(unlockData.error || '영상 시청 결제에 실패했습니다.');
           }
-        } else if (!user) {
-          throw new Error('임상 영상은 치과의사 로그인 및 RAB 보유 회원만 시청할 수 있습니다.');
         }
 
         const playUrl = await resolvePlayableVideoUrl(video, idToken);

@@ -33,8 +33,25 @@ export async function getBalance(userId: string): Promise<PointBalance | null> {
   const snap = await getDoc(doc(db, COL.BALANCES, userId));
   if (!snap.exists()) return null;
   const d = snap.data();
+  const totalBalance = Number(d.balance ?? 0);
+  const totalEarned = Number(d.totalEarned ?? 0);
+  const earnedBalance =
+    typeof d.earnedBalance === 'number'
+      ? Math.max(0, Math.min(totalBalance, d.earnedBalance))
+      : Math.max(0, Math.min(totalBalance, totalEarned));
+  const purchasedBalance =
+    typeof d.purchasedBalance === 'number'
+      ? Math.max(0, d.purchasedBalance)
+      : Math.max(0, totalBalance - earnedBalance);
+
   return {
     ...d,
+    balance: totalBalance,
+    purchasedBalance,
+    earnedBalance,
+    pendingBalance: Number(d.pendingBalance ?? 0),
+    totalEarned,
+    totalSpent: Number(d.totalSpent ?? 0),
     updatedAt: (d.updatedAt as Timestamp)?.toDate() ?? new Date(),
   } as PointBalance;
 }
@@ -43,17 +60,16 @@ export async function getOrCreateBalance(userId: string): Promise<PointBalance> 
   const existing = await getBalance(userId);
   if (existing) return existing;
 
-  // rab_balances 쓰기는 서버(Admin SDK) 전용이므로 신규 회원은 0 잔액 객체를 안전하게 반환
-  return {
+  const initial: Omit<PointBalance, 'updatedAt'> & { updatedAt: any } = {
     userId,
     balance: 0,
-    purchasedBalance: 0,
-    earnedBalance: 0,
     pendingBalance: 0,
     totalEarned: 0,
     totalSpent: 0,
-    updatedAt: new Date(),
+    updatedAt: serverTimestamp(),
   };
+  await setDoc(doc(db, COL.BALANCES, userId), initial);
+  return { ...initial, updatedAt: new Date() };
 }
 
 /* ─────────────────────────────────────

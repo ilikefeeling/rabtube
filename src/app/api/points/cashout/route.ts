@@ -7,7 +7,6 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
-import { resolveBalanceBuckets } from '@/lib/balanceBuckets';
 import { RAB_EXCHANGE } from '@/types';
 
 const MIN_CASHOUT_RAB = 500;
@@ -51,23 +50,31 @@ export async function POST(req: NextRequest) {
       const cur = balSnap.exists
         ? balSnap.data()!
         : { balance: 0, purchasedBalance: 0, earnedBalance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
-      const buckets = resolveBalanceBuckets(cur);
+      const totalBalance = Number(cur.balance ?? 0);
+      const availableEarned =
+        typeof cur.earnedBalance === 'number'
+          ? Math.max(0, Math.min(totalBalance, cur.earnedBalance))
+          : Math.max(0, Math.min(totalBalance, Number(cur.totalEarned ?? 0)));
+      const curPurchased =
+        typeof cur.purchasedBalance === 'number'
+          ? Math.max(0, cur.purchasedBalance)
+          : Math.max(0, totalBalance - availableEarned);
 
-      // 카드깡 원천 차단: 오직 크리에이터 정산 수익(earnedBalance)만 출금 가능
-      if (buckets.earnedBalance < rabAmount) {
+      // 카드깡 원천 차단: 크리에이터 정산 수익(earnedBalance)만 현금 출금 허용
+      if (availableEarned < rabAmount) {
         throw new Error(
-          `출금 가능한 수익 잔액(${buckets.earnedBalance.toLocaleString()} RAB)이 부족합니다. 카드 충전·보너스 RAB(${buckets.purchasedBalance.toLocaleString()} RAB)는 시청·결제 전용이며 출금할 수 없습니다.`
+          `출금 가능 크리에이터 수익(${availableEarned.toLocaleString()} RAB)이 부족합니다. 카드로 충전한 RAB는 시청·구매 전용이며 현금 출금이 불가합니다.`
         );
       }
 
-      const nextEarned = buckets.earnedBalance - rabAmount;
-      const nextBalance = buckets.purchasedBalance + nextEarned;
+      const nextEarned = availableEarned - rabAmount;
+      const nextBalance = curPurchased + nextEarned;
 
-      // 신청 즉시 수익 잔액에서 에스크로 차감 (송금 전 중복 사용 방지)
+      // 신청 즉시 수익 RAB 에스크로 차감 (송금 전 중복 사용 방지)
       tx.set(balRef, {
         userId,
         balance: nextBalance,
-        purchasedBalance: buckets.purchasedBalance,
+        purchasedBalance: curPurchased,
         earnedBalance: nextEarned,
         pendingBalance: Number(cur.pendingBalance ?? 0),
         totalEarned: Number(cur.totalEarned ?? 0),

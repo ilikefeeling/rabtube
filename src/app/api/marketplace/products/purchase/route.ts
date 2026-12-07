@@ -2,7 +2,6 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
-import { deductFromBalanceBuckets, resolveBalanceBuckets } from '@/lib/balanceBuckets';
 
 export async function POST(request: Request) {
   try {
@@ -62,15 +61,27 @@ export async function POST(request: Request) {
       const curBal = balanceSnap.exists
         ? balanceSnap.data()!
         : { balance: 0, purchasedBalance: 0, earnedBalance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
-      const buckets = resolveBalanceBuckets(curBal);
-      const deducted = deductFromBalanceBuckets(curBal, totalRab);
-      if (!deducted) {
+      const available = Number(curBal.balance ?? 0);
+      if (available < totalRab) {
         throw new Error(
-          `RAB 잔액이 부족합니다. (필요: ${totalRab.toLocaleString()} RAB / 보유: ${buckets.balance.toLocaleString()} RAB)`
+          `RAB 잔액이 부족합니다. (필요: ${totalRab.toLocaleString()} RAB / 보유: ${available.toLocaleString()} RAB)`
         );
       }
 
-      const nextBalance = deducted.balance;
+      const curEarned =
+        typeof curBal.earnedBalance === 'number'
+          ? Math.max(0, Math.min(available, curBal.earnedBalance))
+          : Math.max(0, Math.min(available, Number(curBal.totalEarned ?? 0)));
+      const curPurchased =
+        typeof curBal.purchasedBalance === 'number'
+          ? Math.max(0, curBal.purchasedBalance)
+          : Math.max(0, available - curEarned);
+
+      const deductPurchased = Math.min(curPurchased, totalRab);
+      const deductEarned = totalRab - deductPurchased;
+      const nextPurchased = curPurchased - deductPurchased;
+      const nextEarned = Math.max(0, curEarned - deductEarned);
+      const nextBalance = nextPurchased + nextEarned;
       const buyerData = userSnap.exists ? userSnap.data()! : {};
 
       tx.update(productRef, {
@@ -81,8 +92,8 @@ export async function POST(request: Request) {
       tx.set(balanceRef, {
         userId,
         balance: nextBalance,
-        purchasedBalance: deducted.purchasedBalance,
-        earnedBalance: deducted.earnedBalance,
+        purchasedBalance: nextPurchased,
+        earnedBalance: nextEarned,
         pendingBalance: Number(curBal.pendingBalance ?? 0),
         totalEarned: Number(curBal.totalEarned ?? 0),
         totalSpent: Number(curBal.totalSpent ?? 0) + totalRab,

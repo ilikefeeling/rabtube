@@ -8,7 +8,6 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { adminDb } from '@/lib/firebaseAdmin';
-import { resolveBalanceBuckets } from '@/lib/balanceBuckets';
 import { RAB_EXCHANGE } from '@/types';
 
 export async function POST(req: NextRequest) {
@@ -92,15 +91,25 @@ async function grantRabFromPurchase(
       ? balSnap.data()!
       : { balance: 0, purchasedBalance: 0, earnedBalance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
 
-    const buckets = resolveBalanceBuckets(cur);
-    const nextPurchased = buckets.purchasedBalance + rabAmount;
-    const nextBalance = nextPurchased + buckets.earnedBalance;
+    const curBalance = Number(cur.balance ?? 0);
+    const curEarned =
+      typeof cur.earnedBalance === 'number'
+        ? Math.max(0, Math.min(curBalance, cur.earnedBalance))
+        : Math.max(0, Math.min(curBalance, Number(cur.totalEarned ?? 0)));
+    const curPurchased =
+      typeof cur.purchasedBalance === 'number'
+        ? Math.max(0, cur.purchasedBalance)
+        : Math.max(0, curBalance - curEarned);
 
+    const nextPurchased = curPurchased + rabAmount;
+    const nextBalance = nextPurchased + curEarned;
+
+    // 카드 충전분은 purchasedBalance(출금 불가)에만 적립하여 카드깡 원천 차단
     t.set(balRef, {
       userId,
       balance: nextBalance,
-      purchasedBalance: nextPurchased, // 카드 충전금은 출금 불가 계정으로만 적립
-      earnedBalance: buckets.earnedBalance,
+      purchasedBalance: nextPurchased,
+      earnedBalance: curEarned,
       pendingBalance: Number(cur.pendingBalance ?? 0),
       totalEarned: Number(cur.totalEarned ?? 0),
       totalSpent: Number(cur.totalSpent ?? 0),

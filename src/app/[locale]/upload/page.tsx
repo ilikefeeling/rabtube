@@ -495,8 +495,8 @@ export default function UploadPage() {
       alert(`${t('policy_modal_title')}에 동의해 주세요.`);
       return;
     }
-    if (price < 0 || price > 10000) {
-      alert('열람 가격은 0 RAB에서 10,000 RAB 사이여야 합니다.');
+    if (price < 10 || price > 10000) {
+      alert('열람 가격은 최소 10 RAB에서 10,000 RAB 사이여야 합니다.');
       return;
     }
 
@@ -2003,11 +2003,10 @@ export default function UploadPage() {
                   </span>
                 </div>
 
-                {/* 1-Click Price Presets (최소 10 RAB 하한제 — 무임승차 트래픽 차단) */}
+                {/* 1-Click Price Presets */}
                 <div className="flex flex-wrap gap-1.5">
                   {[
-                    { label: '최소 10 RAB', val: 10 },
-                    { label: '50 RAB', val: 50 },
+                    { label: '최소 (10 RAB)', val: 10 },
                     { label: '100 RAB', val: 100 },
                     { label: '300 RAB', val: 300 },
                     { label: '500 RAB', val: 500 },
@@ -2073,9 +2072,11 @@ export default function UploadPage() {
 
                 <div className="bg-[#F8FAFC] border-2 border-[#CBD5E1] rounded-xl p-4 space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#516178] font-medium">1회 시청 시 원화 참고치 (최소 10 RAB)</span>
+                    <span className="text-[#516178] font-medium">1회 시청 시 원화 참고치</span>
                     <span className="font-bold text-[#0B1F3A] tabular-nums">
-                      약 {Math.round(Math.max(10, price) * RAB_EXCHANGE.usdPerRab * RAB_EXCHANGE.fxKrwPerUsd).toLocaleString()}원
+                      {price === 0
+                        ? '무료 공개'
+                        : `약 ${Math.round(price * RAB_EXCHANGE.usdPerRab * 1400).toLocaleString()}원`}
                     </span>
                   </div>
                   {price > 0 && (

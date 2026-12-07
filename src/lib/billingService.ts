@@ -1,7 +1,8 @@
 export function calculateBilling(rabAmount: number) {
-  const BASE_PRICE_PER_RAB = 0.01988; // 고정 환율 (충전 할인 0% — 카드깡 차익 원천 차단)
+  const BASE_PRICE_PER_RAB = 0.01988;
   const validatedRab = Math.max(1, Math.min(100000, Math.round(rabAmount)));
 
+  // 충전 할인 0% 고정 정가 정책 (카드깡·차익거래 원천 차단)
   const rawPrice = validatedRab * BASE_PRICE_PER_RAB;
   const finalPrice = Math.round(rawPrice * 100) / 100;
 
