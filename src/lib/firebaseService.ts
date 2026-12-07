@@ -123,6 +123,21 @@ export async function updateUserStatus(userId: string, newStatus: string, reject
     dataToUpdate.rejectionReason = '';
   }
   await updateDoc(userRef, dataToUpdate);
+
+  // 정회원 승인 완료 시 개인정보 최소 보관 원칙에 따라 면허증 사본 파일 자동 파기
+  if (newStatus === 'approved') {
+    const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+    if (idToken) {
+      await fetch('/api/admin/purge-license', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ userId }),
+      }).catch(() => {});
+    }
+  }
 }
 
 /* ─────────────── CASES ─────────────── */

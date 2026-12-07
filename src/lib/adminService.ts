@@ -249,6 +249,22 @@ export async function updateMemberStatus(
     throw new Error('관리자 권한이 없습니다');
   }
   await setDoc(doc(db, COL.USERS, targetUserId), { status }, { merge: true });
+
+  // 정회원 승인 완료 시 면허증 사본 자동 파기 (개인정보 최소 보관 원칙)
+  if (status === 'approved') {
+    const { auth } = await import('./firebase');
+    const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+    if (idToken) {
+      await fetch('/api/admin/purge-license', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ userId: targetUserId }),
+      }).catch(() => {});
+    }
+  }
 }
 
 export async function deleteMember(
