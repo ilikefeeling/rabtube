@@ -42,7 +42,7 @@ export default function VideoCard({ video, onClick }: Props) {
   const catStyle = CAT_STYLES[video.category] ?? 'bg-white/95 text-slate-700 border-slate-200';
   const bgColor = BG_COLORS[video.id.charCodeAt(0) % BG_COLORS.length];
   const likeCount = video.likes?.length ?? 0;
-  const price = Number(video.price) || 0;
+  const price = Math.max(10, Number(video.price) || 0);
 
   const fmtDuration = (s: number) => {
     const total = Math.floor(s);

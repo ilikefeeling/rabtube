@@ -743,13 +743,13 @@ export default function EditPage({ params }: { params: { id: string } }) {
 
               <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                  열람 가격 (0 ~ 10,000 RAB)
+                  열람 가격 (10 ~ 10,000 RAB)
                 </label>
                 <div className="flex items-center">
                   <button
                     type="button"
-                    onClick={() => setPrice(p => Math.max(0, p - 10))}
-                    disabled={isUploading || isDone || price <= 0}
+                    onClick={() => setPrice(p => Math.max(10, p - 10))}
+                    disabled={isUploading || isDone || price <= 10}
                     className="px-3.5 py-2 border border-slate-200 rounded-l-xl bg-slate-50 text-slate-600 hover:bg-slate-100 disabled:opacity-50 transition-colors"
                   >
                     -10
@@ -757,13 +757,13 @@ export default function EditPage({ params }: { params: { id: string } }) {
                   <div className="relative flex-1">
                     <input
                       type="number"
-                      min="0"
+                      min="10"
                       max="10000"
                       step="10"
                       value={price}
                       onChange={(e) => {
                         let v = Number(e.target.value);
-                        if (v < 0) v = 0;
+                        if (v < 10) v = 10;
                         if (v > 10000) v = 10000;
                         setPrice(v);
                       }}
@@ -783,7 +783,7 @@ export default function EditPage({ params }: { params: { id: string } }) {
                     +10
                   </button>
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">최소 0 ~ 최대 10,000 RAB (10단위 증감 가능)</p>
+                <p className="text-[10px] text-slate-400 mt-1">최소 10 ~ 최대 10,000 RAB (10단위 증감 가능)</p>
               </div>
             </div>
 

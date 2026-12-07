@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+Allow: /ko
+Allow: /en
+Allow: /ko/about
+Allow: /en/about
+Allow: /landing.html
+Disallow: /api/
+Disallow: /ko/admin
+Disallow: /en/admin
+Disallow: /ko/my
+Disallow: /en/my
+Disallow: /ko/points
+Disallow: /en/points
+Disallow: /ko/upload
+Disallow: /en/upload
+Disallow: /ko/dashboard
+Disallow: /en/dashboard
+Disallow: /ko/edit
+Disallow: /en/edit
+
