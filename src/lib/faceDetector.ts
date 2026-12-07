@@ -56,11 +56,16 @@ function seekVideo(video: HTMLVideoElement, timeSec: number): Promise<void> {
       resolve();
       return;
     }
-    const onSeeked = () => {
-      video.removeEventListener('seeked', onSeeked);
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      video.removeEventListener('seeked', finish);
       resolve();
     };
-    video.addEventListener('seeked', onSeeked, { once: true });
+    const timer = setTimeout(finish, 5000);
+    video.addEventListener('seeked', finish, { once: true });
     video.currentTime = clamped;
   });
 }

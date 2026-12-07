@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
 
 export const dynamic = 'force-dynamic';
@@ -6,6 +7,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
+  const state = searchParams.get('state');
   const error = searchParams.get('error');
 
   if (error) {
@@ -17,15 +19,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'No authorization code provided' }, { status: 400 });
   }
 
+  // Verify CSRF state cookie
+  const cookieStore = cookies();
+  const storedState = cookieStore.get('kakao_oauth_state')?.value;
+  if (!storedState || !state || storedState !== state) {
+    return NextResponse.redirect(new URL('/auth/login?error=invalid_oauth_state', request.url));
+  }
+
   const KAKAO_CLIENT_ID = process.env.KAKAO_CLIENT_ID?.trim();
   const KAKAO_REDIRECT_URI = process.env.KAKAO_REDIRECT_URI?.trim();
   const KAKAO_CLIENT_SECRET = process.env.KAKAO_CLIENT_SECRET?.trim();
-
-  console.log('--- KAKAO TOKEN REQUEST DEBUG ---');
-  console.log('CLIENT_ID:', KAKAO_CLIENT_ID);
-  console.log('REDIRECT_URI:', KAKAO_REDIRECT_URI);
-  console.log('CODE:', code);
-  console.log('---------------------------------');
 
   try {
     // 1. Exchange code for Kakao access token

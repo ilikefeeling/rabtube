@@ -1,5 +1,12 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { getAdminAuth, getAdminDb } from '@/lib/firebaseAdmin';
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const hashA = crypto.createHash('sha256').update(a).digest();
+  const hashB = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
 
 export async function POST(request: Request) {
   try {
@@ -10,7 +17,7 @@ export async function POST(request: Request) {
       console.error('ADMIN_PASSKEY environment variable is not configured');
       return NextResponse.json({ error: 'Admin login is not configured' }, { status: 500 });
     }
-    if (passkey !== validPasskey) {
+    if (typeof passkey !== 'string' || !timingSafeEqualStr(passkey, validPasskey)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

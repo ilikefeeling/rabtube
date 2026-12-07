@@ -75,12 +75,19 @@ export async function extractLightweightAudioChunks(
     throw new Error('현재 브라우저가 오디오 추출(AudioContext)을 지원하지 않습니다.');
   }
 
+  const MAX_BROWSER_AUDIO_EXTRACT_BYTES = 350 * 1024 * 1024; // 350MB (브라우저 OOM 방지)
+  if (file.size > MAX_BROWSER_AUDIO_EXTRACT_BYTES) {
+    throw new Error(
+      '브라우저 메모리 보호를 위해 350MB 초과 영상은 자동 음성 추출을 지원하지 않습니다. 편집기에서 용량을 줄이거나 .vtt/.srt 자막을 직접 업로드해 주세요.'
+    );
+  }
+
   const audioCtx = new AudioCtx();
   let decoded: AudioBuffer;
   try {
     const rawBuf = await file.arrayBuffer();
     onProgress?.(25);
-    decoded = await audioCtx.decodeAudioData(rawBuf.slice(0));
+    decoded = await audioCtx.decodeAudioData(rawBuf);
   } catch {
     await audioCtx.close().catch(() => {});
     throw new Error('영상에서 음성 트랙을 찾을 수 없습니다. 음성 해설이 포함된 영상인지 확인해 주세요.');

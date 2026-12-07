@@ -376,56 +376,63 @@ export async function approveCashoutRequest(
 
     const userId = String(reqData.userId || '');
     const rabAmount = Number(reqData.rabAmount || 0);
-    const krwAmount = Number(reqData.krwAmount || 0);
     if (!userId || rabAmount <= 0) {
       throw new Error('출금 신청 데이터가 올바르지 않습니다.');
     }
+    const fee = Math.round(rabAmount * 0.05);
+    const netRab = rabAmount - fee;
+    const verifiedKrwAmount = Math.round(netRab * 0.01988 * 1400);
+    const isEscrowed = Boolean(reqData.escrowed);
 
-    const balRef = doc(db, COL.BALANCES, userId);
-    const balSnap = await tx.get(balRef);
-    const current = balSnap.exists()
-      ? {
-          balance: Number(balSnap.data().balance ?? 0),
-          pendingBalance: Number(balSnap.data().pendingBalance ?? 0),
-          totalEarned: Number(balSnap.data().totalEarned ?? 0),
-          totalSpent: Number(balSnap.data().totalSpent ?? 0),
-        }
-      : { balance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
+    if (!isEscrowed) {
+      // 레거시(신청 시 미잠금) 건은 승인 시점에 잔액 차감
+      const balRef = doc(db, COL.BALANCES, userId);
+      const balSnap = await tx.get(balRef);
+      const current = balSnap.exists()
+        ? {
+            balance: Number(balSnap.data().balance ?? 0),
+            pendingBalance: Number(balSnap.data().pendingBalance ?? 0),
+            totalEarned: Number(balSnap.data().totalEarned ?? 0),
+            totalSpent: Number(balSnap.data().totalSpent ?? 0),
+          }
+        : { balance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
 
-    if (current.balance < rabAmount) {
-      throw new Error(
-        `회원 보유 잔액(${current.balance.toLocaleString()} RAB)이 신청 금액(${rabAmount.toLocaleString()} RAB)보다 부족합니다.`
-      );
+      if (current.balance < rabAmount) {
+        throw new Error(
+          `회원 보유 잔액(${current.balance.toLocaleString()} RAB)이 신청 금액(${rabAmount.toLocaleString()} RAB)보다 부족합니다.`
+        );
+      }
+
+      const newBalance = current.balance - rabAmount;
+
+      tx.set(balRef, {
+        userId,
+        balance: newBalance,
+        pendingBalance: current.pendingBalance,
+        totalEarned: current.totalEarned,
+        totalSpent: current.totalSpent + rabAmount,
+        updatedAt: serverTimestamp(),
+      });
+
+      const txRef = doc(collection(db, COL.TRANSACTIONS));
+      tx.set(txRef, {
+        userId,
+        type: 'ADMIN_DEDUCT',
+        amount: -rabAmount,
+        balanceAfter: newBalance,
+        status: 'confirmed',
+        description: `[출금 정산 완료] ${reqData.bankName || ''} ${reqData.accountHolder || ''} (₩${verifiedKrwAmount.toLocaleString()})`,
+        relatedUserId: adminUserId,
+        confirmedAt: null,
+        createdAt: serverTimestamp(),
+      });
     }
-
-    const newBalance = current.balance - rabAmount;
-
-    tx.set(balRef, {
-      userId,
-      balance: newBalance,
-      pendingBalance: current.pendingBalance,
-      totalEarned: current.totalEarned,
-      totalSpent: current.totalSpent + rabAmount,
-      updatedAt: serverTimestamp(),
-    });
 
     tx.update(reqRef, {
       status: 'completed',
+      krwAmount: verifiedKrwAmount,
       processedAt: serverTimestamp(),
       processedBy: adminUserId,
-    });
-
-    const txRef = doc(collection(db, COL.TRANSACTIONS));
-    tx.set(txRef, {
-      userId,
-      type: 'ADMIN_DEDUCT',
-      amount: -rabAmount,
-      balanceAfter: newBalance,
-      status: 'confirmed',
-      description: `[출금 정산 완료] ${reqData.bankName || ''} ${reqData.accountHolder || ''} (₩${krwAmount.toLocaleString()})`,
-      relatedUserId: adminUserId,
-      confirmedAt: null,
-      createdAt: serverTimestamp(),
     });
   });
 }
@@ -452,6 +459,38 @@ export async function rejectCashoutRequest(
     const reqData = reqSnap.data();
     if (reqData.status !== 'pending' && reqData.status !== 'processing') {
       throw new Error('이미 처리된 신청입니다.');
+    }
+
+    // 신청 시 에스크로 차감된 건은 거절 시 전액 환불
+    if (reqData.escrowed && reqData.userId && Number(reqData.rabAmount || 0) > 0) {
+      const userId = String(reqData.userId);
+      const rabAmount = Number(reqData.rabAmount);
+      const balRef = doc(db, COL.BALANCES, userId);
+      const balSnap = await tx.get(balRef);
+      const cur = balSnap.exists()
+        ? balSnap.data()
+        : { balance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
+      const refundedBalance = Number(cur.balance ?? 0) + rabAmount;
+      tx.set(balRef, {
+        userId,
+        balance: refundedBalance,
+        pendingBalance: Number(cur.pendingBalance ?? 0),
+        totalEarned: Number(cur.totalEarned ?? 0),
+        totalSpent: Math.max(0, Number(cur.totalSpent ?? 0) - rabAmount),
+        updatedAt: serverTimestamp(),
+      });
+      const txRef = doc(collection(db, COL.TRANSACTIONS));
+      tx.set(txRef, {
+        userId,
+        type: 'ADMIN_GRANT',
+        amount: rabAmount,
+        balanceAfter: refundedBalance,
+        status: 'confirmed',
+        description: `[출금 거절 환불] ${rejectedReason.trim()}`,
+        relatedUserId: adminUserId,
+        confirmedAt: null,
+        createdAt: serverTimestamp(),
+      });
     }
 
     tx.update(reqRef, {

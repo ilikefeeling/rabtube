@@ -22,14 +22,26 @@ export const COLLECTIONS = {
 export async function checkDuplicatePhoneNumber(phoneNumber: string): Promise<boolean> {
   const cleanPhone = phoneNumber.replace(/[^0-9]/g, '');
   if (!cleanPhone) return false;
-  const snap = await getDoc(doc(db, 'phone_numbers', cleanPhone));
-  return snap.exists();
+  const res = await fetch('/api/auth/check-duplicate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phoneNumber: cleanPhone }),
+  });
+  if (!res.ok) return false;
+  const data = await res.json().catch(() => ({ exists: false }));
+  return Boolean(data.exists);
 }
 
 export async function checkDuplicateCI(ciValue: string): Promise<boolean> {
   if (!ciValue) return false;
-  const snap = await getDoc(doc(db, 'ci_values', ciValue));
-  return snap.exists();
+  const res = await fetch('/api/auth/check-duplicate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ciValue }),
+  });
+  if (!res.ok) return false;
+  const data = await res.json().catch(() => ({ exists: false }));
+  return Boolean(data.exists);
 }
 
 export async function createUserProfile(
@@ -79,12 +91,6 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
   const snap = await getDoc(doc(db, COLLECTIONS.USERS, uid));
   if (!snap.exists()) return null;
   const d = snap.data();
-
-  // ilikefeeling@gmail.com 사용자의 경우 자동으로 admin 권한을 부여하고 DB에 동기화합니다.
-  if (d.email === 'ilikefeeling@gmail.com' && d.role !== 'admin') {
-    d.role = 'admin';
-    updateDoc(doc(db, COLLECTIONS.USERS, uid), { role: 'admin' }).catch(console.error);
-  }
 
   return {
     ...d,

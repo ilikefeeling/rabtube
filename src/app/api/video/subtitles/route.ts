@@ -69,14 +69,22 @@ export async function POST(req: NextRequest) {
     // 2. 경량 오디오 청크 검증
     const body = await req.json();
     const audioBase64 = String(body.audioBase64 || '');
-    const mimeType = String(body.mimeType || 'audio/wav');
-    const offsetSec = Number(body.offsetSec || 0);
-    const durationSec = Number(body.durationSec || 120);
+    const rawMime = String(body.mimeType || 'audio/wav').toLowerCase();
+    const mimeType = rawMime === 'audio/wav' || rawMime === 'audio/x-wav' ? 'audio/wav' : '';
+    const offsetSec = Math.max(0, Number(body.offsetSec || 0));
+    const durationSec = Math.min(180, Math.max(1, Number(body.durationSec || 120)));
     const clinicalHint = String(body.clinicalHint || '').slice(0, 200);
 
-    if (!audioBase64 || audioBase64.length > 4_200_000) {
+    if (!mimeType) {
       return NextResponse.json(
-        { error: '오디오 청크 데이터가 없거나 허용 크기(4MB)를 초과했습니다.' },
+        { error: '지원되지 않는 오디오 형식입니다. (audio/wav 전용)' },
+        { status: 400 }
+      );
+    }
+
+    if (!audioBase64 || audioBase64.length > 3_000_000) {
+      return NextResponse.json(
+        { error: '오디오 청크 데이터가 없거나 허용 크기(3MB)를 초과했습니다.' },
         { status: 400 }
       );
     }

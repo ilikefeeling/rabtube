@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,8 +15,8 @@ export async function GET(request: Request) {
     );
   }
 
-  // Generate a random state string for CSRF protection
-  const state = Math.random().toString(36).substring(2, 15);
+  // Generate cryptographically secure state string for CSRF protection
+  const state = crypto.randomBytes(24).toString('hex');
 
   const kakaoAuthUrl = `https://kauth.kakao.com/oauth/authorize?response_type=code&client_id=${KAKAO_CLIENT_ID}&redirect_uri=${encodeURIComponent(KAKAO_REDIRECT_URI)}&state=${state}`;
 

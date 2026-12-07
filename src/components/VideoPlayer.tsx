@@ -132,6 +132,29 @@ export default function VideoPlayer({ video, onClose }: Props) {
     (async () => {
       try {
         const idToken = await user?.getIdToken().catch(() => undefined);
+        const price = Number(video.price || 0);
+
+        // 유료 영상은 재생 URL 발급 전 서버 트랜잭션으로 결제·열람권 확인 (재시청 중복 과금 없음)
+        if (price > 0 && user && user.uid !== video.userId) {
+          if (!idToken) {
+            throw new Error('유료 영상을 시청하려면 로그인이 필요합니다.');
+          }
+          const unlockRes = await fetch('/api/video/unlock', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ caseId: video.id }),
+          });
+          const unlockData = await unlockRes.json().catch(() => ({}));
+          if (!unlockRes.ok) {
+            throw new Error(unlockData.error || '유료 영상 시청 결제에 실패했습니다.');
+          }
+        } else if (price > 0 && !user) {
+          throw new Error('유료 임상 영상은 치과의사 로그인 후 시청할 수 있습니다.');
+        }
+
         const playUrl = await resolvePlayableVideoUrl(video, idToken);
         if (active) setResolvedSrc(playUrl);
       } catch (err: any) {
@@ -155,21 +178,16 @@ export default function VideoPlayer({ video, onClose }: Props) {
     return () => clearInterval(timer);
   }, []);
 
-  // 조회수 증가 + 시청료 정산
+  // 조회수 증가 (시청료 결제는 위 /api/video/unlock 서버 API에서 선행 처리)
   useEffect(() => {
     if (viewTracked.current) return;
     viewTracked.current = true;
     incrementViews(video.id).catch(() => {});
-    if (user && user.uid !== video.userId) {
-      processViewPayment(user.uid, video.userId, video.id, video.title, video.price ?? 0).catch(
-        console.error
-      );
-    }
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = '';
     };
-  }, [video.id, video.userId, video.title, video.price, user]);
+  }, [video.id]);
 
   // 배속 반영
   useEffect(() => {

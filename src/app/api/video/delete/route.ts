@@ -29,20 +29,26 @@ export async function POST(req: NextRequest) {
     if (!storageKey) {
       return NextResponse.json({ deleted: false });
     }
+    if (storageKey.includes('..') || storageKey.includes('\\') || storageKey.startsWith('/')) {
+      return NextResponse.json({ error: '유효하지 않은 storageKey입니다.' }, { status: 400 });
+    }
 
     // 소유자 또는 관리자 검증 (videos/ 또는 drafts/ 본인 경로)
     let isAllowed =
       storageKey.startsWith(`videos/${decoded.uid}/`) ||
       storageKey.startsWith(`drafts/${decoded.uid}/`);
-    if (!isAllowed && caseId) {
+    if (!isAllowed) {
       const [caseSnap, userSnap] = await Promise.all([
-        adminDb.collection('cases').doc(caseId).get(),
+        caseId ? adminDb.collection('cases').doc(caseId).get() : Promise.resolve(null),
         adminDb.collection('users').doc(decoded.uid).get(),
       ]);
-      if (
-        (caseSnap.exists && caseSnap.data()?.userId === decoded.uid) ||
-        (userSnap.exists && userSnap.data()?.role === 'admin')
-      ) {
+      const isAdmin = userSnap.exists && userSnap.data()?.role === 'admin';
+      const isCaseOwnerMatchingKey = Boolean(
+        caseSnap?.exists &&
+          caseSnap.data()?.userId === decoded.uid &&
+          caseSnap.data()?.storageKey === storageKey
+      );
+      if (isAdmin || isCaseOwnerMatchingKey) {
         isAllowed = true;
       }
     }

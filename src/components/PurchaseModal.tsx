@@ -27,22 +27,15 @@ export default function PurchaseModal({ onClose, onSuccess }: Props) {
 
     setIsProcessing(true);
     try {
-      if (user.email === 'ilikefeeling@gmail.com') {
-        const { recordRabPurchase } = await import('@/lib/pointService');
-        const usdAmount = rabAmount * 0.01988;
-        await recordRabPurchase(user.uid, usdAmount, rabAmount, 'test_recharge_' + Date.now());
-        alert(`🪙 [테스트 충전] ${rabAmount.toLocaleString()} RAB가 즉시 지급되었습니다!`);
-        onSuccess();
-        onClose();
-        return;
-      }
-
+      const idToken = await user.getIdToken();
       const res = await fetch('/api/stripe/rab-purchase', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
-          userId: user.uid,
-          rabAmount: rabAmount,
+          rabAmount: Math.round(rabAmount),
           email: user.email || '',
         }),
       });

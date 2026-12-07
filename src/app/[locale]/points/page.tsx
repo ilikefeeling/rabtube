@@ -240,28 +240,35 @@ function PointsPageContent() {
 
     setSubmittingCashout(true);
     try {
-      await addDoc(collection(db, 'rab_cashouts'), {
-        userId: user.uid,
-        rabAmount: cashoutRab,
-        fee: computedFee,
-        netRab: computedNetRab,
-        krwAmount: computedKrw,
-        bankName,
-        accountNo: accountNo.trim(),
-        accountHolder: accountHolder.trim(),
-        status: 'pending',
-        createdAt: serverTimestamp(),
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/points/cashout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          rabAmount: Math.round(cashoutRab),
+          bankName,
+          accountNo: accountNo.trim(),
+          accountHolder: accountHolder.trim(),
+        }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || '출금 신청 처리 중 오류가 발생했습니다.');
+      }
       setShowCashout(false);
       setAccountNo('');
       setToast({
-        message: `${cashoutRab.toLocaleString()} RAB 출금 신청이 접수되었습니다. 관리자 확인 후 정산됩니다.`,
+        message: `${Math.round(cashoutRab).toLocaleString()} RAB 출금 신청이 접수되었습니다. 관리자 확인 후 정산됩니다.`,
         type: 'success',
       });
       fetchMyCashouts();
+      refresh();
     } catch (err: any) {
       console.error('Cashout error:', err);
-      setCashoutError('출금 신청 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      setCashoutError(err?.message || '출금 신청 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       setSubmittingCashout(false);
     }

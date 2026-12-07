@@ -463,6 +463,10 @@ export async function exportEditedVideoClient(
 
         // 인코더 큐 백프레셔 제어
         while (videoEncoder.encodeQueueSize > 8) {
+          if (opts.signal?.aborted) {
+            throw new Error('사용자가 영상 내보내기를 취소했습니다.');
+          }
+          if (encodeError) throw encodeError;
           await new Promise((r) => setTimeout(r, 15));
         }
 

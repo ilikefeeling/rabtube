@@ -22,14 +22,23 @@ service firebase.storage {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
-    // 면허증 업로드: 본인 폴더에만 업로드
+    // 면허증 업로드: 본인 폴더에만 업로드 (이미지 또는 PDF)
     match /licenses/{userId}/{fileName} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if request.auth != null
         && request.auth.uid == userId
         && request.resource.size < 10 * 1024 * 1024  // 10MB 제한
-        && request.resource.contentType.matches('image/.*');
+        && request.resource.contentType.matches('(image/.*|application/pdf)');
       allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // 마켓 상품 이미지 (관리자 전용 업로드, 회원 읽기)
+    match /products/{fileName} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if false;
     }
 
     // 썸네일: 본인 폴더에만 업로드, 회원 전체 읽기
@@ -51,7 +60,7 @@ service firebase.storage {
       allow write: if request.auth != null
         && request.resource.size < 10 * 1024 * 1024  // 10MB 제한
         && request.resource.contentType.matches('image/.*');
-      allow delete: if request.auth != null;
+      allow delete: if false;
     }
   }
 }

@@ -174,15 +174,26 @@ export default function SimpleSurgeryEditor({
     };
   }, [clips]);
 
-  // Revoke URLs on unmount
+  const clipMetasRef = useRef<ClipMeta[]>([]);
+  const voiceoversRef = useRef<typeof voiceovers>([]);
+
+  useEffect(() => {
+    clipMetasRef.current = clipMetas;
+  }, [clipMetas]);
+
+  useEffect(() => {
+    voiceoversRef.current = voiceovers;
+  }, [voiceovers]);
+
+  // Revoke URLs only on unmount (avoids revoking active clip URLs when voiceovers change)
   useEffect(() => {
     return () => {
-      clipMetas.forEach((m) => URL.revokeObjectURL(m.url));
-      voiceovers.forEach((v) => URL.revokeObjectURL(v.previewUrl));
+      clipMetasRef.current.forEach((m) => URL.revokeObjectURL(m.url));
+      voiceoversRef.current.forEach((v) => URL.revokeObjectURL(v.previewUrl));
       if (voTimerRef.current) clearInterval(voTimerRef.current);
       abortRef.current?.abort();
     };
-  }, [clipMetas, voiceovers]);
+  }, []);
 
   const activeClip = clipMetas[activeClipIdx] ?? null;
 
