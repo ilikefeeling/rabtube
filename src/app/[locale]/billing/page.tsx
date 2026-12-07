@@ -5,20 +5,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import {
-  ChevronLeft, CheckCircle, AlertCircle, CreditCard,
-  Coins, Zap, Crown, Building2, ShoppingBag,
+  ChevronLeft,
+  ShoppingBag,
 } from 'lucide-react';
-import Header from '@/components/Header';
 import { useAuth } from '@/lib/AuthContext';
 import { usePoints } from '@/hooks/usePoints';
-import {
-  createCheckoutSession,
-  createRabPurchaseSession,
-  getSubscription,
-  cancelSubscription,
-} from '@/lib/stripeService';
-import { SUBSCRIPTION_PLANS } from '@/types';
-import type { Subscription } from '@/types';
+import { createRabPurchaseSession } from '@/lib/stripeService';
 
 const fmt = (n: number) => n.toLocaleString();
 
@@ -46,12 +38,10 @@ function SearchParamsHandler({ onSuccess, onPurchase }: {
 
 export default function BillingPage() {
   const t = useTranslations('Billing');
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const { balance, refresh: refreshPoints } = usePoints();
 
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
-  const [loading, setLoading]           = useState(true);
   const [actionLoading, setActionLoading] = useState('');
   const [toast, setToast]               = useState('');
 
@@ -59,32 +49,11 @@ export default function BillingPage() {
     if (!authLoading && !user) router.push('/auth/login');
   }, [user, authLoading, router]);
 
-  useEffect(() => {
-    if (!user) return;
-    getSubscription(user.uid).then((sub) => {
-      setSubscription(sub);
-      setLoading(false);
-    });
-  }, [user]);
-
   // URL 파라미터 토스트는 SearchParamsHandler에서 처리
 
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(''), 4000);
-  };
-
-  const handleSubscribe = async (tier: 'pro' | 'clinic') => {
-    if (!user || !profile) return;
-    setActionLoading(tier);
-    try {
-      const url = await createCheckoutSession(user.uid, tier, user.email ?? '');
-      window.location.href = url;
-    } catch (e: any) {
-      showToast(`❌ ${e.message}`);
-    } finally {
-      setActionLoading('');
-    }
   };
 
   const handleRabPurchase = async (rab: number) => {
@@ -108,25 +77,7 @@ export default function BillingPage() {
     }
   };
 
-  const handleCancel = async () => {
-    if (!user || !confirm(t('confirm_cancel_sub'))) return;
-    setActionLoading('cancel');
-    try {
-      await cancelSubscription(user.uid);
-      showToast(t('toast_cancel_sub'));
-      setSubscription(s => s ? { ...s, cancelAtPeriodEnd: true } : s);
-    } catch (e: any) {
-      showToast(`❌ ${e.message}`);
-    } finally {
-      setActionLoading('');
-    }
-  };
-
-
-
-  const currentTier = subscription?.status === 'active' ? subscription.tier : 'free';
-
-  if (authLoading || loading) return (
+  if (authLoading) return (
     <div className="flex items-center justify-center min-h-screen bg-[#EDF2F7]">
       <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
     </div>

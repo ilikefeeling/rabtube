@@ -228,7 +228,7 @@ export default function UploaderGuideModal() {
 
         {/* Quiet Footer Note */}
         <div className="px-6 py-3.5 bg-white border-t-2 border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11.5px] text-[#516178]">
-          <span>AI 안경 무료 임대: 회원가입 · 업로드 10건 이상 · 영상 시간 30분 이상</span>
+          <span>AI 안경 무료 임대: 회원가입 · 업로드 10건(유료 5건 이상) · 영상 시간 30분 이상</span>
           <button
             type="button"
             onClick={() => setIsUploaderGuideOpen(false)}

@@ -150,7 +150,7 @@ export default function VerifyPage() {
               <ul className="space-y-1.5 text-[#516178] leading-relaxed">
                 <li>• 환자 얼굴·성명 등 개인정보가 노출되지 않은 임상 영상 1편 준비</li>
                 <li>• 아이폰 촬영 시 [설정 → 카메라 → 포맷 → 높은 호환성] 권장</li>
-                <li>• 업로드 수수료 0 RAB 무료 · 10건 / 30분 달성 시 AI 안경 무료 임대 대상</li>
+                <li>• 업로드 수수료 0 RAB 무료 · 10건(유료 5건 이상) / 30분 달성 시 AI 안경 무료 임대 대상</li>
               </ul>
             </div>
 

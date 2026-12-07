@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useDropzone } from 'react-dropzone';
@@ -25,6 +25,9 @@ import {
   Wand2,
   Clock,
   FileVideo,
+  FolderOpen,
+  Smartphone,
+  Glasses,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
@@ -32,6 +35,25 @@ import { uploadCaseVideo, getCustomMaterials, getMyCases } from '@/lib/firebaseS
 import { getBalance } from '@/lib/pointService';
 import { calculateUploadFeeRab } from '@/lib/billingService';
 import { generateVideoThumbnails, dataURItoBlob, drawTextOnImage } from '@/lib/videoUtils';
+import {
+  evaluateVideoGate,
+  formatBytes,
+  sortVideoClipsByTime,
+  VIDEO_LIMIT_POLICY,
+} from '@/lib/videoGate';
+import SimpleSurgeryEditor, { type SimpleEditorOutput } from '@/components/editor/SimpleSurgeryEditor';
+import SubtitleEditorCard from '@/components/upload/SubtitleEditorCard';
+import {
+  groupClipsBySurgerySession,
+  type AiGlassesPresetId,
+  type SurgeryClipSession,
+} from '@/lib/aiGlassesPresets';
+import {
+  deleteVideoDraft,
+  getVideoDraftById,
+  markDraftPublished,
+} from '@/lib/draftService';
+import { resolveDraftVideoUrl } from '@/lib/videoStorageProvider';
 import { DIAGNOSIS_OPTIONS, TECHNIQUE_OPTIONS } from '@/lib/clinicalPresets';
 import { SYSTEMIC_CONDITIONS, RAB_EXCHANGE } from '@/types';
 import type {
@@ -42,6 +64,9 @@ import type {
   BoneClassification,
   PatientAgeRange,
   SystemicCondition,
+  VideoChapter,
+  VideoSubtitles,
+  VideoDraft,
 } from '@/types';
 
 const CATEGORIES: CaseCategory[] = ['임플란트', '보철', '치주', '교정', '보존', '소아', '구강외과'];
@@ -110,9 +135,19 @@ export default function UploadPage() {
 
   // Wizard Step: 0=파일 선택(유튜브형) -> 1=영상 확인 & AI 편집 선택 -> 2=세부정보 -> 3=가격·공개·동의
   const [step, setStep] = useState<UploadStep>(0);
-  const [showEditorComingSoon, setShowEditorComingSoon] = useState(false);
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [allowExtended30m, setAllowExtended30m] = useState(false);
+  const [selectedClips, setSelectedClips] = useState<File[]>([]);
+  const [chapters, setChapters] = useState<VideoChapter[]>([]);
+  const [subtitles, setSubtitles] = useState<VideoSubtitles>({});
+  const [glassesPreset, setGlassesPreset] = useState<AiGlassesPresetId>('meta_rayban');
+  const [folderSessions, setFolderSessions] = useState<SurgeryClipSession[]>([]);
+  const [activeDraft, setActiveDraft] = useState<VideoDraft | null>(null);
+  const [loadingDraft, setLoadingDraft] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const folderInputRef = useRef<HTMLInputElement | null>(null);
   const [showIosGuide, setShowIosGuide] = useState(false);
-  const [completedStats, setCompletedStats] = useState<{ count: number; minutes: number } | null>(null);
+  const [completedStats, setCompletedStats] = useState<{ count: number; paidCount: number; minutes: number } | null>(null);
 
   const [file, setFile] = useState<File | null>(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
@@ -185,12 +220,89 @@ export default function UploadPage() {
   // 팝업 면책동의 State
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
 
-  // 재료 목록 불러오기
+  // 재료 목록 불러오기 (로그인 사용자만 Firestore settings/materials 조회)
   useEffect(() => {
+    if (!user) return;
     getCustomMaterials()
       .then((list) => setCustomMaterialsList(list))
       .catch(console.error);
-  }, []);
+  }, [user]);
+
+  // Phase 3: ?draftId=... 로 진입 시 모바일·AI 안경 초안 자동 복원
+  useEffect(() => {
+    if (!user || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const draftId = params.get('draftId');
+    if (!draftId) return;
+
+    let cancelled = false;
+    setLoadingDraft(true);
+    setDraftError(null);
+
+    (async () => {
+      try {
+        const draft = await getVideoDraftById(draftId);
+        if (!draft) {
+          throw new Error('해당 초안을 찾을 수 없거나 48시간이 지나 만료되었습니다.');
+        }
+        if (cancelled) return;
+        setActiveDraft(draft);
+        setGlassesPreset(draft.glassesPreset);
+        if (draft.title) setTitle(draft.title);
+        if (draft.category) setCategory(draft.category);
+        if (draft.toothNumber) setToothNumber(draft.toothNumber);
+        if (draft.memo) setDescription(draft.memo);
+
+        const idToken = await user.getIdToken().catch(() => undefined);
+        const playableUrl = await resolveDraftVideoUrl(
+          draft.id,
+          draft.videoUrl,
+          draft.storageProvider,
+          idToken
+        );
+        const res = await fetch(playableUrl);
+        if (!res.ok) throw new Error('초안 영상 파일을 불러오지 못했습니다.');
+        const blob = await res.blob();
+        const restoredFile = new File([blob], draft.fileName || 'draft.mp4', {
+          type: blob.type || 'video/mp4',
+          lastModified: draft.createdAt.getTime(),
+        });
+        if (cancelled) return;
+        setSelectedClips([restoredFile]);
+        setFile(restoredFile);
+        if (draft.durationSec > 0) setVideoDurationSec(draft.durationSec);
+        setStep(1);
+        setIsEditorOpen(true);
+      } catch (err: any) {
+        if (!cancelled) {
+          setDraftError(err?.message || '초안 복원 중 오류가 발생했습니다.');
+        }
+      } finally {
+        if (!cancelled) setLoadingDraft(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const handleFolderPicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (fileList.length === 0) return;
+    const grouped = groupClipsBySurgerySession(fileList, 20);
+    if (grouped.length === 0) {
+      alert('선택한 폴더에서 지원되는 영상 파일(MP4, MOV, WEBM, AVI)을 찾지 못했습니다.');
+      return;
+    }
+    if (grouped.length === 1) {
+      setFolderSessions([]);
+      handleSelectVideoFiles(grouped[0].clips);
+      return;
+    }
+    setFolderSessions(grouped);
+  };
 
   // 영상 ObjectURL 생성 & 재생 시간(duration) 추출
   useEffect(() => {
@@ -276,36 +388,52 @@ export default function UploadPage() {
     else setList([...list, val]);
   };
 
-  const handleSelectVideoFile = useCallback((selected: File) => {
-    setFile(selected);
-    setShowEditorComingSoon(false);
+  const handleSelectVideoFiles = useCallback((selectedFiles: File[]) => {
+    const sorted = sortVideoClipsByTime(selectedFiles);
+    const primary = sorted[0];
+    if (!primary) return;
+    setSelectedClips(sorted);
+    setFile(primary);
+    setChapters([]);
+    setSubtitles({});
+    setIsEditorOpen(sorted.length > 1);
     setTitle((prev) => {
       if (prev.trim()) return prev;
-      return selected.name.replace(/\.[^/.]+$/, '').slice(0, 80);
+      return primary.name.replace(/\.[^/.]+$/, '').slice(0, 80);
     });
     setStep(1);
   }, []);
 
   /**
-   * 향후 AI 자동 편집기 연동 완료 시 호출될 표준 핸들러
+   * 초간단 AI 수술 영상 편집기 완료 핸들러
    */
+  const handleApplySimpleEditorResult = useCallback((result: SimpleEditorOutput) => {
+    setFile(result.editedFile);
+    setSelectedClips([result.editedFile]);
+    setVideoDurationSec(result.durationSec);
+    setChapters(result.chapters);
+    setIsEditorOpen(false);
+    setStep(2);
+  }, []);
+
   const handleApplyAutoEditedVideo = useCallback((result: AiAutoEditorResult) => {
     setFile(result.editedFile);
+    setSelectedClips([result.editedFile]);
     if (result.suggestedTitle) setTitle(result.suggestedTitle);
     if (result.suggestedDescription) setDescription(result.suggestedDescription);
     if (result.suggestedTags?.length) setTags(result.suggestedTags.join(', '));
     if (result.suggestedCategory) setCategory(result.suggestedCategory);
+    setIsEditorOpen(false);
     setStep(2);
   }, []);
 
-  // Keep reference clean for future editor bridge integration
   void handleApplyAutoEditedVideo;
 
   const onDrop = useCallback(
     (accepted: File[]) => {
-      if (accepted[0]) handleSelectVideoFile(accepted[0]);
+      if (accepted.length > 0) handleSelectVideoFiles(accepted);
     },
-    [handleSelectVideoFile]
+    [handleSelectVideoFiles]
   );
 
   const { getRootProps, getInputProps, isDragActive, open: openFilePicker } = useDropzone({
@@ -316,17 +444,29 @@ export default function UploadPage() {
       'video/webm': ['.webm'],
       'video/x-msvideo': ['.avi'],
     },
-    maxSize: 2 * 1024 * 1024 * 1024, // 2GB
-    maxFiles: 1,
+    maxSize: VIDEO_LIMIT_POLICY.RAW_INPUT_MAX_SIZE_BYTES, // 로컬 편집 입력 원본 최대 2GB
+    maxFiles: 10, // AI 안경 다중 분할 클립 일괄 드롭 지원
     noClick: false,
   });
 
   const handleResetFile = () => {
     if (isUploading || isDone) return;
     setFile(null);
+    setSelectedClips([]);
+    setChapters([]);
+    setSubtitles({});
     setStep(0);
-    setShowEditorComingSoon(false);
+    setIsEditorOpen(false);
   };
+
+  const gateResult = useMemo(() => {
+    if (!file) return null;
+    return evaluateVideoGate(file, videoDurationSec, allowExtended30m);
+  }, [file, videoDurationSec, allowExtended30m]);
+
+  const canDirectUpload = Boolean(
+    file && selectedClips.length <= 1 && gateResult?.pass
+  );
 
   const handleSubmit = async () => {
     if (!file) {
@@ -357,6 +497,15 @@ export default function UploadPage() {
     }
     if (price < 0 || price > 10000) {
       alert('열람 가격은 0 RAB에서 10,000 RAB 사이여야 합니다.');
+      return;
+    }
+
+    const submitGate = evaluateVideoGate(file, videoDurationSec, allowExtended30m);
+    if (!submitGate.pass) {
+      alert(
+        `${submitGate.reasons.join('\n')}\n\n1단계 초간단 AI 수술 영상 편집기에서 구간 컷·배속·압축 후 업로드해 주세요.`
+      );
+      setStep(1);
       return;
     }
 
@@ -425,6 +574,16 @@ export default function UploadPage() {
         patientGender ||
         systemicConditions.length > 0;
 
+      const idToken = await user.getIdToken().catch(() => undefined);
+
+      const cleanSubtitles: VideoSubtitles | undefined =
+        subtitles.ko?.trim() || subtitles.en?.trim()
+          ? {
+              ...(subtitles.ko?.trim() ? { ko: subtitles.ko.trim() } : {}),
+              ...(subtitles.en?.trim() ? { en: subtitles.en.trim() } : {}),
+            }
+          : undefined;
+
       await uploadCaseVideo(
         file,
         user.uid,
@@ -438,20 +597,31 @@ export default function UploadPage() {
           visibility: visibility as Visibility,
           price,
           duration: Math.max(0, Math.round(videoDurationSec || 0)),
+          chapters: chapters.length > 0 ? chapters : undefined,
+          subtitles: cleanSubtitles,
           clinical: hasClinicalData ? clinical : undefined,
           consentAgreed,
         },
         profile,
         thumbnailFile,
-        (p) => setProgress(p)
+        (p) => setProgress(p),
+        { allowExtended30m, idToken }
       );
+
+      // 초안함에서 이어서 게시한 경우 임시 초안 정리 (스토리지 비용 절감)
+      if (activeDraft) {
+        markDraftPublished(activeDraft.id).catch(() => {});
+        deleteVideoDraft(activeDraft).catch(() => {});
+        setActiveDraft(null);
+      }
 
       setIsSubmitting(false);
       setStep(4);
       getMyCases(user.uid)
         .then((list) => {
           const totalSec = list.reduce((sum, item) => sum + (Number(item.duration) || 0), 0);
-          setCompletedStats({ count: list.length, minutes: Math.floor(totalSec / 60) });
+          const paidCount = list.filter((item) => Number(item.price || 0) > 0).length;
+          setCompletedStats({ count: list.length, paidCount, minutes: Math.floor(totalSec / 60) });
         })
         .catch(() => {});
     } catch (e: any) {
@@ -462,6 +632,11 @@ export default function UploadPage() {
 
   const handleStartAnotherUpload = () => {
     setFile(null);
+    setSelectedClips([]);
+    setChapters([]);
+    setSubtitles({});
+    setIsEditorOpen(false);
+    setAllowExtended30m(false);
     setTitle('');
     setDescription('');
     setToothNumber('');
@@ -741,26 +916,118 @@ export default function UploadPage() {
                     : '동영상 파일을 드래그 앤 드롭하여 업로드'}
                 </p>
                 <p className="text-xs sm:text-sm text-[#516178] mb-7">
-                  MP4, MOV, WEBM, AVI 지원 (최대 2GB) · 게시하기 전까지 비공개 초안으로 유지됩니다.
+                  MP4, MOV, WEBM, AVI 지원 (최종 게시 기본 15분·450MB / 고난도 예외 30분·900MB) · AI 안경 분할 클립 다중 선택 가능
                 </p>
 
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openFilePicker();
-                  }}
-                  className="px-7 py-2.5 rounded-full bg-[#0B1F3A] hover:bg-[#132E52] text-white text-sm font-bold transition-colors cursor-pointer"
-                >
-                  파일 선택
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openFilePicker();
+                    }}
+                    className="px-7 py-2.5 rounded-full bg-[#0B1F3A] hover:bg-[#132E52] text-white text-sm font-bold transition-colors cursor-pointer"
+                  >
+                    파일 선택 (다중 클립 가능)
+                  </button>
 
-                {/* Subtle preview hint for upcoming AI Auto-Editor */}
-                <div className="mt-7 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F7F9FB] border border-[#E5EAF0] text-[11px] sm:text-xs font-semibold text-[#334155]">
-                  <Sparkles size={13} className="text-amber-600" aria-hidden="true" />
-                  <span>AI 영상 자동 편집기 연동 예정</span>
-                  <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
-                    준비 중
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      folderInputRef.current?.click();
+                    }}
+                    className="px-5 py-2.5 rounded-full bg-white hover:bg-teal-50 border-2 border-[#0B1F3A] text-[#0B1F3A] text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <FolderOpen size={15} className="text-teal-700" />
+                    AI 안경 폴더 불러오기
+                  </button>
+
+                  <Link
+                    href="/upload/quick"
+                    onClick={(e) => e.stopPropagation()}
+                    className="px-4 py-2.5 rounded-full bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Smartphone size={14} className="text-teal-700" />
+                    모바일 빠른 전송
+                  </Link>
+                </div>
+
+                {/* Hidden folder directory picker for AI glasses DCIM / USB import */}
+                <input
+                  ref={folderInputRef}
+                  type="file"
+                  multiple
+                  {...({ webkitdirectory: '', directory: '' } as any)}
+                  onChange={handleFolderPicked}
+                  className="hidden"
+                />
+
+                {loadingDraft && (
+                  <div className="mt-5 px-4 py-2.5 rounded-xl bg-teal-50 border border-teal-200 text-xs font-bold text-teal-900">
+                    모바일·AI 안경 초안을 편집기로 불러오는 중입니다…
+                  </div>
+                )}
+
+                {draftError && (
+                  <div className="mt-5 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                    {draftError}
+                  </div>
+                )}
+
+                {/* AI Glasses Folder Auto-Grouped Surgery Sessions */}
+                {folderSessions.length > 0 && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="mt-6 w-full max-w-2xl text-left rounded-2xl border-2 border-teal-600 bg-white p-4 space-y-3 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-extrabold text-[#0B1F3A] flex items-center gap-1.5">
+                        <Glasses size={15} className="text-teal-700" />
+                        폴더에서 {folderSessions.length}개의 수술 세션을 자동 분류했습니다
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setFolderSessions([])}
+                        className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        닫기
+                      </button>
+                    </div>
+                    <div className="space-y-2 max-h-56 overflow-y-auto">
+                      {folderSessions.map((sess) => (
+                        <button
+                          key={sess.id}
+                          type="button"
+                          onClick={() => {
+                            setFolderSessions([]);
+                            handleSelectVideoFiles(sess.clips);
+                          }}
+                          className="w-full text-left p-3 rounded-xl bg-[#F8FAFC] hover:bg-teal-50 border border-slate-200 hover:border-teal-400 flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-extrabold text-[#0B1F3A]">
+                              {sess.dateLabel} · {sess.timeRangeLabel}
+                            </p>
+                            <p className="text-[11px] text-[#516178] mt-0.5 tabular-nums">
+                              분할 클립 {sess.clips.length}개 · 총 {formatBytes(sess.totalSizeBytes)}
+                            </p>
+                          </div>
+                          <span className="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-[11px] font-bold shrink-0">
+                            편집기 열기 →
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Active badge for integrated Simple Surgery Editor */}
+                <div className="mt-7 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-[11px] sm:text-xs font-semibold text-teal-900">
+                  <Sparkles size={13} className="text-teal-600" aria-hidden="true" />
+                  <span>온디바이스 AI 얼굴 블러 · 초간단 수술 편집기 내장</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-bold">
+                    사용 가능
                   </span>
                 </div>
               </div>
@@ -786,12 +1053,22 @@ export default function UploadPage() {
           )}
 
           {/* --------------------------------------------------------------
-              STEP 1: Video Check + AI Auto-Editor Branch (준비 중 배지 노출)
+              STEP 1: 15분/30분 사전 게이트 + 초간단 AI 수술 영상 편집기
           -------------------------------------------------------------- */}
-          {step === 1 && file && (
+          {step === 1 && file && isEditorOpen && (
+            <SimpleSurgeryEditor
+              clips={selectedClips.length > 0 ? selectedClips : [file]}
+              allowExtended30m={allowExtended30m}
+              initialPreset={glassesPreset}
+              onCancel={() => setIsEditorOpen(false)}
+              onComplete={handleApplySimpleEditorResult}
+            />
+          )}
+
+          {step === 1 && file && !isEditorOpen && (
             <div className="p-5 sm:p-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Left: Video Preview Card */}
+                {/* Left: Video Preview Card + Gate Status */}
                 <div className="lg:col-span-6 space-y-3">
                   <div className="rounded-xl overflow-hidden bg-slate-950 aspect-video border border-slate-200 shadow-sm relative">
                     {videoPreviewUrl ? (
@@ -816,82 +1093,113 @@ export default function UploadPage() {
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-800 truncate flex items-center gap-1.5">
                         <FileVideo size={14} className="text-teal-600 shrink-0" />
-                        <span className="truncate">{file.name}</span>
+                        <span className="truncate">
+                          {selectedClips.length > 1
+                            ? `${file.name} 외 ${selectedClips.length - 1}개 클립`
+                            : file.name}
+                        </span>
                       </p>
-                      <div className="flex items-center gap-3 text-[11px] text-slate-500 mt-1">
-                        <span>{(file.size / 1024 / 1024).toFixed(1)} MB</span>
+                      <div className="flex items-center gap-2.5 text-[11px] text-slate-500 mt-1 tabular-nums">
+                        <span>{formatBytes(file.size)}</span>
                         <span>·</span>
                         <span className="inline-flex items-center gap-1">
                           <Clock size={11} />
                           {formatDuration(videoDurationSec)}
                         </span>
+                        {gateResult?.estimatedBitrateMbps && (
+                          <>
+                            <span>·</span>
+                            <span>약 {gateResult.estimatedBitrateMbps} Mbps</span>
+                          </>
+                        )}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={handleResetFile}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 shrink-0 transition-colors"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 shrink-0 transition-colors cursor-pointer"
                     >
                       파일 변경
                     </button>
                   </div>
+
+                  {/* Duration & Size Gate Inspection Box */}
+                  {gateResult && (
+                    <div
+                      className={`rounded-xl border p-3.5 space-y-2 text-xs ${
+                        canDirectUpload
+                          ? 'bg-teal-50/70 border-teal-200 text-teal-900'
+                          : 'bg-amber-50 border-amber-200 text-amber-900'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-extrabold flex items-center gap-1.5">
+                          {canDirectUpload ? (
+                            <>
+                              <CheckCircle size={14} className="text-teal-700" />
+                              업로드 정책 통과 ({allowExtended30m ? '예외 30분·900MB' : '기본 15분·450MB'})
+                            </>
+                          ) : (
+                            <>
+                              <AlertCircle size={14} className="text-amber-700" />
+                              {selectedClips.length > 1
+                                ? '다중 클립 병합 필요'
+                                : '길이·용량 제한 초과 — 초간단 편집 필요'}
+                            </>
+                          )}
+                        </span>
+                      </div>
+
+                      {gateResult.reasons.length > 0 && (
+                        <ul className="text-[11px] space-y-0.5 list-disc list-inside">
+                          {gateResult.reasons.map((r) => (
+                            <li key={r}>{r}</li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <label className="flex items-center gap-2 pt-1.5 border-t border-black/10 text-[11px] font-semibold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={allowExtended30m}
+                          onChange={(e) => setAllowExtended30m(e.target.checked)}
+                          className="rounded accent-teal-600"
+                        />
+                        고난도 복합 케이스 예외 적용 (최대 30분 / 900MB 허용)
+                      </label>
+                    </div>
+                  )}
                 </div>
 
-                {/* Right: 2-Path Selection (Direct Upload vs AI Auto-Editor Slot) */}
+                {/* Right: 2-Path Selection (Simple Surgery Editor vs Direct Upload) */}
                 <div className="lg:col-span-6 space-y-4">
                   <div>
                     <h2 className="text-base sm:text-lg font-bold text-slate-900">
                       업로드 방식을 선택하세요
                     </h2>
                     <p className="text-xs text-slate-500 mt-1">
-                      이미 편집된 영상은 바로 세부정보를 입력하고, 원본 촬영 영상은 추후 연동될 AI 자동 편집기로 손쉽게 다듬을 수 있습니다.
+                      AI 안경 원본은 브라우저 내 <strong>초간단 편집기</strong>로 3분 안에 컷·블러·1080p 압축 후 올릴 수 있습니다.
                     </p>
                   </div>
 
-                  {/* Option A: Proceed directly to Step 2 */}
-                  <button
-                    type="button"
-                    onClick={() => setStep(2)}
-                    className="w-full text-left p-5 rounded-2xl border border-[#0B1F3A] bg-[#0B1F3A] text-white hover:bg-[#132E52] transition-colors group cursor-pointer"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-teal-300 flex items-center justify-center shrink-0">
-                          <Upload size={19} aria-hidden="true" />
-                        </div>
-                        <div>
-                          <p className="text-sm sm:text-base font-bold">바로 업로드 계속하기</p>
-                          <p className="text-xs text-slate-300 mt-0.5">
-                            제목·썸네일·가격을 입력하고 즉시 게시합니다.
-                          </p>
-                        </div>
-                      </div>
-                      <ArrowRight
-                        size={18}
-                        aria-hidden="true"
-                        className="text-teal-300 shrink-0 group-hover:translate-x-0.5 transition-transform"
-                      />
-                    </div>
-                  </button>
-
-                  {/* Option B: Upcoming Standalone AI Auto-Editor Card (Clean Hairline Surface) */}
-                  <div className="rounded-2xl border border-dashed border-[#CBD5E1] bg-[#F7F9FB] p-5 space-y-3">
+                  {/* Option A: Integrated Client-First Simple Surgery Editor */}
+                  <div className="rounded-2xl border-2 border-teal-600 bg-teal-50/40 p-5 space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-white border border-[#E5EAF0] text-amber-700 flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
                           <Wand2 size={19} aria-hidden="true" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-sm sm:text-base font-bold text-[#0B1F3A]">
-                              AI 영상 자동 편집기
+                            <p className="text-sm sm:text-base font-extrabold text-[#0B1F3A]">
+                              초간단 AI 수술 영상 편집기
                             </p>
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
-                              <Sparkles size={10} aria-hidden="true" /> 준비 중
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-bold">
+                              <Sparkles size={10} aria-hidden="true" /> 권장 · 서버비 0원
                             </span>
                           </div>
                           <p className="text-xs text-[#516178] mt-0.5">
-                            AI 안경·스마트폰 촬영 원본을 클릭 한 번에 임상 콘텐츠로 자동 편집
+                            원본을 브라우저에서 바로 1080p 학습본으로 가공 (환자 비식별화 포함)
                           </p>
                         </div>
                       </div>
@@ -899,14 +1207,15 @@ export default function UploadPage() {
 
                     <div className="flex flex-wrap gap-1.5">
                       {[
-                        '환자 얼굴 자동 블러',
-                        '대기·무음 자동 컷편집',
-                        '구강 시인성 보정',
-                        '자막·제목 자동 생성',
+                        'AI 얼굴 자동 블러(MediaPipe)',
+                        '대기 구간 컷 · 4x/8x 배속',
+                        '구강 영역 1.5x/2x 확대',
+                        '술식 챕터 마킹',
+                        '1080p 3.5Mbps 표준 압축',
                       ].map((feat) => (
                         <span
                           key={feat}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-[#E5EAF0] text-[11px] font-semibold text-[#334155]"
+                          className="px-2.5 py-1 rounded-lg bg-white border border-teal-200 text-[11px] font-semibold text-[#0B1F3A]"
                         >
                           {feat}
                         </span>
@@ -915,19 +1224,60 @@ export default function UploadPage() {
 
                     <button
                       type="button"
-                      onClick={() => setShowEditorComingSoon((v) => !v)}
-                      className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-[#DCE3EC] text-[#0B1F3A] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      onClick={() => setIsEditorOpen(true)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-sm"
                     >
-                      <Sparkles size={14} className="text-amber-600" aria-hidden="true" />
-                      <span>AI 자동 편집기 연동 안내 보기</span>
+                      <Sparkles size={14} aria-hidden="true" />
+                      <span>초간단 수술 영상 편집기 열기</span>
                     </button>
-
-                    {showEditorComingSoon && (
-                      <div className="p-3 rounded-xl bg-white border border-[#E5EAF0] text-[11px] text-[#334155] leading-relaxed">
-                        현재 전용 <strong>AI 영상 자동 편집기</strong>를 별도 모듈로 개발 중입니다. 오픈 후에는 이 버튼 하나로 원본 영상을 자동 컷편집·비식별화한 뒤 바로 업로드 단계로 연결됩니다. 지금은 위의 <strong>바로 업로드 계속하기</strong>로 게시해 주세요.
-                      </div>
-                    )}
                   </div>
+
+                  {/* Option B: Proceed directly to Step 2 (Only when gate passes) */}
+                  <button
+                    type="button"
+                    disabled={!canDirectUpload}
+                    onClick={() => setStep(2)}
+                    className={`w-full text-left p-5 rounded-2xl border transition-colors group ${
+                      canDirectUpload
+                        ? 'border-[#0B1F3A] bg-[#0B1F3A] text-white hover:bg-[#132E52] cursor-pointer'
+                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                            canDirectUpload
+                              ? 'bg-white/10 border-white/15 text-teal-300'
+                              : 'bg-white border-slate-200 text-slate-400'
+                          }`}
+                        >
+                          <Upload size={19} aria-hidden="true" />
+                        </div>
+                        <div>
+                          <p className="text-sm sm:text-base font-bold">바로 업로드 계속하기</p>
+                          <p
+                            className={`text-xs mt-0.5 ${
+                              canDirectUpload ? 'text-slate-300' : 'text-slate-500'
+                            }`}
+                          >
+                            {canDirectUpload
+                              ? '이미 편집·비식별화된 영상으로 세부정보 입력으로 이동합니다.'
+                              : '길이·용량 제한 초과 또는 다중 클립 상태에서는 위 편집기를 먼저 이용해 주세요.'}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight
+                        size={18}
+                        aria-hidden="true"
+                        className={
+                          canDirectUpload
+                            ? 'text-teal-300 shrink-0 group-hover:translate-x-0.5 transition-transform'
+                            : 'text-slate-300 shrink-0'
+                        }
+                      />
+                    </div>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1033,6 +1383,16 @@ export default function UploadPage() {
                       disabled={isUploading || isDone}
                     />
                   </div>
+
+                  {/* Bilingual Subtitles (KO/EN WebVTT) */}
+                  <SubtitleEditorCard
+                    file={file}
+                    clinicalHint={[category, toothNumber, title].filter(Boolean).join(' · ')}
+                    idTokenGetter={async () => user?.getIdToken().catch(() => undefined)}
+                    subtitles={subtitles}
+                    onChange={setSubtitles}
+                    disabled={isUploading || isDone}
+                  />
 
                   {/* Thumbnail Picker + Text Overlay */}
                   <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4">
@@ -1721,10 +2081,10 @@ export default function UploadPage() {
                   </div>
                   {price > 0 && (
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#516178] font-medium">동료 10명 시청 시 예상 수익(80%)</span>
+                      <span className="text-[#516178] font-medium">동료 10명 시청 시 예상 수익(70%)</span>
                       <span className="font-bold text-teal-700 tabular-nums">
-                        +{Math.round(price * 10 * 0.8).toLocaleString()} RAB (약{' '}
-                        {Math.round(price * 10 * 0.8 * RAB_EXCHANGE.usdPerRab * 1400).toLocaleString()}원)
+                        +{Math.round(price * 10 * 0.7).toLocaleString()} RAB (약{' '}
+                        {Math.round(price * 10 * 0.7 * RAB_EXCHANGE.usdPerRab * 1400).toLocaleString()}원)
                       </span>
                     </div>
                   )}
@@ -1861,11 +2221,17 @@ export default function UploadPage() {
                   <p className="text-xs font-bold text-[#0B1F3A]">
                     AI 안경 무료 임대 자격 진행 현황
                   </p>
-                  <div className="grid grid-cols-2 gap-3 text-xs tabular-nums">
+                  <div className="grid grid-cols-3 gap-3 text-xs tabular-nums">
                     <div className="bg-white border border-[#CBD5E1] rounded-lg p-3">
                       <p className="text-[#516178]">업로드 영상</p>
                       <p className="text-base font-extrabold text-[#0B1F3A] mt-0.5">
                         {completedStats.count} <span className="text-xs text-[#64748B]">/ 10건</span>
+                      </p>
+                    </div>
+                    <div className="bg-white border border-[#CBD5E1] rounded-lg p-3">
+                      <p className="text-[#516178]">유료 영상</p>
+                      <p className="text-base font-extrabold text-[#0B1F3A] mt-0.5">
+                        {completedStats.paidCount} <span className="text-xs text-[#64748B]">/ 5건</span>
                       </p>
                     </div>
                     <div className="bg-white border border-[#CBD5E1] rounded-lg p-3">
@@ -1938,11 +2304,12 @@ export default function UploadPage() {
                 <span>{step === 1 ? '파일 다시 선택' : '이전'}</span>
               </button>
 
-              {step === 1 && (
+              {step === 1 && !isEditorOpen && (
                 <button
                   type="button"
+                  disabled={!canDirectUpload}
                   onClick={() => setStep(2)}
-                  className="px-5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                  className="px-5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
                 >
                   <span>다음</span>
                   <ArrowRight size={14} />

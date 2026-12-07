@@ -1,0 +1,168 @@
+export const dynamic = 'force-dynamic';
+
+/**
+ * POST /api/video/subtitles
+ * Gemini 2.5 Flash 기반 치과 임상 한/영 자동 자막(WebVTT) 생성 API
+ *
+ * - 운영비 최소화: 브라우저에서 8kHz 모노 초경량 오디오 청크(~2MB)만 수신해
+ *   1회 Gemini 호출로 STT + 치과 전문용어 보정 + 한/영 동시 번역을 처리합니다 (10분당 약 10~25원).
+ * - GEMINI_API_KEY 미설정 시 HTTP 200과 { available: false }를 반환해 수동 .vtt 입력/업로드로 안전 폴백합니다.
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
+
+interface RawSubtitleCue {
+  startSec: number;
+  endSec: number;
+  ko: string;
+  en: string;
+}
+
+const DENTAL_SUBTITLE_PROMPT = `You are a dental clinical transcription and bilingual subtitle specialist for RabTube (a dentists-only surgical education platform).
+Listen carefully to the provided surgical narration audio clip and transcribe spoken clinical explanations into accurate Korean and professional English dental subtitles.
+
+Rules:
+1. Preserve and correct dental clinical terminology accurately (e.g., 임플란트/implant, GBR, 상악동 거상술/sinus lift, 즉시식립/immediate placement, 발치/extraction, 골이식/bone graft, 멤브레인/membrane, 봉합/suturing, FDI tooth numbers like #16, #46).
+2. Ignore background dental handpiece, suction, or silent segments without speech.
+3. Keep each subtitle cue concise (1-2 short sentences, typically 2-7 seconds each).
+4. Timestamps (startSec, endSec) must be relative to the START of this audio clip (starting from 0.0 seconds) and strictly within the clip duration.
+5. Return ONLY valid JSON matching this exact schema:
+{
+  "cues": [
+    { "startSec": 0.5, "endSec": 4.2, "ko": "한국어 자막 내용", "en": "English clinical subtitle" }
+  ]
+}
+If there is no intelligible speech in this clip, return {"cues": []}.`;
+
+export async function POST(req: NextRequest) {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json({
+        available: false,
+        reason:
+          'GEMINI_API_KEY가 아직 설정되지 않았습니다. 환경변수를 추가하거나 아래에서 .vtt 자막을 직접 입력·업로드해 주세요.',
+      });
+    }
+
+    // 1. 인증된 승인 치과의사/관리자 확인
+    const authHeader = req.headers.get('authorization') || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!token) {
+      return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
+    }
+
+    const decoded = await adminAuth.verifyIdToken(token);
+    const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
+    if (!userSnap.exists) {
+      return NextResponse.json({ error: '회원 정보를 찾을 수 없습니다.' }, { status: 403 });
+    }
+    const userData = userSnap.data()!;
+    if (userData.status !== 'approved' && userData.role !== 'admin') {
+      return NextResponse.json(
+        { error: '승인된 정회원 치과의사만 자동 자막을 생성할 수 있습니다.' },
+        { status: 403 }
+      );
+    }
+
+    // 2. 경량 오디오 청크 검증
+    const body = await req.json();
+    const audioBase64 = String(body.audioBase64 || '');
+    const mimeType = String(body.mimeType || 'audio/wav');
+    const offsetSec = Number(body.offsetSec || 0);
+    const durationSec = Number(body.durationSec || 120);
+    const clinicalHint = String(body.clinicalHint || '').slice(0, 200);
+
+    if (!audioBase64 || audioBase64.length > 4_200_000) {
+      return NextResponse.json(
+        { error: '오디오 청크 데이터가 없거나 허용 크기(4MB)를 초과했습니다.' },
+        { status: 400 }
+      );
+    }
+
+    const promptText = clinicalHint
+      ? `${DENTAL_SUBTITLE_PROMPT}\n\nCase context hint: ${clinicalHint}`
+      : DENTAL_SUBTITLE_PROMPT;
+
+    // 3. Gemini 2.5 Flash 호출 (REST, 추가 SDK 의존성 0)
+    const model = process.env.GEMINI_SUBTITLE_MODEL || 'gemini-2.5-flash';
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const geminiRes = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: promptText },
+              {
+                inlineData: {
+                  mimeType,
+                  data: audioBase64,
+                },
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
+
+    if (!geminiRes.ok) {
+      const errText = await geminiRes.text().catch(() => '');
+      console.error('[Gemini Subtitle API Error]', geminiRes.status, errText);
+      return NextResponse.json(
+        { error: `AI 자막 생성 요청 실패 (HTTP ${geminiRes.status})` },
+        { status: 502 }
+      );
+    }
+
+    const data = await geminiRes.json();
+    const rawText: string =
+      data?.candidates?.[0]?.content?.parts
+        ?.map((p: { text?: string }) => p.text || '')
+        .join('') || '{}';
+
+    let parsedCues: RawSubtitleCue[] = [];
+    try {
+      const cleaned = rawText
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
+      const parsed = JSON.parse(cleaned);
+      if (Array.isArray(parsed?.cues)) {
+        parsedCues = parsed.cues
+          .map((c: any) => ({
+            startSec: Math.max(0, Math.min(durationSec, Number(c.startSec) || 0)) + offsetSec,
+            endSec: Math.max(0, Math.min(durationSec, Number(c.endSec) || 0)) + offsetSec,
+            ko: String(c.ko || '').trim(),
+            en: String(c.en || '').trim(),
+          }))
+          .filter((c: RawSubtitleCue) => c.endSec > c.startSec && (c.ko || c.en));
+      }
+    } catch (parseErr) {
+      console.warn('[Gemini Subtitle JSON parse fallback]', parseErr);
+    }
+
+    return NextResponse.json({
+      available: true,
+      cues: parsedCues,
+    });
+  } catch (err: any) {
+    console.error('[Subtitle Route Error]', err);
+    return NextResponse.json(
+      { error: err?.message || '자막 생성 중 오류가 발생했습니다.' },
+      { status: 500 }
+    );
+  }
+}
+

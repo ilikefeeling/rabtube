@@ -15,7 +15,6 @@ import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import { runQualityCheck } from './aiQualityChecker';
 import { updateCommunityScore, handleReport, calculateReward } from './qualityScorer';
-import { generateThumbnail, getVideoDuration } from './thumbnailGenerator';
 import {
   issueUploadReward,
   issueQualityBonus,
@@ -33,7 +32,7 @@ const db = admin.firestore();
 ══════════════════════════════════════════ */
 
 export const onVideoUploaded = functions
-  .runWith({ timeoutSeconds: 540, memory: '2GB' })
+  .runWith({ timeoutSeconds: 120, memory: '512MB' })
   .storage.object()
   .onFinalize(async (object) => {
     const filePath = object.name ?? '';
@@ -42,30 +41,19 @@ export const onVideoUploaded = functions
     // videos/ 경로의 영상 파일만 처리
     if (!filePath.startsWith('videos/') || !contentType.startsWith('video/')) return;
 
-    // caseId 추출 (Storage 메타데이터에 저장)
     const caseId = object.metadata?.caseId;
     if (!caseId) {
       console.warn(`[QualityCheck] caseId not found in metadata: ${filePath}`);
       return;
     }
 
-    console.log(`[QualityCheck] Starting pipeline for caseId=${caseId}`);
+    console.log(`[QualityCheck] Starting lightweight pipeline for caseId=${caseId}`);
 
     try {
-      // ① 영상 길이 추출 → Firestore 저장
-      const duration = await getVideoDuration(filePath);
-      await db.collection('cases').doc(caseId).update({ duration });
-
-      // ② 썸네일 생성 (비동기 병렬)
-      const [, qualityResult] = await Promise.allSettled([
-        generateThumbnail(filePath, caseId),
-        runQualityCheck(caseId, filePath, object.metadata?.userId ?? ''),
-      ]);
-
-      const quality = qualityResult.status === 'fulfilled' ? qualityResult.value : null;
-
-      // ③ 케이스 상태 업데이트
+      // 클라이언트에서 썸네일·길이를 이미 생성하므로 전체 파일 다운로드(OOM 위험) 생략
+      const quality = await runQualityCheck(caseId, filePath, object.metadata?.userId ?? '');
       const verdict = quality?.verdict ?? 'review';
+
       await db.collection('cases').doc(caseId).update({
         qualityVerdict: verdict,
         qualityScore: quality?.score ?? 0,
@@ -73,14 +61,11 @@ export const onVideoUploaded = functions
         ...(verdict === 'fail' ? { visibility: '비공개' } : {}),
       });
 
-      // ④ 판정 결과별 처리
       if (verdict === 'fail') {
         console.log(`[QualityCheck] FAIL caseId=${caseId}: ${quality?.failReasons.join(', ')}`);
-        // 패널티 없음 (fail 첫 건) — 경고만
       } else {
         console.log(`[QualityCheck] PASS/REVIEW caseId=${caseId}, score=${quality?.score}`);
       }
-
     } catch (err) {
       console.error(`[QualityCheck] Pipeline error caseId=${caseId}:`, err);
     }
@@ -88,7 +73,8 @@ export const onVideoUploaded = functions
 
 /* ══════════════════════════════════════════
    2. Firestore Trigger: cases 문서 생성
-   → 업로드 보상 지급 (48h pending)
+   → 현재 업로드 보상은 앱(firebaseService.ts)에서 단일 지급.
+     Functions 추후 배포 시 중복 지급을 막기 위해 기존 트랜잭션 존재 여부를 확인합니다.
 ══════════════════════════════════════════ */
 
 export const onCaseCreated = functions
@@ -99,13 +85,25 @@ export const onCaseCreated = functions
     const userId = caseData.userId;
     if (!userId) return;
 
-    // 업로더 정보 조회
+    // 중복 지급 방지 가드
+    const existingReward = await db
+      .collection('rab_transactions')
+      .where('relatedCaseId', '==', caseId)
+      .where('type', '==', 'UPLOAD_REWARD')
+      .limit(1)
+      .get();
+    if (!existingReward.empty) {
+      console.log(`[UploadReward] Already issued for caseId=${caseId}, skipping.`);
+      return;
+    }
+
     const userSnap = await db.collection('users').doc(userId).get();
     if (!userSnap.exists) return;
     const userData = userSnap.data()!;
 
-    const createdAt = userData.createdAt as admin.firestore.Timestamp
-      ?? admin.firestore.Timestamp.now();
+    const createdAt =
+      (userData.createdAt as admin.firestore.Timestamp) ??
+      admin.firestore.Timestamp.now();
 
     const result = await issueUploadReward(userId, caseId, createdAt);
     console.log(`[UploadReward] userId=${userId} caseId=${caseId}`, result);

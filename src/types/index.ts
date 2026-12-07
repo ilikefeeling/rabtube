@@ -75,6 +75,18 @@ export interface ClinicalMetadata {
   systemicConditions: string[];
 }
 
+export interface VideoChapter {
+  timeSec: number;
+  label: string;
+}
+
+export interface VideoSubtitles {
+  ko?: string; // WebVTT (.vtt) 한국어 자막 텍스트
+  en?: string; // WebVTT (.vtt) 영문 자막 텍스트
+}
+
+export type VideoStorageProvider = 'r2' | 'firebase';
+
 export interface CaseVideo {
   id: string;
   userId: string;
@@ -91,9 +103,14 @@ export interface CaseVideo {
   difficulty: Difficulty;
   visibility: Visibility;
   videoUrl: string;
+  storageProvider?: VideoStorageProvider;
+  storageKey?: string;
   thumbnailUrl: string;
   duration: number; // seconds
+  chapters?: VideoChapter[];
+  subtitles?: VideoSubtitles;
   views: number;
+  completions?: number; // 80% 이상 시청 완료 횟수
   likes: string[]; // array of userIds
   price: number; // 업로더가 설정한 열람 가격 (RAB)
   clinical?: ClinicalMetadata;
@@ -106,6 +123,25 @@ export interface UploadProgress {
   phase: 'idle' | 'uploading' | 'processing' | 'done' | 'error';
   percent: number;
   error?: string;
+}
+
+export interface VideoDraft {
+  id: string;
+  userId: string;
+  title: string;
+  category: CaseCategory | '';
+  toothNumber?: string;
+  memo?: string;
+  glassesPreset: 'meta_rayban' | 'android_glasses' | 'loupe_cam' | 'smartphone_pov';
+  fileName: string;
+  fileSizeBytes: number;
+  durationSec: number;
+  videoUrl: string;
+  storageProvider: VideoStorageProvider;
+  storageKey: string;
+  status: 'pending_edit' | 'completed';
+  expiresAt: Date;
+  createdAt: Date;
 }
 
 /* ── Case Step (타임라인 에디터) ── */
@@ -194,29 +230,14 @@ export interface AdminSettings {
   updatedAt: Date;
 }
 
-/* ── Stripe 구독 결제 ── */
+/* ── Stripe 건별 RAB 충전 결제 (구독 요금제 폐지) ── */
 
-export type SubscriptionTier = 'free' | 'pro' | 'clinic';
-export type SubscriptionStatus = 'active' | 'canceled' | 'past_due' | 'trialing';
 export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'refunded';
-
-export interface Subscription {
-  userId:             string;
-  tier:               SubscriptionTier;
-  status:             SubscriptionStatus;
-  stripeCustomerId:   string;
-  stripeSubId:        string;
-  currentPeriodStart: Date;
-  currentPeriodEnd:   Date;
-  cancelAtPeriodEnd:  boolean;
-  createdAt:          Date;
-  updatedAt:          Date;
-}
 
 export interface PaymentRecord {
   id:               string;
   userId:           string;
-  type:             'subscription' | 'rab_purchase';
+  type:             'rab_purchase';
   status:           PaymentStatus;
   amountKrw:        number;   // 원화 금액
   amountRab:        number;   // RAB 금액
@@ -225,36 +246,17 @@ export interface PaymentRecord {
   createdAt:        Date;
 }
 
-export const SUBSCRIPTION_PLANS = {
-  free: {
-    name: '스타터',
-    priceKrw: 0,
-    priceRab: 0,
-    uploadPerMonth: 5,
-    features: ['가입 보너스 50 RAB', '월 5건 업로드', '전체 케이스 시청', '기본 검색'],
-  },
-  pro: {
-    name: '프로',
-    priceKrw: 29000,
-    priceRab: 200,
-    uploadPerMonth: 50,
-    stripePriceId: process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID ?? '',
-    features: ['월 50건 업로드', '무제한 시청', '프리미엄 케이스', '다운로드', '홍보 부스트'],
-  },
-  clinic: {
-    name: '클리닉',
-    priceKrw: 79000,
-    priceRab: 600,
-    uploadPerMonth: 999,
-    stripePriceId: process.env.NEXT_PUBLIC_STRIPE_CLINIC_PRICE_ID ?? '',
-    features: ['무제한 업로드', '무제한 시청', '5인 서브계정', '무제한 다운로드', '분석 대시보드'],
-  },
+export const RAB_EXCHANGE = {
+  usdPerRab:     0.01988, // 1 RAB = $0.01988
+  fxKrwPerUsd:   1400,    // 적용 환율 ₩1,400/$
+  krwPerRab:     27.832,  // 1 RAB ≈ 27.83원 ($0.01988 × 1,400)
 } as const;
 
-export const RAB_EXCHANGE = {
-  krwPerRab:       10,     // 1 RAB = 10원 (참고 기준)
-  usdPerRab:       0.01988, // 1 RAB = $0.01988
-  rabPerKrw1000:   90,     // ₩1,000 → 90 RAB (10% 보너스)
+export const AI_GLASSES_POLICY = {
+  REQUIRED_CASES: 10,
+  REQUIRED_PAID_CASES: 5,
+  REQUIRED_MINUTES: 30,
+  REQUIRED_SECONDS: 30 * 60,
 } as const;
 
 /* ── 치과 B2B 마켓플레이스 ── */

@@ -23,7 +23,7 @@ export default function LandingPage() {
 
   const baseBonus = Math.floor((quality / 100) * 20);
   const uploadEarn = uploads * (25 + baseBonus);
-  const viewEarn = Math.round(uploads * views * casePrice * 0.8);
+  const viewEarn = Math.round(uploads * views * casePrice * 0.7);
   const netRab = Math.max(0, uploadEarn + viewEarn);
   const approxUsd = netRab * 0.01988;
   const approxKrw = Math.round(approxUsd * 1400);
@@ -53,7 +53,7 @@ export default function LandingPage() {
         },
         {
           title: 'AI 안경 무료 임대 지원',
-          body: '회원가입, 임상 영상 10건 이상 업로드, 누적 영상 시간 30분 이상 조건을 충족하면 1인칭 진료 촬영용 AI 안경 무료 임대 대상자가 됩니다.',
+          body: '회원가입, 임상 영상 10건 이상 업로드(유료 영상 5건 이상 포함), 누적 영상 시간 30분 이상 조건을 충족하면 1인칭 진료 촬영용 AI 안경 무료 임대 대상자가 됩니다.',
           link: { href: '/landing.html?event=ai-glasses#waitlist', label: '무료 임대 안내 및 지원' },
         },
       ]
@@ -72,7 +72,7 @@ export default function LandingPage() {
         },
         {
           title: 'AI Glasses Free Rental Program',
-          body: 'Members who upload 10+ clinical videos totaling 30+ minutes qualify for complimentary AI glasses rental for hands-free POV recording.',
+          body: 'Members who upload 10+ clinical videos (including 5+ paid cases) totaling 30+ minutes qualify for complimentary AI glasses rental for hands-free POV recording.',
           link: { href: '/landing.html?event=ai-glasses#waitlist', label: 'View eligibility' },
         },
       ];
@@ -220,8 +220,8 @@ export default function LandingPage() {
               <div className="flex items-start justify-between gap-4 px-1">
                 <p className="text-xs text-[#64748B] leading-relaxed">
                   {isKo
-                    ? '진료 시 1인칭 시점으로 자연스럽게 기록하는 AI 안경. 회원가입·업로드 10건·누적 30분 충족 시 무료 임대 대상입니다.'
-                    : 'Hands-free POV recording with AI smart glasses. Eligible for free rental after 10+ uploads and 30+ total minutes.'}
+                    ? '진료 시 1인칭 시점으로 자연스럽게 기록하는 AI 안경. 회원가입·업로드 10건(유료 5건 이상)·누적 30분 충족 시 무료 임대 대상입니다.'
+                    : 'Hands-free POV recording with AI smart glasses. Eligible for free rental after 10+ uploads (5+ paid) and 30+ total minutes.'}
                 </p>
                 <a
                   href="/landing.html?event=ai-glasses#waitlist"

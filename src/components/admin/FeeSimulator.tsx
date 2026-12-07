@@ -9,14 +9,15 @@ export default function FeeSimulator() {
   const [viewPrice, setViewPrice] = useState(180);
   const [uploadReward, setUploadReward] = useState(25);
   const [uploadCharge, setUploadCharge] = useState(0);
-  const [feeRate, setFeeRate] = useState(20);
+  const [feeRate, setFeeRate] = useState(30);
 
-  // 크리에이터 관점
-  const creatorViewRevenue = Math.floor(uploadCount * viewCount * viewPrice * (1 - feeRate / 100));
+  // 크리에이터 관점 (부동소수점 오차 방지를 위해 정수 퍼센트 연산 사용)
+  const grossViewRab = uploadCount * viewCount * viewPrice;
+  const platformViewRevenue = Math.round((grossViewRab * feeRate) / 100);
+  const creatorViewRevenue = grossViewRab - platformViewRevenue;
   const creatorTotalNet = uploadReward - uploadCharge + creatorViewRevenue;
 
   // 플랫폼 관점
-  const platformViewRevenue = Math.floor(uploadCount * viewCount * viewPrice * (feeRate / 100));
   const platformTotalNet = uploadCharge - uploadReward + platformViewRevenue;
 
   return (

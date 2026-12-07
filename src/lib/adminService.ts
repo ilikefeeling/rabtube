@@ -65,7 +65,9 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     where('type', '==', 'VIEW_SPEND'),
   ));
   const totalPlatformRevenue = platformSnap.docs.reduce((s, d) => {
-    return s + Math.round(Math.abs(d.data().amount) * 0.2);
+    const data = d.data();
+    const rate = typeof data.commissionRateApplied === 'number' ? data.commissionRateApplied : 0.3;
+    return s + Math.round(Math.abs(data.amount) * rate);
   }, 0);
 
   const avgBalance = membersSnap.size > 0
@@ -462,11 +464,12 @@ export async function rejectCashoutRequest(
 }
 
 /* ─────────────────────────────────────
-   회원별 업로드 건수 · 누적 영상 시간 집계 (AI 안경 자격 판정)
+   회원별 업로드 건수 · 유료 건수 · 누적 영상 시간 집계 (AI 안경 자격 판정)
 ───────────────────────────────────── */
 
 export interface CreatorUploadStat {
   caseCount: number;
+  paidCaseCount: number;
   totalDurationSec: number;
 }
 
@@ -478,9 +481,12 @@ export async function getCreatorUploadStats(): Promise<Record<string, CreatorUpl
     const uid = String(data.userId || '');
     if (!uid) return;
     if (!stats[uid]) {
-      stats[uid] = { caseCount: 0, totalDurationSec: 0 };
+      stats[uid] = { caseCount: 0, paidCaseCount: 0, totalDurationSec: 0 };
     }
     stats[uid].caseCount += 1;
+    if (Number(data.price || 0) > 0) {
+      stats[uid].paidCaseCount += 1;
+    }
     stats[uid].totalDurationSec += Number(data.duration || 0);
   });
   return stats;

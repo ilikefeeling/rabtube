@@ -6,8 +6,9 @@ import {
 import {
   ref, uploadBytesResumable, getDownloadURL, deleteObject, uploadBytes
 } from 'firebase/storage';
-import { db, storage } from './firebase';
+import { db, storage, auth } from './firebase';
 import { awardUploadReward, awardLikeReward } from './pointService';
+import { uploadVideoToBestStorage } from './videoStorageProvider';
 import type { CaseVideo, UserProfile, UploadProgress } from '@/types';
 
 /* ── Firestore collections ── */
@@ -187,6 +188,12 @@ export async function incrementViews(caseId: string) {
   });
 }
 
+export async function incrementCompletions(caseId: string) {
+  await updateDoc(doc(db, COLLECTIONS.CASES, caseId), {
+    completions: increment(1),
+  });
+}
+
 export async function toggleLike(
   caseId: string,
   userId: string,
@@ -204,95 +211,109 @@ export async function toggleLike(
 
 /* ─────────────── UPLOAD ─────────────── */
 
-export function uploadCaseVideo(
+export async function uploadCaseVideo(
   file: File,
   userId: string,
-  metadata: Omit<CaseVideo, 'id' | 'userId' | 'userProfile' | 'videoUrl' | 'thumbnailUrl' | 'duration' | 'views' | 'likes' | 'createdAt' | 'updatedAt'> & { duration?: number },
+  metadata: Omit<
+    CaseVideo,
+    | 'id'
+    | 'userId'
+    | 'userProfile'
+    | 'videoUrl'
+    | 'storageProvider'
+    | 'storageKey'
+    | 'thumbnailUrl'
+    | 'duration'
+    | 'views'
+    | 'likes'
+    | 'createdAt'
+    | 'updatedAt'
+  > & { duration?: number },
   userProfile: UserProfile,
   thumbnailFile: File | Blob | null,
-  onProgress: (p: UploadProgress) => void
+  onProgress: (p: UploadProgress) => void,
+  options?: { allowExtended30m?: boolean; idToken?: string }
 ): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    const path = `videos/${userId}/${Date.now()}.${ext}`;
-    const storageRef = ref(storage, path);
+  try {
+    onProgress({ phase: 'uploading', percent: 0 });
+    const idToken =
+      options?.idToken ?? (await auth.currentUser?.getIdToken().catch(() => undefined));
 
-    let contentType = file.type || 'video/mp4';
-    if (ext === 'mov' || contentType === 'video/quicktime') {
-      contentType = 'video/mp4';
-    }
-
-    const task = uploadBytesResumable(storageRef, file, {
-      contentType: contentType,
+    const uploaded = await uploadVideoToBestStorage({
+      file,
+      userId,
+      allowExtended30m: options?.allowExtended30m ?? false,
+      idToken,
+      onPercent: (pct) => onProgress({ phase: 'uploading', percent: pct }),
     });
 
-    task.on(
-      'state_changed',
-      snapshot => {
-        const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-        onProgress({ phase: 'uploading', percent: pct });
+    onProgress({ phase: 'processing', percent: 100 });
+
+    let thumbnailUrl = '';
+    if (thumbnailFile) {
+      const thumbExt =
+        thumbnailFile instanceof File
+          ? thumbnailFile.name.split('.').pop()?.toLowerCase() || 'jpg'
+          : 'jpg';
+      const thumbRef = ref(storage, `thumbnails/${userId}/${Date.now()}_thumb.${thumbExt}`);
+      await uploadBytes(thumbRef, thumbnailFile, {
+        contentType: thumbnailFile.type || 'image/jpeg',
+      });
+      thumbnailUrl = await getDownloadURL(thumbRef);
+    }
+
+    const docData: any = {
+      userId,
+      userProfile: {
+        name: userProfile.name,
+        hospital: userProfile.hospital,
+        region: userProfile.region,
       },
-      error => {
-        onProgress({ phase: 'error', percent: 0, error: error.message });
-        reject(error);
-      },
-      async () => {
-        onProgress({ phase: 'processing', percent: 100 });
-        const videoUrl = await getDownloadURL(task.snapshot.ref);
+      ...metadata,
+      videoUrl: uploaded.videoUrl,
+      storageProvider: uploaded.provider,
+      storageKey: uploaded.storageKey,
+      thumbnailUrl,
+      duration: Math.max(0, Math.round(metadata.duration ?? 0)),
+      views: 0,
+      likes: [],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
 
-        let thumbnailUrl = '';
-        if (thumbnailFile) {
-          const thumbExt = thumbnailFile instanceof File ? thumbnailFile.name.split('.').pop()?.toLowerCase() || 'jpg' : 'jpg';
-          const thumbRef = ref(storage, `thumbnails/${userId}/${Date.now()}_thumb.${thumbExt}`);
-          await uploadBytes(thumbRef, thumbnailFile, { contentType: thumbnailFile.type || 'image/jpeg' });
-          thumbnailUrl = await getDownloadURL(thumbRef);
-        }
+    if (docData.clinical === undefined) {
+      delete docData.clinical;
+    }
+    if (docData.chapters === undefined) {
+      delete docData.chapters;
+    }
+    if (docData.subtitles === undefined) {
+      delete docData.subtitles;
+    }
 
-        const docData: any = {
-          userId,
-          userProfile: {
-            name: userProfile.name,
-            hospital: userProfile.hospital,
-            region: userProfile.region,
-          },
-          ...metadata,
-          videoUrl,
-          thumbnailUrl,
-          duration: Math.max(0, Math.round(metadata.duration ?? 0)),
-          views: 0,
-          likes: [],
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        };
+    const docRef = await addDoc(collection(db, COLLECTIONS.CASES), docData);
 
-        // Remove undefined fields to prevent Firestore errors
-        if (docData.clinical === undefined) {
-          delete docData.clinical;
-        }
+    // 업로드 보상 지급 (48h pending — 현재 앱 단일 지급 주체)
+    const userCreatedAt =
+      userProfile.createdAt instanceof Date ? userProfile.createdAt : new Date();
+    awardUploadReward(userId, docRef.id, userCreatedAt).catch(console.error);
 
-        const docRef = await addDoc(collection(db, COLLECTIONS.CASES), docData);
-
-        // 업로드 보상 지급 (48h pending)
-        const userCreatedAt = userProfile.createdAt instanceof Date
-          ? userProfile.createdAt
-          : new Date();
-        awardUploadReward(userId, docRef.id, userCreatedAt).catch(console.error);
-
-        // 업로드 일회성 수수료 과금 (RAB)
-        import('./billingService').then(({ calculateUploadFeeRab }) => {
-          const uploadFee = calculateUploadFeeRab(metadata.price || 0);
-          if (uploadFee > 0) {
-            import('./pointService').then(({ processUploadFee }) => {
-              processUploadFee(userId, docRef.id, metadata.title, uploadFee).catch(console.error);
-            });
-          }
+    // 업로드 일회성 수수료 과금 (현재 전 구간 0 RAB 무료)
+    import('./billingService').then(({ calculateUploadFeeRab }) => {
+      const uploadFee = calculateUploadFeeRab(metadata.price || 0);
+      if (uploadFee > 0) {
+        import('./pointService').then(({ processUploadFee }) => {
+          processUploadFee(userId, docRef.id, metadata.title, uploadFee).catch(console.error);
         });
-
-        onProgress({ phase: 'done', percent: 100 });
-        resolve(docRef.id);
       }
-    );
-  });
+    });
+
+    onProgress({ phase: 'done', percent: 100 });
+    return docRef.id;
+  } catch (error: any) {
+    onProgress({ phase: 'error', percent: 0, error: error?.message || '업로드 실패' });
+    throw error;
+  }
 }
 
 export function updateCaseVideo(
@@ -382,8 +403,23 @@ export async function quickUpdateCase(
 
 export async function deleteCaseVideo(caseId: string, videoUrl: string) {
   try {
-    const storageRef = ref(storage, videoUrl);
-    await deleteObject(storageRef);
+    if (videoUrl.startsWith('r2://')) {
+      const storageKey = videoUrl.slice('r2://'.length);
+      const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+      if (idToken && storageKey) {
+        await fetch('/api/video/delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({ caseId, storageKey }),
+        });
+      }
+    } else if (videoUrl) {
+      const storageRef = ref(storage, videoUrl);
+      await deleteObject(storageRef);
+    }
   } catch (_) {}
   await deleteDoc(doc(db, COLLECTIONS.CASES, caseId));
 }

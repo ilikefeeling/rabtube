@@ -48,6 +48,7 @@ const WAITLIST_ROLE_LABEL: Record<string, string> = {
 };
 
 const AI_GLASSES_REQUIRED_CASES = 10;
+const AI_GLASSES_REQUIRED_PAID_CASES = 5;
 const AI_GLASSES_REQUIRED_SECONDS = 30 * 60;
 
 const TX_LABELS: Record<PointTxType, string> = {
@@ -246,13 +247,15 @@ export default function AdminPage() {
   const creatorEligibilityRows = useMemo(() => {
     return members
       .map((m) => {
-        const st = uploadStats[m.uid] ?? { caseCount: 0, totalDurationSec: 0 };
+        const st = uploadStats[m.uid] ?? { caseCount: 0, paidCaseCount: 0, totalDurationSec: 0 };
         const isQualified =
           st.caseCount >= AI_GLASSES_REQUIRED_CASES &&
+          st.paidCaseCount >= AI_GLASSES_REQUIRED_PAID_CASES &&
           st.totalDurationSec >= AI_GLASSES_REQUIRED_SECONDS;
         return {
           ...m,
           caseCount: st.caseCount,
+          paidCaseCount: st.paidCaseCount,
           totalDurationSec: st.totalDurationSec,
           isQualified,
         };
@@ -276,6 +279,7 @@ export default function AdminPage() {
         return (
           st &&
           st.caseCount >= AI_GLASSES_REQUIRED_CASES &&
+          st.paidCaseCount >= AI_GLASSES_REQUIRED_PAID_CASES &&
           st.totalDurationSec >= AI_GLASSES_REQUIRED_SECONDS
         );
       }).length,
@@ -667,7 +671,7 @@ export default function AdminPage() {
                 <p className="text-2xl font-extrabold text-blue-700 tabular-nums">
                   {qualifiedCreatorCount.toLocaleString()}명
                 </p>
-                <p className="text-[11px] text-[#516178] mt-1">업로드 10건 이상 · 누적 영상 30분 이상</p>
+                <p className="text-[11px] text-[#516178] mt-1">업로드 10건(유료 5건 이상) · 누적 영상 30분 이상</p>
               </div>
             </div>
 
@@ -805,7 +809,7 @@ export default function AdminPage() {
                     정회원 AI 안경 무료 임대 자격 현황
                   </h3>
                   <p className="text-[11px] text-[#516178] mt-0.5">
-                    자격 요건: 회원가입 · 업로드 10건 이상 · 누적 영상 시간 30분 이상
+                    자격 요건: 회원가입 · 업로드 10건 이상 · 유료 영상 5건 이상 · 누적 영상 시간 30분 이상
                   </p>
                 </div>
                 <div className="flex gap-1.5">
@@ -843,6 +847,7 @@ export default function AdminPage() {
                         <th className="px-4 py-2.5 whitespace-nowrap">병원명</th>
                         <th className="px-4 py-2.5 whitespace-nowrap">연락처</th>
                         <th className="px-4 py-2.5 whitespace-nowrap">업로드 건수</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">유료 건수</th>
                         <th className="px-4 py-2.5 whitespace-nowrap">누적 영상 시간</th>
                         <th className="px-4 py-2.5 whitespace-nowrap">자격 판정</th>
                       </tr>
@@ -874,6 +879,18 @@ export default function AdminPage() {
                                 {row.caseCount}건
                               </span>{' '}
                               <span className="text-slate-400">/ 10건</span>
+                            </td>
+                            <td className="px-4 py-3 tabular-nums whitespace-nowrap">
+                              <span
+                                className={`font-bold ${
+                                  row.paidCaseCount >= AI_GLASSES_REQUIRED_PAID_CASES
+                                    ? 'text-teal-700'
+                                    : 'text-[#0B1F3A]'
+                                }`}
+                              >
+                                {row.paidCaseCount}건
+                              </span>{' '}
+                              <span className="text-slate-400">/ 5건</span>
                             </td>
                             <td className="px-4 py-3 tabular-nums whitespace-nowrap">
                               <span

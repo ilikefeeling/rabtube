@@ -28,9 +28,15 @@ import {
   Wallet,
   Calendar,
   BookOpen,
+  Smartphone,
+  Copy,
+  Glasses,
 } from 'lucide-react';
 import VideoPlayer from '@/components/VideoPlayer';
 import { getMyCases, deleteCaseVideo, quickUpdateCase } from '@/lib/firebaseService';
+import { getMyVideoDrafts, deleteVideoDraft } from '@/lib/draftService';
+import { getAiGlassesPreset } from '@/lib/aiGlassesPresets';
+import { formatBytes } from '@/lib/videoGate';
 import { getBalance, getTransactions } from '@/lib/pointService';
 import { useAuth } from '@/lib/AuthContext';
 import { useUIStore } from '@/store/uiStore';
@@ -40,6 +46,7 @@ import type {
   PointBalance,
   PointTransaction,
   Visibility,
+  VideoDraft,
 } from '@/types';
 
 type StudioTab = 'content' | 'revenue' | 'glasses' | 'editor';
@@ -48,6 +55,7 @@ type SortKey = 'newest' | 'revenue' | 'views' | 'price';
 const CATEGORIES: CaseCategory[] = ['임플란트', '보철', '치주', '교정', '보존', '소아', '구강외과'];
 
 const GLASSES_TARGET_COUNT = 10;
+const GLASSES_TARGET_PAID_COUNT = 5;
 const GLASSES_TARGET_MINUTES = 30;
 const GLASSES_TARGET_SECONDS = GLASSES_TARGET_MINUTES * 60;
 
@@ -86,6 +94,9 @@ export default function MyCasesPage() {
 
   const [activeTab, setActiveTab] = useState<StudioTab>('content');
   const [cases, setCases] = useState<CaseVideo[]>([]);
+  const [drafts, setDrafts] = useState<VideoDraft[]>([]);
+  const [copiedQuickLink, setCopiedQuickLink] = useState(false);
+  const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
   const [balance, setBalance] = useState<PointBalance | null>(null);
   const [transactions, setTransactions] = useState<PointTransaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,19 +116,53 @@ export default function MyCasesPage() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (tabParam === 'editor' || tabParam === 'glasses' || tabParam === 'revenue' || tabParam === 'content') {
+        setActiveTab(tabParam);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     if (!user) return;
     setLoading(true);
     Promise.all([
       getMyCases(user.uid).catch(() => [] as CaseVideo[]),
+      getMyVideoDrafts(user.uid).catch(() => [] as VideoDraft[]),
       getBalance(user.uid).catch(() => null),
       getTransactions(user.uid, 200).catch(() => [] as PointTransaction[]),
-    ]).then(([myCases, myBal, myTxs]) => {
+    ]).then(([myCases, myDrafts, myBal, myTxs]) => {
       setCases(myCases);
+      setDrafts(myDrafts.filter((d) => d.status === 'pending_edit'));
       setBalance(myBal);
       setTransactions(myTxs);
       setLoading(false);
     });
   }, [user]);
+
+  const handleDeleteDraft = async (draft: VideoDraft) => {
+    if (!confirm(`"${draft.title}" 임시 초안을 삭제하시겠습니까?`)) return;
+    setDeletingDraftId(draft.id);
+    try {
+      await deleteVideoDraft(draft);
+      setDrafts((prev) => prev.filter((d) => d.id !== draft.id));
+    } catch (err) {
+      console.error(err);
+      alert('초안 삭제 중 오류가 발생했습니다.');
+    } finally {
+      setDeletingDraftId(null);
+    }
+  };
+
+  const handleCopyQuickUploadUrl = () => {
+    if (typeof window === 'undefined') return;
+    const url = `${window.location.origin}/ko/upload/quick`;
+    navigator.clipboard?.writeText(url).then(() => {
+      setCopiedQuickLink(true);
+      setTimeout(() => setCopiedQuickLink(false), 2500);
+    }).catch(() => {});
+  };
 
   // Per-video real revenue & paid unlock count from VIEW_SHARE transactions
   const revenueByCaseId = useMemo(() => {
@@ -161,13 +206,18 @@ export default function MyCasesPage() {
       totalPaidUnlocks += entry.purchases;
     });
 
+    const paidCount = cases.filter((v) => Number(v.price || 0) > 0).length;
     const countPct = Math.min(100, Math.round((totalCount / GLASSES_TARGET_COUNT) * 100));
+    const paidPct = Math.min(100, Math.round((paidCount / GLASSES_TARGET_PAID_COUNT) * 100));
     const durationPct = Math.min(100, Math.round((totalDurationSec / GLASSES_TARGET_SECONDS) * 100));
     const isGlassesEligible =
-      totalCount >= GLASSES_TARGET_COUNT && totalDurationSec >= GLASSES_TARGET_SECONDS;
+      totalCount >= GLASSES_TARGET_COUNT &&
+      paidCount >= GLASSES_TARGET_PAID_COUNT &&
+      totalDurationSec >= GLASSES_TARGET_SECONDS;
 
     return {
       totalCount,
+      paidCount,
       totalDurationSec,
       totalMinutes: Math.floor(totalDurationSec / 60),
       totalViews,
@@ -177,9 +227,11 @@ export default function MyCasesPage() {
       totalViewShareRab,
       totalPaidUnlocks,
       countPct,
+      paidPct,
       durationPct,
       isGlassesEligible,
       remainingCount: Math.max(0, GLASSES_TARGET_COUNT - totalCount),
+      remainingPaidCount: Math.max(0, GLASSES_TARGET_PAID_COUNT - paidCount),
       remainingMinutes: Math.max(0, Math.ceil((GLASSES_TARGET_SECONDS - totalDurationSec) / 60)),
     };
   }, [cases, revenueByCaseId]);
@@ -435,7 +487,7 @@ export default function MyCasesPage() {
               <p className="text-xs text-[#516178] mt-0.5">
                 {metrics.isGlassesEligible
                   ? '모든 기본 조건을 충족했습니다. 무료 임대 대상자로 신청할 수 있습니다.'
-                  : '회원가입, 업로드 10건 이상, 누적 영상 시간 30분 이상 충족 시 지급 대상이 됩니다.'}
+                  : '회원가입, 업로드 10건 이상(유료 5건 이상), 누적 영상 시간 30분 이상 충족 시 지급 대상이 됩니다.'}
               </p>
             </div>
             <div className="shrink-0">
@@ -459,7 +511,7 @@ export default function MyCasesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x-2 divide-[#CBD5E1] border-t-2 border-[#CBD5E1] bg-[#F8FAFC]">
+          <div className="grid grid-cols-1 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x-2 divide-[#CBD5E1] border-t-2 border-[#CBD5E1] bg-[#F8FAFC]">
             <div className="px-5 py-3.5 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs text-[#516178]">회원가입</p>
@@ -480,6 +532,22 @@ export default function MyCasesPage() {
                 <div
                   className="h-full bg-teal-700 rounded-full transition-all duration-300"
                   style={{ width: `${metrics.countPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 space-y-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs text-[#516178]">유료 설정 영상</span>
+                <span className="text-xs font-bold text-[#0B1F3A] tabular-nums">
+                  {metrics.paidCount}
+                  <span className="text-[#64748B] font-medium"> / {GLASSES_TARGET_PAID_COUNT}건</span>
+                </span>
+              </div>
+              <div className="h-1 bg-[#E2E8F0] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-teal-700 rounded-full transition-all duration-300"
+                  style={{ width: `${metrics.paidPct}%` }}
                 />
               </div>
             </div>
@@ -514,7 +582,7 @@ export default function MyCasesPage() {
             { id: 'content' as StudioTab, label: '콘텐츠', count: metrics.totalCount, icon: Film },
             { id: 'revenue' as StudioTab, label: '수익 · 정산', icon: TrendingUp },
             { id: 'glasses' as StudioTab, label: 'AI 안경 임대', icon: Gift },
-            { id: 'editor' as StudioTab, label: 'AI 자동 편집함', badge: '준비 중', icon: Wand2 },
+            { id: 'editor' as StudioTab, label: 'AI 자동 편집함', count: drafts.length, icon: Wand2 },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -540,11 +608,6 @@ export default function MyCasesPage() {
                     }`}
                   >
                     {tab.count}
-                  </span>
-                )}
-                {tab.badge && (
-                  <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
-                    {tab.badge}
                   </span>
                 )}
               </button>
@@ -1131,7 +1194,7 @@ export default function MyCasesPage() {
                   AI 안경 무료 임대 대상자 기준
                 </h2>
                 <p className="text-xs sm:text-sm text-[#516178] mt-1">
-                  아래 3가지 조건을 모두 충족하면 진료 중 1인칭 촬영이 가능한 AI 안경 무료 임대 대상자가 됩니다.
+                  아래 4가지 조건을 모두 충족하면 진료 중 1인칭 촬영이 가능한 AI 안경 무료 임대 대상자가 됩니다.
                 </p>
               </div>
               <Link
@@ -1142,7 +1205,7 @@ export default function MyCasesPage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#CBD5E1] border border-[#B8C4D4] rounded-xl overflow-hidden">
+            <div className="grid grid-cols-1 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#CBD5E1] border border-[#B8C4D4] rounded-xl overflow-hidden">
               <div className="p-5 space-y-1.5 bg-white">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#516178]">회원가입</span>
@@ -1170,6 +1233,27 @@ export default function MyCasesPage() {
                   {metrics.remainingCount === 0
                     ? '목표 건수를 충족했습니다.'
                     : `앞으로 ${metrics.remainingCount}건 추가 업로드 시 충족`}
+                </p>
+              </div>
+
+              <div className="p-5 space-y-2.5 bg-white">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#516178]">유료 영상 5건 이상</span>
+                  <span className="text-xs font-bold text-teal-700 tabular-nums">{metrics.paidPct}%</span>
+                </div>
+                <p className="text-xl font-extrabold text-[#0B1F3A] tabular-nums">
+                  {metrics.paidCount} <span className="text-sm font-medium text-[#64748B]">/ 5건</span>
+                </p>
+                <div className="h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-teal-700 rounded-full"
+                    style={{ width: `${metrics.paidPct}%` }}
+                  />
+                </div>
+                <p className="text-xs text-[#64748B]">
+                  {metrics.remainingPaidCount === 0
+                    ? '유료 영상 기준을 충족했습니다.'
+                    : `유료 설정(1 RAB 이상) ${metrics.remainingPaidCount}건 추가 시 충족`}
                 </p>
               </div>
 
@@ -1214,62 +1298,131 @@ export default function MyCasesPage() {
         )}
 
         {/* ================================================================
-            TAB 4: AI AUTO-EDITOR QUEUE (AI 자동 편집함 · 준비 중)
+            TAB 4: AI AUTO-EDITOR DRAFTS (AI 안경 · 모바일 48시간 초안함)
         ================================================================ */}
         {activeTab === 'editor' && (
           <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-6 sm:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#CBD5E1] pb-5">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold">
-                    <Sparkles size={12} /> 별도 모듈 개발 중 · 준비 중
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold">
+                    <Sparkles size={12} /> 사용 가능 · 48시간 임시 보관
                   </span>
                 </div>
-                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                  RabTube AI 영상 자동 편집함
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#0B1F3A]">
+                  AI 안경 · 모바일 초안함 ({drafts.length}건)
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-500 max-w-2xl">
-                  AI 안경이나 스마트폰으로 촬영한 긴 수술 원본을 그대로 올리면, 전용 AI 편집기가 핵심 임상 영상으로 자동 가공해 초안으로 보관해 드립니다.
+                <p className="text-xs sm:text-sm text-[#516178] max-w-2xl">
+                  진료 직후 스마트폰에서 빠른 전송한 촬영본이 48시간 동안 보관됩니다. PC에서 클릭 한 번에 초간단 편집기(블러·배속·자막)로 이어서 게시할 수 있습니다.
                 </p>
               </div>
-              <Link
-                href="/upload"
-                className="px-5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shrink-0"
-              >
-                <Plus size={15} /> 지금 일반 업로드하기
-              </Link>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <Link
+                  href="/upload/quick"
+                  className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <Smartphone size={14} /> 모바일 빠른 전송
+                </Link>
+                <Link
+                  href="/upload"
+                  className="px-4 py-2 rounded-xl bg-[#0B1F3A] hover:bg-[#132E52] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <Plus size={14} /> PC 편집기 바로 열기
+                </Link>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {[
-                {
-                  step: 'STEP 1',
-                  title: '원본 영상 초안 업로드',
-                  desc: '진료 직후 편집 없이 긴 원본 파일만 드래그 앤 드롭으로 올려두면 자동으로 편집 대기열에 등록됩니다.',
-                },
-                {
-                  step: 'STEP 2',
-                  title: 'AI 자동 컷편집 · 비식별화',
-                  desc: '환자 얼굴 자동 블러, 대기·기구 교체 무음 구간 자동 제거, 구강 밝기·흔들림 보정 및 자막 초안을 자동 생성합니다.',
-                },
-                {
-                  step: 'STEP 3',
-                  title: '원장님 확인 후 1클릭 게시',
-                  desc: '편집 완료 알림을 받고 미리보기 확인 후 가격(RAB)만 정해 바로 수익화 게시할 수 있습니다.',
-                },
-              ].map((item) => (
-                <div
-                  key={item.step}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-2"
-                >
-                  <span className="text-[11px] font-extrabold text-teal-700 tracking-wider">
-                    {item.step}
-                  </span>
-                  <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
-                </div>
-              ))}
+            {/* Mobile Quick-Transfer Link Helper */}
+            <div className="rounded-xl bg-[#F7F9FB] border border-[#CBD5E1] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-xs font-extrabold text-[#0B1F3A] flex items-center gap-1.5">
+                  <Glasses size={14} className="text-teal-700" />
+                  스마트폰 북마크용 AI 안경 빠른 전송 주소
+                </p>
+                <p className="text-[11px] text-[#516178]">
+                  진료실 스마트폰에 저장해 두면 AI 안경 앱 촬영 직후 3초 만에 초안함으로 보낼 수 있습니다.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyQuickUploadUrl}
+                className="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 border border-[#94A3B8] text-[#0B1F3A] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <Copy size={13} className="text-teal-700" />
+                {copiedQuickLink ? '주소 복사됨!' : '빠른 전송 링크 복사'}
+              </button>
             </div>
+
+            {/* Draft List */}
+            {drafts.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-8 text-center space-y-3">
+                <Wand2 size={28} className="text-slate-400 mx-auto" />
+                <p className="text-sm font-bold text-[#0B1F3A]">
+                  대기 중인 임시 초안이 없습니다
+                </p>
+                <p className="text-xs text-[#516178] max-w-md mx-auto leading-relaxed">
+                  스마트폰에서 <strong>모바일 빠른 전송</strong>으로 촬영본을 보내거나, PC <strong>업로드 화면</strong>에서 USB 연결된 AI 안경 폴더를 통째로 불러와 수술 세션별로 자동 정리해 보세요.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {drafts.map((draft) => {
+                  const presetInfo = getAiGlassesPreset(draft.glassesPreset);
+                  const remainHours = Math.max(
+                    0,
+                    Math.ceil((draft.expiresAt.getTime() - Date.now()) / (3600 * 1000))
+                  );
+                  return (
+                    <div
+                      key={draft.id}
+                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2 py-0.5 rounded-md bg-[#0B1F3A] text-white text-[10px] font-bold">
+                            {presetInfo.shortName}
+                          </span>
+                          {draft.category && (
+                            <span className="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold">
+                              {draft.category}
+                            </span>
+                          )}
+                          <span className="text-[11px] font-semibold text-amber-700 tabular-nums">
+                            만료까지 약 {remainHours}시간
+                          </span>
+                        </div>
+                        <p className="text-sm font-extrabold text-[#0B1F3A] truncate">
+                          {draft.title}
+                        </p>
+                        <p className="text-[11px] text-[#516178] tabular-nums">
+                          {draft.fileName} · {formatBytes(draft.fileSizeBytes)} ·{' '}
+                          {formatVideoDuration(draft.durationSec)}
+                          {draft.toothNumber ? ` · ${draft.toothNumber}` : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Link
+                          href={`/upload?draftId=${draft.id}`}
+                          className="px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold inline-flex items-center gap-1"
+                        >
+                          <Sparkles size={13} /> 편집기로 이어하기
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={deletingDraftId === draft.id}
+                          onClick={() => handleDeleteDraft(draft)}
+                          className="p-2 rounded-lg bg-white hover:bg-rose-50 border border-slate-300 text-rose-600 cursor-pointer disabled:opacity-40"
+                          title="초안 삭제"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </main>
