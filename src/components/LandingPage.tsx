@@ -23,7 +23,7 @@ export default function LandingPage() {
 
   const baseBonus = Math.floor((quality / 100) * 20);
   const uploadEarn = uploads * (25 + baseBonus);
-  const viewEarn = Math.round(uploads * views * casePrice * 0.7);
+  const viewEarn = uploads * views * Math.floor(casePrice * 0.7);
   const netRab = Math.max(0, uploadEarn + viewEarn);
   const approxUsd = netRab * 0.01988;
   const approxKrw = Math.round(approxUsd * 1400);
@@ -40,16 +40,16 @@ export default function LandingPage() {
   const principles = isKo
     ? [
         {
-          title: '치과의사 면허 인증',
-          body: '면허 번호 확인을 거친 치과의사만 참여하는 폐쇄형 플랫폼입니다. 모든 영상의 기본 공개 범위는 회원 전용으로 보호됩니다.',
+          title: '치과의사 면허 인증 · 사본 자동 파기',
+          body: '면허 번호 확인을 거친 치과의사만 참여하는 폐쇄형 플랫폼입니다. 정회원 승인 완료 시 면허증 사본 파일은 개인정보 보호를 위해 즉시 자동 파기됩니다.',
         },
         {
-          title: '환자 개인정보 비식별화',
-          body: '환자의 안면, 성명, 생년월일, 차트 번호 등 식별 가능한 정보는 반드시 비식별화해야 하며, 노출이 확인되면 즉시 비공개 조치됩니다.',
+          title: '내장 수술 편집기 · AI 얼굴 블러',
+          body: '별도 편집 프로그램 없이 브라우저에서 컷편집·온디바이스 AI 얼굴 블러·음성 더빙·AI 안경 폴더 불러오기와 모바일 48시간 빠른 전송을 바로 지원합니다.',
         },
         {
-          title: '건별 자율 과금 및 정산',
-          body: '월정액 구독 없이 업로더가 영상별 시청 가격(0~10,000 RAB)을 직접 정합니다. 시청이 발생할 때마다 크리에이터 스튜디오에 내역이 집계됩니다.',
+          title: '건별 자율 과금(최소 10 RAB) 및 70% 정산',
+          body: '월정액 구독·충전 할인 없이 업로더가 영상별 시청 가격(10~10,000 RAB)을 직접 정합니다. RAB 보유 치과의사가 시청할 때마다 70% 수익이 출금 가능 잔액으로 정산됩니다.',
         },
         {
           title: 'AI 안경 무료 임대 지원',
@@ -59,16 +59,16 @@ export default function LandingPage() {
       ]
     : [
         {
-          title: 'Verified Dentists Only',
-          body: 'Access is restricted to licensed dentists. Default video visibility is member-only to protect clinical discourse.',
+          title: 'Verified Dentists & Auto License Purge',
+          body: 'Access is restricted to licensed dentists. Uploaded license scans are automatically purged upon approval for strict privacy.',
         },
         {
-          title: 'Patient Privacy & De-identification',
-          body: 'All patient identifiers including face, name, and chart details must be removed prior to publication.',
+          title: 'Built-in Surgical Editor & On-Device Blur',
+          body: 'Trim clips, apply on-device AI face blur, record voiceovers, import AI glasses folders, or transfer via mobile 48h draft box right in your browser.',
         },
         {
-          title: 'Pay-Per-Video Creator Pricing',
-          body: 'No forced subscriptions. Uploaders set each case price between 0 and 10,000 RAB and track earnings transparently in Creator Studio.',
+          title: 'Pay-Per-Video Pricing (10–10,000 RAB)',
+          body: 'No subscriptions or top-up discounts. Creators set prices from 10 to 10,000 RAB and receive 70% withdrawable earnings whenever RAB-holding peers unlock their case.',
         },
         {
           title: 'AI Glasses Free Rental Program',
@@ -81,35 +81,35 @@ export default function LandingPage() {
     ? [
         {
           label: '1단계',
-          title: '촬영 및 업로드',
-          body: '보유 중인 수술 영상이나 AI 안경 촬영본을 올리고, 과목·치아번호·사용 재료 등 핵심 임상 정보를 기록합니다.',
+          title: '촬영 · 내장 편집기 업로드',
+          body: 'AI 안경·모바일 빠른 전송이나 PC에서 영상을 올리고, 내장 수술 편집기(AI 얼굴 블러·컷편집·더빙)로 15분(450MB) 이내 임상 케이스를 완성합니다.',
         },
         {
           label: '2단계',
-          title: '가격 자율 설정',
-          body: '영상의 난이도와 희소성에 맞춰 업로더가 직접 시청 가격을 설정합니다. 무료 공유부터 유료 케이스까지 자유롭게 운영할 수 있습니다.',
+          title: '가격 자율 설정 (최소 10 RAB)',
+          body: '영상의 난이도와 희소성에 맞춰 업로더가 10~10,000 RAB 사이로 시청 가격을 직접 설정합니다. RAB 보유 치과의사 전용으로 보호됩니다.',
         },
         {
           label: '3단계',
-          title: '시청 수익 정산',
-          body: '동료 치과의사가 케이스를 시청할 때마다 수익이 적립됩니다. 적립된 RAB는 마켓플레이스 구매와 정산에 활용할 수 있습니다.',
+          title: '70% 시청 수익 정산 · 출금',
+          body: '동료 치과의사가 시청할 때마다 70% 수익이 적립됩니다. 정산된 크리에이터 수익 RAB는 마켓 구매와 현금 출금에 활용할 수 있습니다.',
         },
       ]
     : [
         {
           label: 'Step 1',
-          title: 'Record & Upload',
-          body: 'Upload clinical cases from existing archives or POV AI glasses and add structured metadata such as tooth number and materials.',
+          title: 'Record, Edit & Upload',
+          body: 'Import from AI glasses or mobile quick transfer, refine with the built-in surgical editor (AI face blur, trim, voiceover), and add structured clinical metadata.',
         },
         {
           label: 'Step 2',
-          title: 'Set Your Price',
-          body: 'Choose the exact pay-per-view price in RAB based on clinical depth—from open sharing to premium procedures.',
+          title: 'Set Your Price (Min 10 RAB)',
+          body: 'Choose the exact pay-per-view price from 10 to 10,000 RAB based on clinical depth. Playback is gated to verified RAB-holding dentists.',
         },
         {
           label: 'Step 3',
-          title: 'Earn & Settle',
-          body: 'Receive revenue each time peers unlock your case, and use accumulated RAB across the marketplace or settlement.',
+          title: 'Earn 70% & Cash Out',
+          body: 'Receive 70% creator revenue each time peers unlock your case, withdrawable directly or usable across the marketplace.',
         },
       ];
 
@@ -316,7 +316,7 @@ export default function LandingPage() {
                 <input
                   id="calc-price"
                   type="range"
-                  min={0}
+                  min={10}
                   max={2000}
                   step={10}
                   value={casePrice}

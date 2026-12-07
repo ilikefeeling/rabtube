@@ -81,7 +81,7 @@ export default function UploaderGuideModal() {
     {
       num: '2',
       title: '치과의사 면허 인증',
-      desc: '병원 정보 입력과 면허증 제출 후 정회원으로 승인됩니다.',
+      desc: '병원 정보·면허증 제출 후 정회원 승인되며, 승인 완료 즉시 면허증 사본은 자동 파기됩니다.',
       href: !isSignedUp ? '/auth/login' : isVerified ? '/my' : '/dashboard/verify',
       status: step2Status,
       icon: ShieldCheck,
@@ -89,8 +89,8 @@ export default function UploaderGuideModal() {
     },
     {
       num: '3',
-      title: '임상 영상 업로드',
-      desc: '영상을 올리고 건별 시청 가격(RAB)을 직접 설정합니다.',
+      title: '내장 편집기 · 임상 영상 업로드',
+      desc: '브라우저 내장 수술 편집기(AI 얼굴 블러·컷편집·음성 더빙)와 모바일 빠른 전송으로 올리고, 최소 10 RAB부터 가격을 설정합니다.',
       href: !isSignedUp ? '/auth/login' : '/upload',
       status: step3Status,
       icon: Upload,
@@ -98,8 +98,8 @@ export default function UploaderGuideModal() {
     },
     {
       num: '4',
-      title: '수익 · AI 안경 확인',
-      desc: '크리에이터 스튜디오에서 수익과 무료 임대 조건을 관리합니다.',
+      title: '70% 수익 출금 · AI 안경 확인',
+      desc: '동료 시청 시 70% 수익이 출금 가능 잔액으로 정산됩니다. (충전 RAB는 시청 전용 · 출금 불가)',
       href: !isSignedUp ? '/auth/login' : '/my',
       status: step4Status,
       icon: LayoutDashboard,
