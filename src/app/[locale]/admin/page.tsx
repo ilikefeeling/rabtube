@@ -11,6 +11,7 @@ import {
 import StatCard from '@/components/admin/StatCard';
 import AdjustModal from '@/components/admin/AdjustModal';
 import FeeSimulator from '@/components/admin/FeeSimulator';
+import ScaleAlertsBanner from '@/components/admin/ScaleAlertsBanner';
 import { useAuth } from '@/lib/AuthContext';
 import { db } from '@/lib/firebase';
 import {
@@ -558,6 +559,8 @@ export default function AdminPage() {
             <AlertTriangle size={15} />{error}
           </div>
         )}
+
+        <ScaleAlertsBanner />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <StatCard label="총 유통 RAB"     value={fmt(stats?.totalSupply ?? 0)}         sub={`평균 ${fmt(stats?.avgBalance ?? 0)} RAB/회원`}    color="#0B1F3A" />
