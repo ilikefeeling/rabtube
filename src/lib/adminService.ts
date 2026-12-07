@@ -477,19 +477,24 @@ export async function rejectCashoutRequest(
       throw new Error('이미 처리된 신청입니다.');
     }
 
-    // 신청 시 에스크로 차감된 건은 거절 시 전액 환불
+    // 신청 시 에스크로 차감된 건은 거절 시 수익 잔액(earnedBalance)으로 전액 환불
     if (reqData.escrowed && reqData.userId && Number(reqData.rabAmount || 0) > 0) {
+      const { resolveBalanceBuckets } = await import('./balanceBuckets');
       const userId = String(reqData.userId);
       const rabAmount = Number(reqData.rabAmount);
       const balRef = doc(db, COL.BALANCES, userId);
       const balSnap = await tx.get(balRef);
       const cur = balSnap.exists()
         ? balSnap.data()
-        : { balance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
-      const refundedBalance = Number(cur.balance ?? 0) + rabAmount;
+        : { balance: 0, purchasedBalance: 0, earnedBalance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
+      const buckets = resolveBalanceBuckets(cur);
+      const nextEarned = buckets.earnedBalance + rabAmount;
+      const refundedBalance = buckets.purchasedBalance + nextEarned;
       tx.set(balRef, {
         userId,
         balance: refundedBalance,
+        purchasedBalance: buckets.purchasedBalance,
+        earnedBalance: nextEarned,
         pendingBalance: Number(cur.pendingBalance ?? 0),
         totalEarned: Number(cur.totalEarned ?? 0),
         totalSpent: Math.max(0, Number(cur.totalSpent ?? 0) - rabAmount),

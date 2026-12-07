@@ -43,16 +43,17 @@ export async function getOrCreateBalance(userId: string): Promise<PointBalance> 
   const existing = await getBalance(userId);
   if (existing) return existing;
 
-  const initial: Omit<PointBalance, 'updatedAt'> & { updatedAt: any } = {
+  // rab_balances 쓰기는 서버(Admin SDK) 전용이므로 신규 회원은 0 잔액 객체를 안전하게 반환
+  return {
     userId,
     balance: 0,
+    purchasedBalance: 0,
+    earnedBalance: 0,
     pendingBalance: 0,
     totalEarned: 0,
     totalSpent: 0,
-    updatedAt: serverTimestamp(),
+    updatedAt: new Date(),
   };
-  await setDoc(doc(db, COL.BALANCES, userId), initial);
-  return { ...initial, updatedAt: new Date() };
 }
 
 /* ─────────────────────────────────────

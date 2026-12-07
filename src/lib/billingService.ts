@@ -1,38 +1,14 @@
 export function calculateBilling(rabAmount: number) {
-  const BASE_PRICE_PER_RAB = 0.01988;
-  const validatedRab = Math.max(1, Math.min(100000, rabAmount)); 
-  
-  let rate = 0; // %
-
-  if (validatedRab >= 1 && validatedRab <= 10) {
-    rate = 2 + ((validatedRab - 1) * (5 - 2)) / (10 - 1);
-  } else if (validatedRab > 10 && validatedRab <= 50) {
-    rate = 5 + ((validatedRab - 10) * (10 - 5)) / (50 - 10);
-  } else if (validatedRab > 50 && validatedRab <= 100) {
-    rate = 10 + ((validatedRab - 50) * (15 - 10)) / (100 - 50);
-  } else if (validatedRab > 100 && validatedRab <= 500) {
-    rate = 15 + ((validatedRab - 100) * (20 - 15)) / (500 - 100);
-  } else if (validatedRab > 500 && validatedRab <= 600) {
-    rate = 20 + ((validatedRab - 500) * (26 - 20)) / (600 - 500);
-  } else if (validatedRab > 600 && validatedRab <= 700) {
-    rate = 26 + ((validatedRab - 600) * (28 - 26)) / (700 - 600);
-  } else if (validatedRab > 700 && validatedRab <= 800) {
-    rate = 28 + ((validatedRab - 700) * (30 - 28)) / (800 - 700);
-  } else if (validatedRab > 800 && validatedRab <= 900) {
-    rate = 30 + ((validatedRab - 800) * (32 - 30)) / (900 - 800);
-  } else if (validatedRab > 900 && validatedRab <= 1000) {
-    rate = 32 + ((validatedRab - 900) * (34 - 32)) / (1000 - 900);
-  } else if (validatedRab > 1000 && validatedRab <= 10000) {
-    rate = 34 + ((validatedRab - 1000) * (38 - 34)) / (10000 - 1000);
-  }
+  const BASE_PRICE_PER_RAB = 0.01988; // 고정 환율 (충전 할인 0% — 카드깡 차익 원천 차단)
+  const validatedRab = Math.max(1, Math.min(100000, Math.round(rabAmount)));
 
   const rawPrice = validatedRab * BASE_PRICE_PER_RAB;
   const finalPrice = Math.round(rawPrice * 100) / 100;
 
   return {
     rab: validatedRab,
-    rate: Math.round(rate * 100) / 100,
-    price: finalPrice
+    rate: 0,
+    price: finalPrice,
   };
 }
 

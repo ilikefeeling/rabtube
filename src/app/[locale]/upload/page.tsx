@@ -2003,10 +2003,11 @@ export default function UploadPage() {
                   </span>
                 </div>
 
-                {/* 1-Click Price Presets */}
+                {/* 1-Click Price Presets (최소 10 RAB 하한제 — 무임승차 트래픽 차단) */}
                 <div className="flex flex-wrap gap-1.5">
                   {[
-                    { label: '무료 (0)', val: 0 },
+                    { label: '최소 10 RAB', val: 10 },
+                    { label: '50 RAB', val: 50 },
                     { label: '100 RAB', val: 100 },
                     { label: '300 RAB', val: 300 },
                     { label: '500 RAB', val: 500 },
@@ -2031,8 +2032,8 @@ export default function UploadPage() {
                 <div className="flex items-center max-w-md">
                   <button
                     type="button"
-                    onClick={() => setPrice((p) => Math.max(0, p - 10))}
-                    disabled={isUploading || isDone || price <= 0}
+                    onClick={() => setPrice((p) => Math.max(10, p - 10))}
+                    disabled={isUploading || isDone || price <= 10}
                     className="px-4 py-2.5 border border-[#CBD5E1] rounded-l-xl bg-[#F8FAFC] text-[#334155] font-semibold hover:bg-slate-100 disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     -10
@@ -2040,13 +2041,13 @@ export default function UploadPage() {
                   <div className="relative flex-1">
                     <input
                       type="number"
-                      min="0"
+                      min="10"
                       max="10000"
                       step="10"
                       value={price}
                       onChange={(e) => {
                         let v = Number(e.target.value);
-                        if (v < 0) v = 0;
+                        if (v < 10) v = 10;
                         if (v > 10000) v = 10000;
                         setPrice(v);
                       }}
@@ -2072,11 +2073,9 @@ export default function UploadPage() {
 
                 <div className="bg-[#F8FAFC] border-2 border-[#CBD5E1] rounded-xl p-4 space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#516178] font-medium">1회 시청 시 원화 참고치</span>
+                    <span className="text-[#516178] font-medium">1회 시청 시 원화 참고치 (최소 10 RAB)</span>
                     <span className="font-bold text-[#0B1F3A] tabular-nums">
-                      {price === 0
-                        ? '무료 공개'
-                        : `약 ${Math.round(price * RAB_EXCHANGE.usdPerRab * 1400).toLocaleString()}원`}
+                      약 {Math.round(Math.max(10, price) * RAB_EXCHANGE.usdPerRab * RAB_EXCHANGE.fxKrwPerUsd).toLocaleString()}원
                     </span>
                   </div>
                   {price > 0 && (

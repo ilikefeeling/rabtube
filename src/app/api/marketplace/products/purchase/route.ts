@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
+import { deductFromBalanceBuckets, resolveBalanceBuckets } from '@/lib/balanceBuckets';
 
 export async function POST(request: Request) {
   try {
@@ -60,15 +61,16 @@ export async function POST(request: Request) {
       const totalRab = priceRab * quantity;
       const curBal = balanceSnap.exists
         ? balanceSnap.data()!
-        : { balance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
-      const available = Number(curBal.balance ?? 0);
-      if (available < totalRab) {
+        : { balance: 0, purchasedBalance: 0, earnedBalance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
+      const buckets = resolveBalanceBuckets(curBal);
+      const deducted = deductFromBalanceBuckets(curBal, totalRab);
+      if (!deducted) {
         throw new Error(
-          `RAB 잔액이 부족합니다. (필요: ${totalRab.toLocaleString()} RAB / 보유: ${available.toLocaleString()} RAB)`
+          `RAB 잔액이 부족합니다. (필요: ${totalRab.toLocaleString()} RAB / 보유: ${buckets.balance.toLocaleString()} RAB)`
         );
       }
 
-      const nextBalance = available - totalRab;
+      const nextBalance = deducted.balance;
       const buyerData = userSnap.exists ? userSnap.data()! : {};
 
       tx.update(productRef, {
@@ -79,6 +81,8 @@ export async function POST(request: Request) {
       tx.set(balanceRef, {
         userId,
         balance: nextBalance,
+        purchasedBalance: deducted.purchasedBalance,
+        earnedBalance: deducted.earnedBalance,
         pendingBalance: Number(curBal.pendingBalance ?? 0),
         totalEarned: Number(curBal.totalEarned ?? 0),
         totalSpent: Number(curBal.totalSpent ?? 0) + totalRab,

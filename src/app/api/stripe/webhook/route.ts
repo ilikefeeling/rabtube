@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { adminDb } from '@/lib/firebaseAdmin';
+import { resolveBalanceBuckets } from '@/lib/balanceBuckets';
 import { RAB_EXCHANGE } from '@/types';
 
 export async function POST(req: NextRequest) {
@@ -89,15 +90,19 @@ async function grantRabFromPurchase(
     const balSnap = await t.get(balRef);
     const cur = balSnap.exists
       ? balSnap.data()!
-      : { balance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
+      : { balance: 0, purchasedBalance: 0, earnedBalance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
 
-    const nextBalance = Number(cur.balance ?? 0) + rabAmount;
+    const buckets = resolveBalanceBuckets(cur);
+    const nextPurchased = buckets.purchasedBalance + rabAmount;
+    const nextBalance = nextPurchased + buckets.earnedBalance;
 
     t.set(balRef, {
       userId,
       balance: nextBalance,
+      purchasedBalance: nextPurchased, // 카드 충전금은 출금 불가 계정으로만 적립
+      earnedBalance: buckets.earnedBalance,
       pendingBalance: Number(cur.pendingBalance ?? 0),
-      totalEarned: Number(cur.totalEarned ?? 0), // 충전금은 크리에이터 수익(totalEarned)과 분리
+      totalEarned: Number(cur.totalEarned ?? 0),
       totalSpent: Number(cur.totalSpent ?? 0),
       updatedAt: new Date(),
     });

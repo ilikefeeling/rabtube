@@ -28,6 +28,7 @@ import {
 import { db } from '@/lib/firebase';
 import PurchaseModal from '@/components/PurchaseModal';
 import { usePoints } from '@/hooks/usePoints';
+import { resolveBalanceBuckets } from '@/lib/balanceBuckets';
 import { useAuth } from '@/lib/AuthContext';
 import { RAB_POLICY, RAB_EXCHANGE } from '@/types';
 import type { PointTxType } from '@/types';
@@ -203,14 +204,18 @@ function PointsPageContent() {
       minute: '2-digit',
     }).format(d);
 
-  const availableRab = balance?.balance ?? 0;
+  const buckets = resolveBalanceBuckets(balance || {});
+  const availableRab = buckets.balance;
+  const purchasedRab = buckets.purchasedBalance;
+  const earnedRab = buckets.earnedBalance;
   const pendingCashoutRab = cashouts
     .filter((c) => c.status === 'pending' || c.status === 'processing')
     .reduce((sum, c) => sum + c.rabAmount, 0);
-  const withdrawableRab = Math.max(0, availableRab - pendingCashoutRab);
+  // 카드깡 차단: 크리에이터 정산 수익(earnedBalance)만 출금 가능 (신규 신청 시 즉시 에스크로 반영)
+  const withdrawableRab = earnedRab;
   const computedFee = Math.round(cashoutRab * CASHOUT_FEE_RATE);
   const computedNetRab = Math.max(0, cashoutRab - computedFee);
-  const computedKrw = Math.round(computedNetRab * RAB_EXCHANGE.usdPerRab * 1400);
+  const computedKrw = Math.round(computedNetRab * RAB_EXCHANGE.usdPerRab * RAB_EXCHANGE.fxKrwPerUsd);
 
   const handleSubmitCashout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -307,12 +312,23 @@ function PointsPageContent() {
               </div>
             </div>
 
+            <div className="grid grid-cols-2 gap-2 text-[11px] bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl p-2.5 tabular-nums">
+              <div>
+                <p className="text-[#516178] font-medium">출금 가능 수익 RAB</p>
+                <p className="font-extrabold text-teal-700 mt-0.5">{earnedRab.toLocaleString()} RAB</p>
+              </div>
+              <div>
+                <p className="text-[#516178] font-medium">충전 RAB (시청 전용 · 출금 불가)</p>
+                <p className="font-extrabold text-[#0B1F3A] mt-0.5">{purchasedRab.toLocaleString()} RAB</p>
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => {
                   setCashoutError('');
-                  setCashoutRab(Math.max(MIN_CASHOUT_RAB, Math.min(availableRab, 1000)));
+                  setCashoutRab(Math.max(MIN_CASHOUT_RAB, Math.min(withdrawableRab, 1000)));
                   setShowCashout(true);
                 }}
                 className="bg-teal-700 hover:bg-teal-800 text-white flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"

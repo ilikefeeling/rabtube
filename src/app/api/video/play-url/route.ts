@@ -63,37 +63,32 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '케이스를 찾을 수 없습니다.' }, { status: 404 });
     }
     const caseData = caseSnap.data()!;
-    const price = Number(caseData.price || 0);
-    const requiresAuth = caseData.visibility !== '전체공개' || price > 0;
+    // 모든 임상 본편 영상은 최소 10 RAB 과금 + RAB 보유/열람권 필수 (본인/관리자 제외)
+    const authHeader = req.headers.get('authorization') || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!token) {
+      return NextResponse.json({ error: '로그인이 필요한 영상입니다.' }, { status: 401 });
+    }
+    const decoded = await adminAuth.verifyIdToken(token);
+    const isOwner = caseData.userId === decoded.uid;
+    const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
+    const userData = userSnap.exists ? userSnap.data()! : null;
+    const isAdmin = userData?.role === 'admin';
+    const isApproved = userData?.status === 'approved';
 
-    // Firebase / R2 공통 접근·승인·유료 결제 권한 검증
-    if (requiresAuth) {
-      const authHeader = req.headers.get('authorization') || '';
-      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-      if (!token) {
-        return NextResponse.json({ error: '로그인이 필요한 영상입니다.' }, { status: 401 });
-      }
-      const decoded = await adminAuth.verifyIdToken(token);
-      const isOwner = caseData.userId === decoded.uid;
-      const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
-      const userData = userSnap.exists ? userSnap.data()! : null;
-      const isAdmin = userData?.role === 'admin';
-      const isApproved = userData?.status === 'approved';
-
-      if (caseData.visibility === '비공개' && !isOwner && !isAdmin) {
-        return NextResponse.json({ error: '비공개 영상 접근 권한이 없습니다.' }, { status: 403 });
-      }
-      if ((caseData.visibility === '회원전용' || price > 0) && !isApproved && !isOwner && !isAdmin) {
-        return NextResponse.json({ error: '치과의사 면허 승인 회원만 시청할 수 있습니다.' }, { status: 403 });
-      }
-      if (price > 0 && !isOwner && !isAdmin) {
-        const unlockSnap = await adminDb.collection('video_unlocks').doc(`${decoded.uid}_${caseId}`).get();
-        if (!unlockSnap.exists) {
-          return NextResponse.json(
-            { error: '유료 영상 시청 결제가 필요합니다.', code: 'PAYMENT_REQUIRED' },
-            { status: 402 }
-          );
-        }
+    if (caseData.visibility === '비공개' && !isOwner && !isAdmin) {
+      return NextResponse.json({ error: '비공개 영상 접근 권한이 없습니다.' }, { status: 403 });
+    }
+    if (!isApproved && !isOwner && !isAdmin) {
+      return NextResponse.json({ error: '치과의사 면허 승인 회원만 시청할 수 있습니다.' }, { status: 403 });
+    }
+    if (!isOwner && !isAdmin) {
+      const unlockSnap = await adminDb.collection('video_unlocks').doc(`${decoded.uid}_${caseId}`).get();
+      if (!unlockSnap.exists) {
+        return NextResponse.json(
+          { error: 'RAB 보유 및 시청 결제가 필요합니다.', code: 'PAYMENT_REQUIRED' },
+          { status: 402 }
+        );
       }
     }
 
