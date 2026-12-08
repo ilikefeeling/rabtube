@@ -603,7 +603,7 @@
         subtitleEl.textContent = sc.text;
         fills.forEach((f, k) => { f.style.width = k < idx ? '100%' : '0%'; });
         audio.pause();
-        audio.src = sc.audio + '?v=qwen3';
+        audio.src = sc.audio + '?v=qwen3_2';
         audio.muted = muted;
         if (playing) audio.play().catch(() => {});
         updateIcons();

@@ -24,7 +24,7 @@ OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "public"
 
 # (파일명, Qwen3-TTS 한국어 발음 최적화 문장)
 CLIPS = [
-    ("v3_1", "스톱 레이버링. 스타트 아팅, 닥. 체어 옆 고임금 일용직, 언제까지 하실 겁니까?"),
+    ("v3_1", "스톱 레이버링. 스타트 아팅, 닥터. 체어 옆 고임금 일용직, 언제까지 하실 겁니까?"),
     ("v3_2", "손이 멈추면 돈도 멈추는 노동. 매일 허공에 날리는 수술 노하우, 이제 작품으로 박제하세요."),
     ("v3_3", "유튜버는 천 뷰에 삼천 원 법니다. 치과 수술 영상은 노란딱지로 영 원이죠."),
     ("v3_4", "랩튜브에선 전 세계 치과의사 천 명만 봐도, 이백만 원에서 오백팔십만 원입니다."),
@@ -67,13 +67,24 @@ def main():
     prompt = model.create_voice_clone_prompt(ref_audio=REF_AUDIO, x_vector_only_mode=True)
     print(f"[TTS-v3] Voice clone prompt cached in {time.time() - t1:.1f}s", flush=True)
 
+    manifest_path = os.path.join(OUT_DIR, "manifest.json")
     manifest = {}
-    for idx, (stem, text) in enumerate(CLIPS, 1):
+    if os.path.exists(manifest_path):
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as f:
+                manifest = json.load(f)
+        except Exception:
+            manifest = {}
+
+    only_targets = set(sys.argv[1:]) if len(sys.argv) > 1 else None
+    clips_to_run = [(st, tx) for st, tx in CLIPS if not only_targets or st in only_targets]
+
+    for idx, (stem, text) in enumerate(clips_to_run, 1):
         wav_path = os.path.join(OUT_DIR, f"{stem}.wav")
         m4a_path = os.path.join(OUT_DIR, f"{stem}.m4a")
         st = time.time()
         max_tokens = min(420, max(120, int(len(text) * 8.0)))
-        print(f"[{idx}/{len(CLIPS)}] Generating {stem}.m4a ({len(text)} chars)...", flush=True)
+        print(f"[{idx}/{len(clips_to_run)}] Generating {stem}.m4a ({len(text)} chars)...", flush=True)
 
         wavs, sr = model.generate_voice_clone(
             text=text,
