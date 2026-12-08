@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Stop laboring. Start arting, Doc. — RabTube V3 릴스 영상</title>
+  <meta name="description" content="55초 릴스형 낭독 영상 — 체어 노동은 멈추고 수술을 작품으로. 유튜브 대비 최대 1,950배 수익, RabTube 1세대 아티스트 선점." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.rabtube.com/promo-video-v3.html" />
+  <meta property="og:title" content="Stop laboring. Start arting, Doc. — RabTube V3" />
+  <meta property="og:description" content="유튜버 1,000뷰 = 3,000원. RabTube 1,000뷰 = 최대 584만 원. 55초 낭독 영상으로 확인하세요." />
+  <meta property="og:image" content="https://www.rabtube.com/images/og-promo-v2.png?v=2" />
+  <link rel="icon" type="image/png" href="/favicon-96x96.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;800;900&family=Playfair+Display:ital,wght@0,800;1,800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #04070D;
+      color: #F8FAFC;
+      font-family: "Noto Sans KR", system-ui, sans-serif;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-display { font-family: "Playfair Display", Georgia, serif; }
+    .reels-stage {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      height: 100svh;
+      max-height: 860px;
+      margin: 0 auto;
+      overflow: hidden;
+      background: #06090F;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75);
+    }
+    @media (min-width: 640px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: radial-gradient(circle at 50% 30%, #111827 0%, #03050A 75%);
+      }
+      .reels-stage {
+        border-radius: 28px;
+        border: 2px solid rgba(148, 163, 184, 0.25);
+        height: min(92vh, 840px);
+      }
+    }
+    .scene {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 76px 24px 136px;
+      text-align: center;
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.45s ease;
+    }
+    .scene.active {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+    .mood-alert { background: radial-gradient(circle at 50% 25%, rgba(225, 29, 72, 0.35), #06090F 72%); }
+    .mood-amber { background: radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.32), #06090F 72%); }
+    .mood-teal  { background: radial-gradient(circle at 50% 25%, rgba(20, 184, 166, 0.30), #06090F 72%); }
+    .mood-gold  { background: radial-gradient(circle at 50% 25%, rgba(251, 191, 36, 0.36), #06090F 72%); }
+    .pop-in {
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage" class="reels-stage mood-alert">
+    <!-- Top 8-Segment Reels Progress Bar -->
+    <div class="absolute top-3 left-3 right-3 z-30 flex gap-1" id="progress-bars"></div>
+
+    <!-- Top Header -->
+    <div class="absolute top-7 left-4 right-4 z-30 flex items-center justify-between">
+      <a href="landing-v3.html" class="flex items-center gap-2">
+        <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-rose-600 to-amber-500 flex items-center justify-center font-black text-xs text-white">R</span>
+        <div class="leading-tight">
+          <p class="text-xs font-black text-white">RabTube V3</p>
+          <p class="text-[10px] text-amber-300 font-bold">55초 릴스 낭독</p>
+        </div>
+      </a>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-mute" type="button" aria-label="음소거 전환" class="w-8 h-8 rounded-full bg-black/50 border border-white/15 flex items-center justify-center text-white cursor-pointer">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-playpause" type="button" aria-label="재생/일시정지" class="w-8 h-8 rounded-full bg-black/50 border border-white/15 flex items-center justify-center text-white cursor-pointer">
+          <i data-lucide="pause" class="w-4 h-4"></i>
+        </button>
+        <a href="landing-v3.html" class="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold text-white">
+          상세
+        </a>
+      </div>
+    </div>
+
+    <!-- Tap Zones (Left Prev / Right Next) -->
+    <div id="tap-prev" class="absolute top-16 bottom-32 left-0 w-1/4 z-20 cursor-pointer" title="이전 컷"></div>
+    <div id="tap-next" class="absolute top-16 bottom-32 right-0 w-1/4 z-20 cursor-pointer" title="다음 컷"></div>
+
+    <!-- ===== SCENE 1 ===== -->
+    <section class="scene active" data-scene="0">
+      <span class="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[11px] font-black mb-5">01 · WAKE UP, DOC</span>
+      <h1 class="font-display font-black text-4xl sm:text-5xl leading-[1.08] text-white pop-in">
+        Stop laboring.<br />
+        <span class="text-amber-300 italic">Start arting, Doc.</span>
+      </h1>
+      <p class="mt-6 text-xl font-black text-rose-400 pop-in">고임금 일용직, 언제까지?</p>
+    </section>
+
+    <!-- ===== SCENE 2 ===== -->
+    <section class="scene" data-scene="1">
+      <span class="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[11px] font-black mb-5">02 · LABOR VS ART</span>
+      <div class="w-full space-y-3 pop-in">
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+          <p class="text-xs text-slate-400">체어에서 손 떼는 순간</p>
+          <p class="text-3xl font-black text-rose-400 mt-1">수익 ₩0</p>
+        </div>
+        <div class="text-amber-300 font-black text-lg">↓</div>
+        <div class="rounded-2xl bg-amber-400/15 border-2 border-amber-400/60 p-4">
+          <p class="text-xs text-amber-200">수술을 작품으로 박제하면</p>
+          <p class="text-2xl font-black text-white mt-1">24시간 평생 로열티</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SCENE 3 ===== -->
+    <section class="scene" data-scene="2">
+      <span class="px-3 py-1 rounded-full bg-slate-700/70 border border-white/15 text-slate-300 text-[11px] font-black mb-5">03 · YOUTUBE REALITY</span>
+      <p class="text-sm font-bold text-slate-400">일반 유튜버 1,000뷰 수익</p>
+      <p class="text-5xl font-black text-slate-300 mt-2 line-through decoration-rose-500">₩3,000</p>
+      <div class="mt-6 px-4 py-3 rounded-xl bg-rose-500/15 border border-rose-500/40">
+        <p class="text-base font-black text-rose-300">치과 수술 영상 = 노란딱지 ₩0</p>
+      </div>
+    </section>
+
+    <!-- ===== SCENE 4 ===== -->
+    <section class="scene" data-scene="3">
+      <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-[11px] font-black mb-4">04 · RABTUBE SHOCK</span>
+      <p class="text-xs font-bold text-amber-200">전 세계 치과의사 단 1,000명 시청 시</p>
+      <p class="text-5xl font-black text-amber-300 mt-2 tabular-nums">₩5,840,000</p>
+      <p class="text-xs text-slate-300 mt-2">(고난도 300 RAB · 업로더 70% 정산 기준)</p>
+      <div class="mt-5 px-4 py-2 rounded-full bg-amber-400 text-slate-950 text-sm font-black">
+        유튜브 대비 최대 1,950배
+      </div>
+    </section>
+
+    <!-- ===== SCENE 5 ===== -->
+    <section class="scene" data-scene="4">
+      <span class="px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/40 text-teal-300 text-[11px] font-black mb-4">05 · ZERO EXCUSES</span>
+      <img src="images/promo-ai-glasses.jpg?v=2" alt="AI 안경" class="w-40 h-28 object-cover rounded-2xl border-2 border-teal-400/60 shadow-lg mb-4" />
+      <h2 class="text-2xl font-black text-white leading-tight">
+        AI 안경 촬영 →<br /><span class="text-teal-300">브라우저 3분 편집</span>
+      </h2>
+      <p class="text-xs text-slate-300 mt-3">AI 얼굴 블러 · 음성 더빙 · 모바일 48h 빠른 전송</p>
+    </section>
+
+    <!-- ===== SCENE 6 ===== -->
+    <section class="scene" data-scene="5">
+      <span class="px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/40 text-teal-300 text-[11px] font-black mb-5">06 · CLOSED &amp; FAIR</span>
+      <div class="w-full space-y-2.5 text-left">
+        <div class="rounded-xl bg-white/5 border border-teal-400/30 px-4 py-3 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-200">100% 치과의사 면허 폐쇄망</span>
+          <span class="text-xs font-black text-teal-300">사본 자동 파기</span>
+        </div>
+        <div class="rounded-xl bg-white/5 border border-teal-400/30 px-4 py-3 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-200">RAB 보유자 전용 (최소 10 RAB)</span>
+          <span class="text-xs font-black text-amber-300">무임승차 0%</span>
+        </div>
+        <div class="rounded-xl bg-white/5 border border-teal-400/30 px-4 py-3 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-200">업로더 70% 수익</span>
+          <span class="text-xs font-black text-white">현금 출금 지원</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SCENE 7 ===== -->
+    <section class="scene" data-scene="6">
+      <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-[11px] font-black mb-5">07 · FIRST MOVER</span>
+      <h2 class="text-3xl font-black text-white leading-tight">
+        유튜브 1세대를<br />놓치셨습니까?
+      </h2>
+      <p class="mt-5 text-lg font-extrabold text-amber-300">
+        이번엔 관객 말고,<br />1세대 아티스트가 되십시오.
+      </p>
+    </section>
+
+    <!-- ===== SCENE 8 (FINAL CTA) ===== -->
+    <section class="scene" data-scene="7">
+      <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black mb-4">08 · CLAIM YOUR SEAT</span>
+      <h2 class="font-display font-black text-3xl text-white leading-tight">
+        Stop laboring.<br /><span class="text-amber-300 italic">Start arting, Doc.</span>
+      </h2>
+      <p class="text-xs text-amber-100 mt-3 leading-relaxed">
+        AI 안경 무료 임대: 회원가입 · 10건↑ · 유료 5건↑ · 30분↑
+      </p>
+      <div class="mt-6 w-full space-y-2.5">
+        <a href="landing-v3.html#waitlist" class="block w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-sm shadow-lg">
+          30초 만에 1세대 아티스트 지원 →
+        </a>
+        <button id="btn-replay" type="button" class="block w-full py-2.5 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-xs cursor-pointer">
+          ↺ 처음부터 다시 보기
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Subtitle & Quick CTA Dock -->
+    <div class="absolute bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black via-black/90 to-transparent px-4 pt-6 pb-4">
+      <p id="subtitle-text" class="text-xs sm:text-sm font-bold text-white text-center leading-snug min-h-[38px]"></p>
+      <div class="mt-3 flex items-center justify-between gap-2">
+        <a href="landing-v3.html" class="text-[11px] font-bold text-slate-400 hover:text-white">← 릴스형 요약 보기</a>
+        <a href="landing-v3.html#waitlist" class="px-3.5 py-1.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">
+          AI 안경 · 1세대 지원
+        </a>
+      </div>
+    </div>
+
+    <!-- Tap-to-Start Sound Overlay (Guarantees Voice Playback on Mobile/Desktop) -->
+    <div id="start-overlay" class="absolute inset-0 z-40 bg-[#06090F]/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center cursor-pointer">
+      <div class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-rose-500 flex items-center justify-center shadow-[0_0_40px_rgba(245,158,11,0.5)] mb-5">
+        <i data-lucide="play" class="w-8 h-8 text-slate-950 ml-1 fill-current"></i>
+      </div>
+      <p class="font-display font-black text-2xl text-white">Stop laboring.<br /><span class="text-amber-300 italic">Start arting, Doc.</span></p>
+      <p class="text-xs font-bold text-slate-300 mt-3">화면 터치 시 55초 낭독 영상이 바로 재생됩니다</p>
+      <span class="mt-4 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold text-amber-300">🔊 소리 켜고 시작</span>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      const SCENES = [
+        { mood: 'mood-alert', audio: 'audio/promo-v3/v3_1.m4a', duration: 7.9, text: 'Stop laboring. Start arting, Doc. 체어 옆 고임금 일용직, 언제까지 하실 겁니까?' },
+        { mood: 'mood-alert', audio: 'audio/promo-v3/v3_2.m4a', duration: 7.6, text: '손이 멈추면 돈도 멈추는 노동. 매일 허공에 날리는 수술 노하우, 이제 작품으로 박제하세요.' },
+        { mood: 'mood-alert', audio: 'audio/promo-v3/v3_3.m4a', duration: 6.7, text: '유튜버는 1,000뷰에 3,000원 법니다. 치과 수술 영상은 노란딱지로 0원이죠.' },
+        { mood: 'mood-amber', audio: 'audio/promo-v3/v3_4.m4a', duration: 6.6, text: '랩튜브에선 전 세계 치과의사 1,000명만 봐도, 200만~584만 원입니다.' },
+        { mood: 'mood-teal',  audio: 'audio/promo-v3/v3_5.m4a', duration: 7.4, text: 'AI 안경 쓰고 평소처럼 진료하세요. 브라우저에서 3분이면 얼굴 블러까지 끝납니다.' },
+        { mood: 'mood-teal',  audio: 'audio/promo-v3/v3_6.m4a', duration: 8.6, text: '100% 면허 인증 폐쇄망. RAB 보유 치과의사만 결제하고 70% 수익을 현금 출금합니다.' },
+        { mood: 'mood-gold',  audio: 'audio/promo-v3/v3_7.m4a', duration: 6.8, text: '유튜브 1세대를 놓치셨습니까? 이번엔 관객 말고 아티스트로 로열티를 받으세요.' },
+        { mood: 'mood-gold',  audio: 'audio/promo-v3/v3_8.m4a', duration: 6.0, text: '지금 AI 안경 무료 임대 지원하고, 랩튜브 1세대 자리를 선점하세요.' },
+      ];
+
+      const stage = document.getElementById('stage');
+      const sceneEls = Array.from(document.querySelectorAll('.scene'));
+      const subEl = document.getElementById('subtitle-text');
+      const barsWrap = document.getElementById('progress-bars');
+      const startOverlay = document.getElementById('start-overlay');
+      const btnMute = document.getElementById('btn-mute');
+      const btnPlayPause = document.getElementById('btn-playpause');
+      const btnReplay = document.getElementById('btn-replay');
+
+      // Build 8 segment bars
+      const barFills = SCENES.map(() => {
+        const track = document.createElement('div');
+        track.className = 'flex-1 h-1 rounded-full bg-white/25 overflow-hidden';
+        const fill = document.createElement('div');
+        fill.className = 'h-full bg-amber-400 w-0';
+        track.appendChild(fill);
+        barsWrap.appendChild(track);
+        return fill;
+      });
+
+      const voiceAudio = new Audio();
+      voiceAudio.preload = 'auto';
+
+      let idx = 0;
+      let playing = false;
+      let muted = false;
+      let elapsed = 0;
+      let lastTs = null;
+
+      function renderScene(i) {
+        idx = Math.max(0, Math.min(SCENES.length - 1, i));
+        elapsed = 0;
+        const sc = SCENES[idx];
+        stage.className = 'reels-stage ' + sc.mood;
+        sceneEls.forEach((el, k) => el.classList.toggle('active', k === idx));
+        subEl.textContent = sc.text;
+        barFills.forEach((f, k) => {
+          f.style.width = k < idx ? '100%' : '0%';
+        });
+        voiceAudio.pause();
+        voiceAudio.src = sc.audio;
+        voiceAudio.muted = muted;
+        if (playing) {
+          voiceAudio.play().catch(() => {});
+        }
+      }
+
+      function tick(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = (ts - lastTs) / 1000;
+        lastTs = ts;
+        if (playing) {
+          const sc = SCENES[idx];
+          const dur = (voiceAudio.duration && isFinite(voiceAudio.duration) && voiceAudio.duration > 1)
+            ? voiceAudio.duration + 0.35
+            : sc.duration;
+          elapsed += dt;
+          const pct = Math.min(100, (elapsed / dur) * 100);
+          barFills[idx].style.width = pct + '%';
+          if (elapsed >= dur) {
+            if (idx < SCENES.length - 1) {
+              renderScene(idx + 1);
+            } else {
+              playing = false;
+              updatePlayIcon();
+            }
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function updatePlayIcon() {
+        btnPlayPause.innerHTML = playing
+          ? '<i data-lucide="pause" class="w-4 h-4"></i>'
+          : '<i data-lucide="play" class="w-4 h-4"></i>';
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function startPlayback() {
+        startOverlay.style.display = 'none';
+        playing = true;
+        updatePlayIcon();
+        renderScene(0);
+      }
+
+      startOverlay.addEventListener('click', startPlayback);
+      btnReplay.addEventListener('click', () => {
+        playing = true;
+        updatePlayIcon();
+        renderScene(0);
+      });
+      btnPlayPause.addEventListener('click', () => {
+        playing = !playing;
+        if (playing) voiceAudio.play().catch(() => {});
+        else voiceAudio.pause();
+        updatePlayIcon();
+      });
+      btnMute.addEventListener('click', () => {
+        muted = !muted;
+        voiceAudio.muted = muted;
+        btnMute.innerHTML = muted
+          ? '<i data-lucide="volume-x" class="w-4 h-4 text-rose-400"></i>'
+          : '<i data-lucide="volume-2" class="w-4 h-4"></i>';
+        if (window.lucide) lucide.createIcons();
+      });
+      document.getElementById('tap-prev').addEventListener('click', () => {
+        if (startOverlay.style.display !== 'none') return;
+        renderScene(Math.max(0, idx - 1));
+      });
+      document.getElementById('tap-next').addEventListener('click', () => {
+        if (startOverlay.style.display !== 'none') return;
+        if (idx < SCENES.length - 1) renderScene(idx + 1);
+      });
+
+      subEl.textContent = SCENES[0].text;
+      requestAnimationFrame(tick);
+    });
+  </script>
+</body>
+</html>
