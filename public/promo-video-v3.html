@@ -231,6 +231,45 @@
     .accent-vermilion { color: var(--vermilion); }
     .accent-brass { color: var(--brass); }
 
+    /* Scene 1 staggered English manifesto kinetic reveal */
+    .s1-line-1, .s1-line-2, .s1-sub {
+      display: block;
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    .s1-rule {
+      display: block;
+      height: 2px;
+      width: 0;
+      margin-top: 14px;
+      background: var(--brass);
+    }
+    .scene.active .s1-line-1 {
+      animation: s1Reveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+    }
+    .scene.active .s1-line-2 {
+      animation: s1Pop 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.75s forwards;
+    }
+    .scene.active .s1-rule {
+      animation: s1Rule 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.05s forwards;
+    }
+    .scene.active .s1-sub {
+      animation: s1Reveal 0.6s ease 1.55s forwards;
+    }
+    @keyframes s1Reveal {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes s1Pop {
+      0%   { opacity: 0; transform: translateY(20px) scale(0.94); filter: brightness(0.8); }
+      65%  { opacity: 1; transform: translateY(-2px) scale(1.03); filter: brightness(1.18); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: brightness(1); }
+    }
+    @keyframes s1Rule {
+      from { width: 0; }
+      to   { width: 120px; }
+    }
+
     /* Editorial hairline data block */
     .ledger {
       margin-top: 24px;
@@ -409,10 +448,11 @@
       <section class="scene active" data-scene="0">
         <p class="scene-kicker">치과의사에게 묻습니다</p>
         <h1 class="scene-title-en">
-          Stop laboring.<br />
-          <span class="accent-brass">Start arting, Doc.</span>
+          <span class="s1-line-1">Stop laboring.</span>
+          <span class="s1-line-2 accent-brass">Start arting, Doc.</span>
+          <span class="s1-rule" aria-hidden="true"></span>
         </h1>
-        <p class="scene-sub">체어 옆 고임금 일용직,<br />언제까지 하실 겁니까?</p>
+        <p class="scene-sub s1-sub">체어 옆 고임금 일용직,<br />언제까지 하실 겁니까?</p>
       </section>
 
       <!-- Scene 2 -->
@@ -538,14 +578,14 @@
       if (window.lucide) lucide.createIcons();
 
       const SCENES = [
-        { bg: 'bg-atelier',  audio: 'audio/promo-v3/v3_1.m4a', dur: 8.3, text: 'Stop laboring. Start arting, Doc. 체어 옆 고임금 일용직, 언제까지 하실 겁니까?' },
-        { bg: 'bg-atelier',  audio: 'audio/promo-v3/v3_2.m4a', dur: 8.8, text: '손이 멈추면 돈도 멈추는 노동. 매일 허공에 날리는 수술 노하우, 이제 작품으로 박제하세요.' },
-        { bg: 'bg-stage',    audio: 'audio/promo-v3/v3_3.m4a', dur: 6.9, text: '유튜버는 1,000뷰에 3,000원 법니다. 치과 수술 영상은 노란딱지로 0원이죠.' },
-        { bg: 'bg-stage',    audio: 'audio/promo-v3/v3_4.m4a', dur: 6.5, text: '랩튜브에선 전 세계 치과의사 1,000명만 봐도, 200만 원에서 584만 원입니다.' },
-        { bg: 'bg-pedestal', audio: 'audio/promo-v3/v3_5.m4a', dur: 7.8, text: 'AI 안경 쓰고 평소처럼 진료하세요. 브라우저에서 3분이면 얼굴 블러까지 끝납니다.' },
-        { bg: 'bg-pedestal', audio: 'audio/promo-v3/v3_6.m4a', dur: 8.8, text: '100% 면허 인증 폐쇄망. RAB 보유 치과의사만 결제하고 70% 수익을 현금 출금합니다.' },
-        { bg: 'bg-stage',    audio: 'audio/promo-v3/v3_7.m4a', dur: 7.4, text: '유튜브 1세대를 놓치셨습니까? 이번엔 관객 말고 아티스트로 로열티를 받으세요.' },
-        { bg: 'bg-pedestal', audio: 'audio/promo-v3/v3_8.m4a', dur: 6.2, text: '지금 AI 안경 무료 임대 지원하고, 랩튜브 1세대 자리를 선점하세요.' },
+        { bg: 'bg-atelier',  audio: 'audio/promo-v3/v3_1.m4a', voiceDelay: 1.6, dur: 5.5, text: '체어 옆 고임금 일용직, 언제까지 하실 겁니까?' },
+        { bg: 'bg-atelier',  audio: 'audio/promo-v3/v3_2.m4a', voiceDelay: 0.0, dur: 8.8, text: '손이 멈추면 돈도 멈추는 노동. 매일 허공에 날리는 수술 노하우, 이제 작품으로 박제하세요.' },
+        { bg: 'bg-stage',    audio: 'audio/promo-v3/v3_3.m4a', voiceDelay: 0.0, dur: 6.9, text: '유튜버는 1,000뷰에 3,000원 법니다. 치과 수술 영상은 노란딱지로 0원이죠.' },
+        { bg: 'bg-stage',    audio: 'audio/promo-v3/v3_4.m4a', voiceDelay: 0.0, dur: 6.5, text: '랩튜브에선 전 세계 치과의사 1,000명만 봐도, 200만 원에서 584만 원입니다.' },
+        { bg: 'bg-pedestal', audio: 'audio/promo-v3/v3_5.m4a', voiceDelay: 0.0, dur: 7.8, text: 'AI 안경 쓰고 평소처럼 진료하세요. 브라우저에서 3분이면 얼굴 블러까지 끝납니다.' },
+        { bg: 'bg-pedestal', audio: 'audio/promo-v3/v3_6.m4a', voiceDelay: 0.0, dur: 8.8, text: '100% 면허 인증 폐쇄망. RAB 보유 치과의사만 결제하고 70% 수익을 현금 출금합니다.' },
+        { bg: 'bg-stage',    audio: 'audio/promo-v3/v3_7.m4a', voiceDelay: 0.0, dur: 7.4, text: '유튜브 1세대를 놓치셨습니까? 이번엔 관객 말고 아티스트로 로열티를 받으세요.' },
+        { bg: 'bg-pedestal', audio: 'audio/promo-v3/v3_8.m4a', voiceDelay: 0.0, dur: 6.2, text: '지금 AI 안경 무료 임대 지원하고, 랩튜브 1세대 자리를 선점하세요.' },
       ];
 
       const sceneEls = Array.from(document.querySelectorAll('.scene'));
@@ -574,8 +614,22 @@
       let idx = 0;
       let playing = false;
       let muted = false;
-      let elapsed = 0;
+      let sceneElapsed = 0;
+      let voiceStarted = false;
+      let audioEnded = false;
+      let audioFailed = false;
+      let postEndElapsed = 0;
       let lastTs = null;
+      const POST_AUDIO_PAUSE_SEC = 0.45;
+
+      audio.addEventListener('ended', () => {
+        audioEnded = true;
+        postEndElapsed = 0;
+        updateIcons();
+      });
+      audio.addEventListener('error', () => {
+        audioFailed = true;
+      });
 
       function setBg(targetId) {
         bgIds.forEach((id) => {
@@ -590,42 +644,100 @@
         btnMute.innerHTML = muted
           ? '<i data-lucide="volume-x" width="16" height="16"></i>'
           : '<i data-lucide="volume-2" width="16" height="16"></i>';
-        eqEl.classList.toggle('speaking', playing && !muted);
+        const activelySpeaking = playing && !muted && voiceStarted && !audioEnded && !audio.paused;
+        eqEl.classList.toggle('speaking', activelySpeaking);
         if (window.lucide) lucide.createIcons();
+      }
+
+      function startVoiceForCurrentScene() {
+        if (voiceStarted) return;
+        voiceStarted = true;
+        subtitleEl.textContent = SCENES[idx].text;
+        if (playing) {
+          audio.play().then(() => updateIcons()).catch(() => {
+            audioFailed = true;
+          });
+        }
       }
 
       function goTo(i) {
         idx = Math.max(0, Math.min(SCENES.length - 1, i));
-        elapsed = 0;
+        sceneElapsed = 0;
+        voiceStarted = false;
+        audioEnded = false;
+        audioFailed = false;
+        postEndElapsed = 0;
+
         const sc = SCENES[idx];
         setBg(sc.bg);
-        sceneEls.forEach((el, k) => el.classList.toggle('active', k === idx));
-        subtitleEl.textContent = sc.text;
+        sceneEls.forEach((el, k) => {
+          el.classList.remove('active');
+          if (k === idx) {
+            void el.offsetWidth; // restart Scene 1 CSS reveal cleanly
+            el.classList.add('active');
+          }
+        });
+        subtitleEl.textContent = sc.voiceDelay > 0 ? '' : sc.text;
         fills.forEach((f, k) => { f.style.width = k < idx ? '100%' : '0%'; });
+
         audio.pause();
-        audio.src = sc.audio + '?v=qwen3_2';
+        audio.src = sc.audio + '?v=qwen3_3';
+        audio.currentTime = 0;
         audio.muted = muted;
-        if (playing) audio.play().catch(() => {});
+        audio.load();
+
+        if (sc.voiceDelay <= 0 && playing) {
+          startVoiceForCurrentScene();
+        }
         updateIcons();
+      }
+
+      function advanceScene() {
+        if (idx < SCENES.length - 1) goTo(idx + 1);
+        else {
+          playing = false;
+          updateIcons();
+        }
       }
 
       function loop(ts) {
         if (lastTs === null) lastTs = ts;
-        const dt = (ts - lastTs) / 1000;
+        const dt = Math.min(0.2, (ts - lastTs) / 1000);
         lastTs = ts;
+
         if (playing) {
           const sc = SCENES[idx];
-          const dur = (audio.duration && isFinite(audio.duration) && audio.duration > 1)
-            ? audio.duration + 0.35
+          sceneElapsed += dt;
+
+          // 1) Wait for English title emphasis delay (Scene 1: 1.6s) before starting voice
+          if (!voiceStarted && sceneElapsed >= sc.voiceDelay) {
+            startVoiceForCurrentScene();
+          }
+
+          // 2) Progress bar tracks actual audio playback 1:1 (never outruns buffering!)
+          const audioDur = (audio.duration && isFinite(audio.duration) && audio.duration > 0.5)
+            ? audio.duration
             : sc.dur;
-          elapsed += dt;
-          fills[idx].style.width = Math.min(100, (elapsed / dur) * 100) + '%';
-          if (elapsed >= dur) {
-            if (idx < SCENES.length - 1) goTo(idx + 1);
-            else {
-              playing = false;
-              updateIcons();
-            }
+          const totalEst = sc.voiceDelay + audioDur + POST_AUDIO_PAUSE_SEC;
+
+          let progressTime = 0;
+          if (!voiceStarted) {
+            progressTime = sceneElapsed;
+          } else if (audioEnded) {
+            postEndElapsed += dt;
+            progressTime = sc.voiceDelay + audioDur + postEndElapsed;
+          } else if (audioFailed) {
+            progressTime = sceneElapsed;
+          } else {
+            progressTime = sc.voiceDelay + (audio.currentTime || 0);
+          }
+          fills[idx].style.width = Math.min(100, (progressTime / totalEst) * 100) + '%';
+
+          // 3) Advance ONLY after audio actually finishes (ended + 0.45s pause)
+          if (audioEnded && postEndElapsed >= POST_AUDIO_PAUSE_SEC) {
+            advanceScene();
+          } else if (audioFailed && sceneElapsed >= totalEst) {
+            advanceScene();
           }
         }
         requestAnimationFrame(loop);
@@ -642,8 +754,11 @@
       btnReplay.addEventListener('click', () => { playing = true; goTo(0); });
       btnToggle.addEventListener('click', () => {
         playing = !playing;
-        if (playing) audio.play().catch(() => {});
-        else audio.pause();
+        if (playing) {
+          if (voiceStarted && !audioEnded) audio.play().catch(() => {});
+        } else {
+          audio.pause();
+        }
         updateIcons();
       });
       btnMute.addEventListener('click', () => {
@@ -660,7 +775,7 @@
         if (idx < SCENES.length - 1) goTo(idx + 1);
       });
 
-      subtitleEl.textContent = SCENES[0].text;
+      subtitleEl.textContent = '';
       requestAnimationFrame(loop);
     });
   </script>
