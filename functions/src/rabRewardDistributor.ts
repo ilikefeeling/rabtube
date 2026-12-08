@@ -61,15 +61,18 @@ export async function issueUploadReward(
 
     const cur = balSnap.exists
       ? balSnap.data()!
-      : { balance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
+      : { balance: 0, purchasedBalance: 0, earnedBalance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
+    const split = splitFnBalance(cur);
 
     tx.set(balRef, {
       userId,
-      balance:        cur.balance,
-      pendingBalance: (cur.pendingBalance ?? 0) + amount,
-      totalEarned:    cur.totalEarned,
-      totalSpent:     cur.totalSpent,
-      updatedAt:      admin.firestore.FieldValue.serverTimestamp(),
+      balance:          split.balance,
+      purchasedBalance: split.purchased,
+      earnedBalance:    split.earned,
+      pendingBalance:   Number(cur.pendingBalance ?? 0) + amount,
+      totalEarned:      Number(cur.totalEarned ?? 0),
+      totalSpent:       Number(cur.totalSpent ?? 0),
+      updatedAt:        admin.firestore.FieldValue.serverTimestamp(),
     });
 
     tx.set(db.collection(COL.TRANSACTIONS).doc(), {
@@ -148,15 +151,22 @@ export async function confirmDuePending(): Promise<number> {
     const tx = docSnap.data();
     try {
       await db.runTransaction(async t => {
+        const freshTx = await t.get(docSnap.ref);
+        if (!freshTx.exists || freshTx.data()?.status !== 'pending') return;
+
         const balRef  = db.collection(COL.BALANCES).doc(tx.userId);
         const balSnap = await t.get(balRef);
         if (!balSnap.exists) return;
         const bal = balSnap.data()!;
+        const split = splitFnBalance(bal);
+        const nextPurchased = split.purchased + Number(tx.amount ?? 0);
+        const nextBal = nextPurchased + split.earned;
         t.update(balRef, {
-          balance:        (bal.balance ?? 0) + tx.amount,
-          pendingBalance: Math.max(0, (bal.pendingBalance ?? 0) - tx.amount),
-          totalEarned:    (bal.totalEarned ?? 0) + tx.amount,
-          updatedAt:      admin.firestore.FieldValue.serverTimestamp(),
+          balance:          nextBal,
+          purchasedBalance: nextPurchased,
+          earnedBalance:    split.earned,
+          pendingBalance:   Math.max(0, Number(bal.pendingBalance ?? 0) - Number(tx.amount ?? 0)),
+          updatedAt:        admin.firestore.FieldValue.serverTimestamp(),
         });
         t.update(docSnap.ref, { status: 'confirmed' });
       });
@@ -166,7 +176,20 @@ export async function confirmDuePending(): Promise<number> {
   return confirmed;
 }
 
-/* ── 내부 헬퍼 ── */
+/* ── 내부 헬퍼 (2계정 분리 불변식: balance === purchasedBalance + earnedBalance) ── */
+
+function splitFnBalance(cur: Record<string, any>) {
+  const balance = Number(cur.balance ?? 0);
+  const earned =
+    typeof cur.earnedBalance === 'number'
+      ? Math.max(0, Math.min(balance, cur.earnedBalance))
+      : Math.max(0, Math.min(balance, Number(cur.totalEarned ?? 0)));
+  const purchased =
+    typeof cur.purchasedBalance === 'number'
+      ? Math.max(0, Math.min(balance - earned, cur.purchasedBalance))
+      : Math.max(0, balance - earned);
+  return { balance: purchased + earned, purchased, earned };
+}
 
 async function creditBalance(
   userId: string, amount: number,
@@ -176,11 +199,20 @@ async function creditBalance(
     const balRef  = db.collection(COL.BALANCES).doc(userId);
     const balSnap = await tx.get(balRef);
     const cur = balSnap.exists ? balSnap.data()!
-      : { balance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
-    const newBal = (cur.balance ?? 0) + amount;
-    tx.set(balRef, { userId, balance: newBal, pendingBalance: cur.pendingBalance ?? 0,
-      totalEarned: (cur.totalEarned ?? 0) + amount, totalSpent: cur.totalSpent ?? 0,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      : { balance: 0, purchasedBalance: 0, earnedBalance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
+    const split = splitFnBalance(cur);
+    const nextPurchased = split.purchased + amount;
+    const newBal = nextPurchased + split.earned;
+    tx.set(balRef, {
+      userId,
+      balance: newBal,
+      purchasedBalance: nextPurchased,
+      earnedBalance: split.earned,
+      pendingBalance: Number(cur.pendingBalance ?? 0),
+      totalEarned: Number(cur.totalEarned ?? 0),
+      totalSpent: Number(cur.totalSpent ?? 0),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
     tx.set(db.collection(COL.TRANSACTIONS).doc(), {
       userId, type, amount, balanceAfter: newBal, status: 'confirmed',
       description, relatedCaseId: caseId ?? null,
@@ -198,9 +230,18 @@ async function debitBalance(
     const balSnap = await tx.get(balRef);
     if (!balSnap.exists) return;
     const cur = balSnap.data()!;
-    const newBal = Math.max(0, (cur.balance ?? 0) - amount);
-    tx.update(balRef, { balance: newBal, totalSpent: (cur.totalSpent ?? 0) + amount,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    const split = splitFnBalance(cur);
+    const fromPurchased = Math.min(split.purchased, amount);
+    const nextPurchased = split.purchased - fromPurchased;
+    const nextEarned = Math.max(0, split.earned - (amount - fromPurchased));
+    const newBal = nextPurchased + nextEarned;
+    tx.update(balRef, {
+      balance: newBal,
+      purchasedBalance: nextPurchased,
+      earnedBalance: nextEarned,
+      totalSpent: Number(cur.totalSpent ?? 0) + amount,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
     tx.set(db.collection(COL.TRANSACTIONS).doc(), {
       userId, type, amount: -amount, balanceAfter: newBal, status: 'confirmed',
       description, relatedCaseId: caseId ?? null,

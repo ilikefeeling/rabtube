@@ -9,6 +9,14 @@ const ALLOWED_IMAGE_HOSTS = new Set([
 ]);
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
+const ALLOWED_RASTER_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+]);
 
 function isAllowedImageUrl(raw: string): URL | null {
   try {
@@ -45,8 +53,9 @@ export async function GET(request: Request) {
       return new NextResponse(`Failed to fetch image: ${res.statusText}`, { status: res.status });
     }
 
-    const contentType = (res.headers.get('content-type') || '').toLowerCase();
-    if (!contentType.startsWith('image/')) {
+    const rawContentType = (res.headers.get('content-type') || '').toLowerCase();
+    const baseMime = rawContentType.split(';')[0].trim();
+    if (!ALLOWED_RASTER_MIMES.has(baseMime)) {
       return new NextResponse('Invalid content type', { status: 415 });
     }
 
@@ -62,7 +71,9 @@ export async function GET(request: Request) {
 
     return new NextResponse(buf, {
       headers: {
-        'Content-Type': contentType,
+        'Content-Type': baseMime,
+        'Content-Security-Policy': "default-src 'none'; sandbox",
+        'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'public, max-age=86400',
       },
     });

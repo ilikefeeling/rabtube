@@ -195,27 +195,53 @@ export async function adminAdjustPoints(input: AdminAdjustmentInput): Promise<vo
     const balRef = doc(db, COL.BALANCES, targetUserId);
     const balSnap = await tx.get(balRef);
 
-    let current = { balance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
+    let current = { balance: 0, purchasedBalance: 0, earnedBalance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
     if (balSnap.exists()) {
       const d = balSnap.data();
+      const bal = Number(d.balance ?? 0);
+      const earned =
+        typeof d.earnedBalance === 'number'
+          ? Math.max(0, Math.min(bal, d.earnedBalance))
+          : Math.max(0, Math.min(bal, Number(d.totalEarned ?? 0)));
+      const purchased =
+        typeof d.purchasedBalance === 'number'
+          ? Math.max(0, Math.min(bal - earned, d.purchasedBalance))
+          : Math.max(0, bal - earned);
       current = {
-        balance: d.balance ?? 0,
-        pendingBalance: d.pendingBalance ?? 0,
-        totalEarned: d.totalEarned ?? 0,
-        totalSpent: d.totalSpent ?? 0,
+        balance: bal,
+        purchasedBalance: purchased,
+        earnedBalance: earned,
+        pendingBalance: Number(d.pendingBalance ?? 0),
+        totalEarned: Number(d.totalEarned ?? 0),
+        totalSpent: Number(d.totalSpent ?? 0),
       };
     }
 
-    const newBalance = Math.max(0, current.balance + amount);
     if (amount < 0 && current.balance + amount < 0) {
       throw new Error(`차감 불가: 현재 잔액(${current.balance} RAB) 부족`);
     }
 
+    // 관리자 지급(양수)은 카드깡 방지를 위해 출금 불가 purchasedBalance에 적립,
+    // 관리자 차감(음수)은 purchasedBalance 먼저 차감 후 부족분만 earnedBalance 차감
+    let nextPurchased = current.purchasedBalance;
+    let nextEarned = current.earnedBalance;
+    if (amount >= 0) {
+      nextPurchased += amount;
+    } else {
+      const deduct = Math.abs(amount);
+      const fromPurchased = Math.min(nextPurchased, deduct);
+      nextPurchased -= fromPurchased;
+      nextEarned = Math.max(0, nextEarned - (deduct - fromPurchased));
+    }
+    const newBalance = nextPurchased + nextEarned;
+
     tx.set(balRef, {
       userId: targetUserId,
       balance: newBalance,
+      purchasedBalance: nextPurchased,
+      earnedBalance: nextEarned,
       pendingBalance: current.pendingBalance,
-      totalEarned: amount > 0 ? current.totalEarned + amount : current.totalEarned,
+      totalEarned: current.totalEarned,
       totalSpent:  amount < 0 ? current.totalSpent + Math.abs(amount) : current.totalSpent,
       updatedAt: serverTimestamp(),
     });
@@ -349,17 +375,34 @@ export async function confirmAllPendingTransactions(): Promise<number> {
     const tx = docSnap.data();
     try {
       await runTransaction(db, async t => {
+        const txDocRef = doc(db, COL.TRANSACTIONS, docSnap.id);
+        const freshTxSnap = await t.get(txDocRef);
+        if (!freshTxSnap.exists() || freshTxSnap.data()?.status !== 'pending') return;
+
         const balRef = doc(db, COL.BALANCES, tx.userId);
         const balSnap = await t.get(balRef);
         if (!balSnap.exists()) return;
         const bal = balSnap.data();
+        const curBal = Number(bal.balance ?? 0);
+        const curEarned =
+          typeof bal.earnedBalance === 'number'
+            ? Math.max(0, Math.min(curBal, bal.earnedBalance))
+            : Math.max(0, Math.min(curBal, Number(bal.totalEarned ?? 0)));
+        const curPurchased =
+          typeof bal.purchasedBalance === 'number'
+            ? Math.max(0, Math.min(curBal - curEarned, bal.purchasedBalance))
+            : Math.max(0, curBal - curEarned);
+        const nextPurchased = curPurchased + Number(tx.amount ?? 0);
+        const nextBal = nextPurchased + curEarned;
+
         t.update(balRef, {
-          balance: (bal.balance ?? 0) + tx.amount,
-          pendingBalance: Math.max(0, (bal.pendingBalance ?? 0) - tx.amount),
-          totalEarned: (bal.totalEarned ?? 0) + tx.amount,
+          balance: nextBal,
+          purchasedBalance: nextPurchased,
+          earnedBalance: curEarned,
+          pendingBalance: Math.max(0, Number(bal.pendingBalance ?? 0) - Number(tx.amount ?? 0)),
           updatedAt: serverTimestamp(),
         });
-        t.update(doc(db, COL.TRANSACTIONS, docSnap.id), { status: 'confirmed' });
+        t.update(txDocRef, { status: 'confirmed' });
       });
       count++;
     } catch (e) { console.error(e); }
@@ -401,32 +444,37 @@ export async function approveCashoutRequest(
     const isEscrowed = Boolean(reqData.escrowed);
 
     if (!isEscrowed) {
-      // 레거시(신청 시 미잠금) 건은 승인 시점에 잔액 차감
+      // 레거시(신청 시 미잠금) 건은 승인 시점에 출금 가능 earnedBalance에서 차감
       const balRef = doc(db, COL.BALANCES, userId);
       const balSnap = await tx.get(balRef);
-      const current = balSnap.exists()
-        ? {
-            balance: Number(balSnap.data().balance ?? 0),
-            pendingBalance: Number(balSnap.data().pendingBalance ?? 0),
-            totalEarned: Number(balSnap.data().totalEarned ?? 0),
-            totalSpent: Number(balSnap.data().totalSpent ?? 0),
-          }
-        : { balance: 0, pendingBalance: 0, totalEarned: 0, totalSpent: 0 };
+      const d = balSnap.exists() ? balSnap.data() : {};
+      const curBal = Number(d.balance ?? 0);
+      const curEarned =
+        typeof d.earnedBalance === 'number'
+          ? Math.max(0, Math.min(curBal, d.earnedBalance))
+          : Math.max(0, Math.min(curBal, Number(d.totalEarned ?? 0)));
+      const curPurchased =
+        typeof d.purchasedBalance === 'number'
+          ? Math.max(0, Math.min(curBal - curEarned, d.purchasedBalance))
+          : Math.max(0, curBal - curEarned);
 
-      if (current.balance < rabAmount) {
+      if (curEarned < rabAmount) {
         throw new Error(
-          `회원 보유 잔액(${current.balance.toLocaleString()} RAB)이 신청 금액(${rabAmount.toLocaleString()} RAB)보다 부족합니다.`
+          `출금 가능 수익 잔액(${curEarned.toLocaleString()} RAB)이 신청 금액(${rabAmount.toLocaleString()} RAB)보다 부족합니다.`
         );
       }
 
-      const newBalance = current.balance - rabAmount;
+      const nextEarned = curEarned - rabAmount;
+      const newBalance = curPurchased + nextEarned;
 
       tx.set(balRef, {
         userId,
         balance: newBalance,
-        pendingBalance: current.pendingBalance,
-        totalEarned: current.totalEarned,
-        totalSpent: current.totalSpent + rabAmount,
+        purchasedBalance: curPurchased,
+        earnedBalance: nextEarned,
+        pendingBalance: Number(d.pendingBalance ?? 0),
+        totalEarned: Number(d.totalEarned ?? 0),
+        totalSpent: Number(d.totalSpent ?? 0) + rabAmount,
         updatedAt: serverTimestamp(),
       });
 

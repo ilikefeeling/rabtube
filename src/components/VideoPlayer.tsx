@@ -77,9 +77,7 @@ export default function VideoPlayer({ video, onClose }: Props) {
 
   const [isLoading, setIsLoading] = useState(true);
   const [videoError, setVideoError] = useState<string | null>(null);
-  const [resolvedSrc, setResolvedSrc] = useState<string>(
-    video.storageProvider === 'r2' ? '' : video.videoUrl
-  );
+  const [resolvedSrc, setResolvedSrc] = useState<string>('');
   const [wmPosIdx, setWmPosIdx] = useState(0);
 
   // 학습 특화 컨트롤 State
@@ -119,20 +117,17 @@ export default function VideoPlayer({ video, onClose }: Props) {
   const viewTracked = useRef(false);
   const completionTracked = useRef(false);
 
-  // R2 단기 만료 Signed URL 해석 (기존 Firebase 영상은 즉시 재생)
+  // 모든 임상 영상(Firebase Storage + Cloudflare R2 공통)에 대해 서버 결제·열람권 검증 후 재생 URL 해석
   useEffect(() => {
     let active = true;
-    if (video.storageProvider !== 'r2' || !video.storageKey) {
-      setResolvedSrc(video.videoUrl);
-      return;
-    }
 
+    setResolvedSrc('');
     setIsLoading(true);
     setVideoError(null);
     (async () => {
       try {
         const idToken = await user?.getIdToken().catch(() => undefined);
-        const effectivePrice = Math.max(10, Number(video.price || 0));
+        const effectivePrice = Math.min(10000, Math.max(10, Math.round(Number(video.price || 0))));
 
         // 모든 임상 영상은 RAB 보유·승인 치과의사 전용 (본인 제외 최소 10 RAB 과금, 재시청 무료)
         if (!user) {
@@ -148,7 +143,7 @@ export default function VideoPlayer({ video, onClose }: Props) {
               'Content-Type': 'application/json',
               Authorization: `Bearer ${idToken}`,
             },
-            body: JSON.stringify({ caseId: video.id }),
+            body: JSON.stringify({ caseId: video.id, expectedPrice: effectivePrice }),
           });
           const unlockData = await unlockRes.json().catch(() => ({}));
           if (!unlockRes.ok) {

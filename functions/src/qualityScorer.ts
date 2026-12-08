@@ -102,12 +102,11 @@ export function calculateReward(totalScore: number): RewardCalculation {
 export async function handleReport(
   caseId: string,
   reporterUserId: string,
-  reason: string
+  _reason: string
 ): Promise<{ autoHidden: boolean; flagCount: number }> {
   const AUTO_HIDE_THRESHOLD = 3;
 
   const caseRef = db.collection('cases').doc(caseId);
-  const reportRef = db.collection('case_reports').doc();
 
   let autoHidden = false;
   let flagCount  = 0;
@@ -117,31 +116,32 @@ export async function handleReport(
     if (!caseSnap.exists) return;
 
     const caseData = caseSnap.data()!;
-    flagCount = (caseData.reportCount ?? 0) + 1;
+    const existingReporters: string[] = Array.isArray(caseData.reporters) ? caseData.reporters : [];
+    // 동일 신고자 중복 카운트 방지 (무한 재귀 제거: case_reports 문서를 내부에서 다시 생성하지 않음)
+    if (reporterUserId && existingReporters.includes(reporterUserId)) {
+      flagCount = Number(caseData.reportCount ?? existingReporters.length);
+      return;
+    }
 
-    // 신고 기록
-    tx.set(reportRef, {
-      caseId,
-      reporterUserId,
-      reason,
-      status: 'pending',
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
+    const wasAutoHidden = Boolean(caseData.autoHidden);
+    flagCount = Number(caseData.reportCount ?? 0) + 1;
+    const shouldAutoHideNow = !wasAutoHidden && flagCount >= AUTO_HIDE_THRESHOLD;
 
     // 케이스 신고 수 업데이트
     tx.update(caseRef, {
       reportCount: flagCount,
-      // 임계값 초과 시 자동 비공개
-      ...(flagCount >= AUTO_HIDE_THRESHOLD ? { visibility: '비공개', autoHidden: true } : {}),
+      ...(reporterUserId ? { reporters: admin.firestore.FieldValue.arrayUnion(reporterUserId) } : {}),
+      // 임계값 최초 도달 시에만 자동 비공개 및 1회 패널티 트리거
+      ...(shouldAutoHideNow ? { visibility: '비공개', autoHidden: true } : {}),
     });
 
-    if (flagCount >= AUTO_HIDE_THRESHOLD) autoHidden = true;
+    if (shouldAutoHideNow) autoHidden = true;
 
     // quality_checks 업데이트
     const qRef = db.collection('quality_checks').doc(caseId);
     tx.set(qRef, {
       communityFlags: flagCount,
-      ...(autoHidden ? { verdict: 'fail', failReasons: admin.firestore.FieldValue.arrayUnion('신고 누적으로 자동 비공개') } : {}),
+      ...(shouldAutoHideNow ? { verdict: 'fail', failReasons: admin.firestore.FieldValue.arrayUnion('신고 누적으로 자동 비공개') } : {}),
     }, { merge: true });
   });
 

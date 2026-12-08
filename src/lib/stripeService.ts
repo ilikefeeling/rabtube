@@ -11,7 +11,7 @@ import {
   limit,
   Timestamp,
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, auth } from './firebase';
 import type { PaymentRecord } from '@/types';
 
 const COL = {
@@ -25,14 +25,24 @@ const COL = {
 export async function createRabPurchaseSession(
   userId: string,
   rabAmount: number,
-  email: string
+  email: string,
+  idToken?: string
 ): Promise<string> {
+  const token = idToken || (await auth.currentUser?.getIdToken());
+  if (!token) throw new Error('로그인이 필요합니다.');
+
   const res = await fetch('/api/stripe/rab-purchase', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify({ userId, rabAmount, email }),
   });
-  if (!res.ok) throw new Error('RAB 구매 세션 생성 실패');
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'RAB 구매 세션 생성 실패');
+  }
   const { url } = await res.json();
   return url;
 }

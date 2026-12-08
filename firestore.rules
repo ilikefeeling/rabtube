@@ -42,9 +42,16 @@ service cloud.firestore {
       allow read: if resource.data.visibility != '비공개'
         || (request.auth != null && (resource.data.userId == request.auth.uid || isAdmin()));
       allow create: if request.auth != null && isApproved()
-        && request.resource.data.userId == request.auth.uid;
+        && request.resource.data.userId == request.auth.uid
+        && (!request.resource.data.keys().hasAny(['price'])
+            || (request.resource.data.price is number && request.resource.data.price >= 10 && request.resource.data.price <= 10000));
       allow update: if request.auth != null && (
-        (resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId)
+        (
+          resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['price'])
+              || (request.resource.data.price is number && request.resource.data.price >= 10 && request.resource.data.price <= 10000))
+        )
         || (
           isApproved()
           && onlyUpdating(['likes', 'views', 'completions'])

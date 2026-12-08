@@ -60,16 +60,9 @@ export default function BillingPage() {
     if (!user) return;
     setActionLoading(String(rab));
     try {
-      if (user.email === 'ilikefeeling@gmail.com') {
-        const { recordRabPurchase } = await import('@/lib/pointService');
-        const usdAmount = rab * 0.01988;
-        await recordRabPurchase(user.uid, usdAmount, rab, 'test_recharge_' + Date.now());
-        showToast(t('toast_test_rab', { rab: rab.toLocaleString() }));
-        refreshPoints();
-      } else {
-        const url = await createRabPurchaseSession(user.uid, rab, user.email ?? '');
-        window.location.href = url;
-      }
+      const idToken = await user.getIdToken();
+      const url = await createRabPurchaseSession(user.uid, rab, user.email ?? '', idToken);
+      window.location.href = url;
     } catch (e: any) {
       showToast(`❌ ${e.message}`);
     } finally {

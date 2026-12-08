@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
-import { MIN_CASE_PRICE_RAB } from '@/types';
+import { MIN_CASE_PRICE_RAB, RAB_POLICY } from '@/types';
 
 function splitBalance(cur: Record<string, any>) {
   const balance = Number(cur.balance ?? 0);
@@ -20,7 +20,7 @@ function splitBalance(cur: Record<string, any>) {
       : Math.max(0, Math.min(balance, Number(cur.totalEarned ?? 0)));
   const purchased =
     typeof cur.purchasedBalance === 'number'
-      ? Math.max(0, cur.purchasedBalance)
+      ? Math.max(0, Math.min(balance - earned, cur.purchasedBalance))
       : Math.max(0, balance - earned);
   return { balance, purchased, earned };
 }
@@ -38,8 +38,13 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const caseId = String(body.caseId || '').trim();
+    const hasExpectedPrice = body.expectedPrice !== undefined && body.expectedPrice !== null;
+    const expectedPrice = hasExpectedPrice ? Math.round(Number(body.expectedPrice)) : null;
     if (!caseId) {
       return NextResponse.json({ error: 'caseId가 필요합니다.' }, { status: 400 });
+    }
+    if (hasExpectedPrice && (!Number.isFinite(expectedPrice) || expectedPrice! < MIN_CASE_PRICE_RAB || expectedPrice! > RAB_POLICY.MAX_CASE_PRICE)) {
+      return NextResponse.json({ error: '유효하지 않은 예상 시청 가격입니다.' }, { status: 400 });
     }
 
     const [caseSnap, viewerUserSnap, settingsSnap] = await Promise.all([
@@ -65,14 +70,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '치과의사 면허 승인 회원만 열람할 수 있습니다.' }, { status: 403 });
     }
 
-    // 모든 임상 영상은 최소 10 RAB 과금 (무임승차·전송료 적자 방어, 본인·관리자만 예외)
+    // 모든 임상 영상은 최소 10 RAB ~ 최대 10,000 RAB 과금 (무임승차·바꿔치기 방어, 본인·관리자만 예외)
     const rawPrice = Number(caseData.price || 0);
-    const price = Math.max(MIN_CASE_PRICE_RAB, Number.isFinite(rawPrice) ? Math.round(rawPrice) : MIN_CASE_PRICE_RAB);
+    const price = Math.min(
+      RAB_POLICY.MAX_CASE_PRICE,
+      Math.max(MIN_CASE_PRICE_RAB, Number.isFinite(rawPrice) ? Math.round(rawPrice) : MIN_CASE_PRICE_RAB)
+    );
     if (isOwner || isAdmin) {
       return NextResponse.json({ unlocked: true, paid: false, price: 0 });
     }
     if (!isApproved) {
       return NextResponse.json({ error: '치과의사 면허 승인 후 영상을 시청할 수 있습니다.' }, { status: 403 });
+    }
+    if (expectedPrice !== null && expectedPrice !== price) {
+      return NextResponse.json(
+        { error: `영상 시청 가격이 변경되었습니다. 새로고침 후 확인해 주세요. (현재 ${price.toLocaleString()} RAB)`, currentPrice: price },
+        { status: 409 }
+      );
     }
 
     const rawFeeRate = settingsSnap.exists ? Number(settingsSnap.data()?.viewFeeRate ?? 0.3) : 0.3;
@@ -89,6 +103,20 @@ export async function POST(req: NextRequest) {
       const existingUnlock = await t.get(unlockRef);
       if (existingUnlock.exists) {
         return { unlocked: true, alreadyUnlocked: true, paid: false };
+      }
+
+      // 트랜잭션 내에서 최신 가격 재검증 (결제 직전 가격 바꿔치기 방지)
+      const freshCaseSnap = await t.get(adminDb.collection('cases').doc(caseId));
+      if (!freshCaseSnap.exists) {
+        return { unlocked: false, notFound: true };
+      }
+      const freshRawPrice = Number(freshCaseSnap.data()?.price || 0);
+      const freshPrice = Math.min(
+        RAB_POLICY.MAX_CASE_PRICE,
+        Math.max(MIN_CASE_PRICE_RAB, Number.isFinite(freshRawPrice) ? Math.round(freshRawPrice) : MIN_CASE_PRICE_RAB)
+      );
+      if (freshPrice !== price) {
+        return { unlocked: false, priceChanged: true, currentPrice: freshPrice };
       }
 
       const viewerBalSnap = await t.get(viewerBalRef);
@@ -185,6 +213,18 @@ export async function POST(req: NextRequest) {
       return { unlocked: true, alreadyUnlocked: false, paid: true, balanceAfter: vNextBalance };
     });
 
+    if (!result.unlocked && (result as any).notFound) {
+      return NextResponse.json({ error: '영상을 찾을 수 없습니다.' }, { status: 404 });
+    }
+    if (!result.unlocked && (result as any).priceChanged) {
+      return NextResponse.json(
+        {
+          error: `영상 시청 가격이 변경되었습니다. 새로고침 후 확인해 주세요. (현재 ${Number((result as any).currentPrice || price).toLocaleString()} RAB)`,
+          currentPrice: (result as any).currentPrice,
+        },
+        { status: 409 }
+      );
+    }
     if (!result.unlocked && (result as any).insufficientBalance) {
       return NextResponse.json(
         {
