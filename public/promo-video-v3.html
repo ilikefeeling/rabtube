@@ -989,7 +989,11 @@
       document.getElementById('btn-close').addEventListener('click', () => {
         audio.pause();
         const ref = document.referrer || '';
-        if (window.history.length > 1 && ref.startsWith(window.location.origin)) {
+        let sameOriginRef = false;
+        try {
+          sameOriginRef = Boolean(ref) && new URL(ref).origin === window.location.origin;
+        } catch {}
+        if (window.history.length > 1 && sameOriginRef) {
           window.history.back();
         } else {
           window.location.href = 'landing-v3.html';

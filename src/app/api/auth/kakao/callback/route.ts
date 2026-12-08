@@ -136,11 +136,18 @@ export async function GET(request: Request) {
     // 4. Mint a Firebase Custom Token
     const customToken = await adminAuth.createCustomToken(uid);
 
-    // 5. Redirect to client-side success page to complete login
-    const redirectUrl = new URL('/auth/kakao/success', request.url);
-    redirectUrl.searchParams.set('token', customToken);
-
-    return NextResponse.redirect(redirectUrl);
+    // 5. Pass Custom Token via short-lived HttpOnly cookie (never in URL query string)
+    const redirectUrl = new URL('/ko/auth/kakao/success', request.url);
+    const response = NextResponse.redirect(redirectUrl);
+    response.cookies.set('kakao_custom_token', customToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/auth/kakao',
+      maxAge: 60,
+    });
+    response.cookies.delete('kakao_oauth_state');
+    return response;
 
   } catch (err: any) {
     console.error('Kakao callback processing error:', err);

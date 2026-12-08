@@ -11,18 +11,25 @@ import { doc, getDoc } from 'firebase/firestore';
 function SuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams.get('token');
+  const legacyToken = searchParams.get('token');
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!token) {
-      setError('인증 토큰이 없습니다. 다시 시도해 주세요.');
-      setTimeout(() => router.push('/auth/login'), 2000);
-      return;
-    }
-
     const completeLogin = async () => {
       try {
+        let token = legacyToken;
+        if (!token) {
+          const res = await fetch('/api/auth/kakao/token', {
+            method: 'POST',
+            credentials: 'same-origin',
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.token) {
+            throw new Error(data.error || '인증 토큰이 없습니다. 다시 시도해 주세요.');
+          }
+          token = data.token;
+        }
+
         const userCredential = await signInWithCustomToken(auth, token);
         const user = userCredential.user;
 
@@ -32,22 +39,22 @@ function SuccessContent() {
         if (docSnap.exists()) {
           const status = docSnap.data().status;
           if (status === 'approved') {
-            router.push('/');
+            router.replace('/');
           } else {
-            router.push('/dashboard/verify');
+            router.replace('/dashboard/verify');
           }
         } else {
-          router.push('/dashboard/verify');
+          router.replace('/dashboard/verify');
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error('Custom token sign in failed:', err);
-        setError('카카오 로그인 연동에 실패했습니다.');
-        setTimeout(() => router.push('/auth/login'), 2000);
+        setError(err?.message || '카카오 로그인 연동에 실패했습니다.');
+        setTimeout(() => router.replace('/auth/login'), 2000);
       }
     };
 
     completeLogin();
-  }, [token, router]);
+  }, [legacyToken, router]);
 
   return (
     <div className="min-h-screen bg-[#EDF2F7] flex items-center justify-center px-4">

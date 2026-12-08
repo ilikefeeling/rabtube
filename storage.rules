@@ -32,35 +32,36 @@ service firebase.storage {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
-    // 마켓 상품 이미지 (관리자 전용 업로드, 회원 읽기)
+    // 마켓 상품 이미지 (관리자 전용 업로드, 회원 읽기, SVG 차단)
     match /products/{fileName} {
       allow read: if request.auth != null;
       allow write: if request.auth != null
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin'
         && request.resource.size < 10 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
+        && request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif|avif)');
       allow delete: if false;
     }
 
-    // 썸네일: 본인 폴더에만 업로드, 회원 전체 읽기
+    // 썸네일: 본인 폴더에만 업로드, 회원 전체 읽기 (래스터 이미지 전용)
     match /thumbnails/{userId}/{fileName} {
       allow read: if request.auth != null;
       allow write: if request.auth != null
         && request.auth.uid == userId
         && request.resource.size < 10 * 1024 * 1024  // 10MB 제한
-        && request.resource.contentType.matches('image/.*');
+        && request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif|avif)');
       allow delete: if request.auth != null && request.auth.uid == userId;
     } match /thumbnails/{fileName} {
       allow read: if request.auth != null;
       allow write: if false;
     }
 
-    // 상품 등록 요청 이미지 첨부
+    // 상품 등록 요청 이미지 첨부 (신규 생성 전용 — 타인 파일 덮어쓰기·SVG 차단)
     match /product_requests/{fileName} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null
+      allow create: if request.auth != null
         && request.resource.size < 10 * 1024 * 1024  // 10MB 제한
-        && request.resource.contentType.matches('image/.*');
-      allow delete: if false;
+        && request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif|avif)');
+      allow update, delete: if false;
     }
   }
 }

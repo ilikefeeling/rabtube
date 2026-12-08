@@ -13,7 +13,11 @@ service cloud.firestore {
         isAdmin()
         || (
           request.auth.uid == userId
-          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'rejectionReason'])
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'rejectionReason', 'licensePurgedAt', 'licensePurgedBy'])
+          && (
+            resource.data.status != 'approved'
+            || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['licenseNumber', 'name', 'phoneNumber', 'ciValue', 'ciName', 'licenseUrl', 'email'])
+          )
           && (
             request.resource.data.status == resource.data.status
             || (resource.data.status in ['associate', 'rejected'] && request.resource.data.status == 'pending')
@@ -44,19 +48,30 @@ service cloud.firestore {
       allow create: if request.auth != null && isApproved()
         && request.resource.data.userId == request.auth.uid
         && (!request.resource.data.keys().hasAny(['price'])
-            || (request.resource.data.price is number && request.resource.data.price >= 10 && request.resource.data.price <= 10000));
+            || (request.resource.data.price is number && request.resource.data.price >= 10 && request.resource.data.price <= 10000))
+        && (request.resource.data.get('storageProvider', '') != 'r2'
+            || request.resource.data.get('storageKey', '').matches('^videos/' + request.auth.uid + '/[^.\\\\].*$'));
       allow update: if request.auth != null && (
         (
           resource.data.userId == request.auth.uid
           && request.resource.data.userId == resource.data.userId
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['price'])
               || (request.resource.data.price is number && request.resource.data.price >= 10 && request.resource.data.price <= 10000))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['storageKey', 'storageProvider'])
+              || request.resource.data.get('storageProvider', '') != 'r2'
+              || request.resource.data.get('storageKey', '').matches('^videos/' + request.auth.uid + '/[^.\\\\].*$'))
         )
         || (
           isApproved()
           && onlyUpdating(['likes', 'views', 'completions'])
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['views']) || request.resource.data.views == resource.data.views + 1)
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['completions']) || request.resource.data.completions == resource.data.completions + 1)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['likes'])
+              || (
+                request.resource.data.likes is list
+                && request.resource.data.likes.removeAll(resource.data.likes).hasOnly([request.auth.uid])
+                && resource.data.likes.removeAll(request.resource.data.likes).hasOnly([request.auth.uid])
+              ))
         )
       );
       allow delete: if request.auth != null
@@ -150,9 +165,22 @@ service cloud.firestore {
       allow read: if true;
       allow create: if request.auth != null && request.resource.data.requesterId == request.auth.uid;
       allow update: if request.auth != null && (
-        resource.data.requesterId == request.auth.uid 
-        || isAdmin() 
-        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoteCount', 'upvoterIds', 'updatedAt'])
+        isAdmin()
+        || (
+          resource.data.requesterId == request.auth.uid
+          && request.resource.data.requesterId == resource.data.requesterId
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'upvoteCount', 'upvoterIds'])
+        )
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoteCount', 'upvoterIds', 'updatedAt'])
+          && request.resource.data.upvoterIds is list
+          && request.resource.data.upvoterIds.removeAll(resource.data.upvoterIds).hasOnly([request.auth.uid])
+          && resource.data.upvoterIds.removeAll(request.resource.data.upvoterIds).hasOnly([request.auth.uid])
+          && (
+            request.resource.data.upvoteCount == resource.data.upvoteCount + 1
+            || request.resource.data.upvoteCount == resource.data.upvoteCount - 1
+          )
+        )
       );
       allow delete: if request.auth != null && (resource.data.requesterId == request.auth.uid || isAdmin());
     }
@@ -160,8 +188,22 @@ service cloud.firestore {
     // ── Video Drafts (AI 안경 · 모바일 48시간 임시 초안함) ──
     match /video_drafts/{draftId} {
       allow read: if request.auth != null && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if request.auth != null && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if request.auth != null && isApproved()
+        && request.resource.data.userId == request.auth.uid
+        && (request.resource.data.get('storageProvider', '') != 'r2'
+            || request.resource.data.get('storageKey', '').matches('^drafts/' + request.auth.uid + '/[^.\\\\].*$'));
+      allow update: if request.auth != null && (
+        isAdmin()
+        || (
+          isApproved()
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['storageKey', 'storageProvider'])
+              || request.resource.data.get('storageProvider', '') != 'r2'
+              || request.resource.data.get('storageKey', '').matches('^drafts/' + request.auth.uid + '/[^.\\\\].*$'))
+        )
+      );
+      allow delete: if request.auth != null && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // ── Waitlist (랜딩페이지 사전 등록 — 서버 API 전용) ──

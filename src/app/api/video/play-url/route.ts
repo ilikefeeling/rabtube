@@ -35,11 +35,15 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: '초안을 찾을 수 없습니다.' }, { status: 404 });
       }
       const draftData = draftSnap.data()!;
-      if (draftData.userId !== decoded.uid) {
-        const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
-        if (!userSnap.exists || userSnap.data()?.role !== 'admin') {
-          return NextResponse.json({ error: '초안 접근 권한이 없습니다.' }, { status: 403 });
-        }
+      const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
+      const userData = userSnap.exists ? userSnap.data()! : null;
+      const isAdmin = userData?.role === 'admin';
+      const isApproved = userData?.status === 'approved';
+      if (draftData.userId !== decoded.uid && !isAdmin) {
+        return NextResponse.json({ error: '초안 접근 권한이 없습니다.' }, { status: 403 });
+      }
+      if (!isApproved && !isAdmin) {
+        return NextResponse.json({ error: '치과의사 면허 승인 후 초안을 열람할 수 있습니다.' }, { status: 403 });
       }
       const expiresAtDate = draftData.expiresAt?.toDate ? draftData.expiresAt.toDate() : null;
       if (expiresAtDate && expiresAtDate.getTime() < Date.now()) {
@@ -48,11 +52,19 @@ export async function POST(req: NextRequest) {
       if (draftData.storageProvider !== 'r2' || !draftData.storageKey) {
         return NextResponse.json({ provider: 'firebase', playUrl: draftData.videoUrl || '' });
       }
+      const draftKey = String(draftData.storageKey);
+      if (
+        draftKey.includes('..') ||
+        draftKey.includes('\\') ||
+        !draftKey.startsWith(`drafts/${draftData.userId}/`)
+      ) {
+        return NextResponse.json({ error: '유효하지 않은 초안 storageKey입니다.' }, { status: 403 });
+      }
       if (!isR2Configured()) {
         return NextResponse.json({ error: 'R2 스토리지 미설정' }, { status: 503 });
       }
       const { playUrl, expiresInSec } = await createR2PresignedPlayUrl({
-        key: String(draftData.storageKey),
+        key: draftKey,
         expiresInSec: 900,
       });
       return NextResponse.json({ provider: 'r2', playUrl, expiresInSec });
@@ -111,8 +123,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const caseKey = String(caseData.storageKey);
+    if (
+      caseKey.includes('..') ||
+      caseKey.includes('\\') ||
+      !caseKey.startsWith(`videos/${caseData.userId}/`)
+    ) {
+      return NextResponse.json({ error: '유효하지 않은 영상 storageKey입니다.' }, { status: 403 });
+    }
+
     const { playUrl, expiresInSec } = await createR2PresignedPlayUrl({
-      key: String(caseData.storageKey),
+      key: caseKey,
       expiresInSec: 900, // 15분 단기 만료
     });
 

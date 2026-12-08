@@ -73,30 +73,16 @@ export async function POST(request: Request) {
     const userAgent = request.headers.get('user-agent')?.slice(0, 200) || '';
     const now = admin.firestore.FieldValue.serverTimestamp();
 
-    // 동일 이메일 중복 신청 확인 → 최신 정보로 업데이트
+    // 동일 이메일 중복 신청 시 기존 PII 덮어쓰기 및 가입 여부 노출(enumeration) 방지
     const existingSnap = await col.where('email', '==', email).limit(1).get();
 
     if (!existingSnap.empty) {
-      const existingDoc = existingSnap.docs[0]!;
-      await existingDoc.ref.update({
-        role,
-        name,
-        org,
-        phone,
-        phoneDigits,
-        source,
-        wantsAiGlasses,
-        updatedAt: now,
-      });
-
       return NextResponse.json({
         success: true,
-        id: existingDoc.id,
-        alreadyRegistered: true,
       });
     }
 
-    const docRef = await col.add({
+    await col.add({
       role,
       name,
       org,
@@ -114,8 +100,6 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: true,
-        id: docRef.id,
-        alreadyRegistered: false,
       },
       { status: 201 }
     );

@@ -172,8 +172,18 @@ export async function POST(req: NextRequest) {
     let deletedCount = 0;
     for (const docSnap of snap.docs) {
       const data = docSnap.data();
-      if (data.storageProvider === 'r2' && data.storageKey && isR2Configured()) {
-        await deleteR2Object(String(data.storageKey)).catch(() => {});
+      const draftKey = String(data.storageKey || '');
+      const ownerUid = String(data.userId || '');
+      if (
+        data.storageProvider === 'r2' &&
+        draftKey &&
+        ownerUid &&
+        !draftKey.includes('..') &&
+        !draftKey.includes('\\') &&
+        draftKey.startsWith(`drafts/${ownerUid}/`) &&
+        isR2Configured()
+      ) {
+        await deleteR2Object(draftKey).catch(() => {});
       }
       await docSnap.ref.delete();
       deletedCount++;

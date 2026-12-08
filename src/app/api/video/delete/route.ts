@@ -33,22 +33,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '유효하지 않은 storageKey입니다.' }, { status: 400 });
     }
 
-    // 소유자 또는 관리자 검증 (videos/ 또는 drafts/ 본인 경로)
+    // 소유자(videos/{uid}/ 또는 drafts/{uid}/ 본인 경로) 또는 관리자 전용
     let isAllowed =
       storageKey.startsWith(`videos/${decoded.uid}/`) ||
       storageKey.startsWith(`drafts/${decoded.uid}/`);
     if (!isAllowed) {
-      const [caseSnap, userSnap] = await Promise.all([
-        caseId ? adminDb.collection('cases').doc(caseId).get() : Promise.resolve(null),
-        adminDb.collection('users').doc(decoded.uid).get(),
-      ]);
-      const isAdmin = userSnap.exists && userSnap.data()?.role === 'admin';
-      const isCaseOwnerMatchingKey = Boolean(
-        caseSnap?.exists &&
-          caseSnap.data()?.userId === decoded.uid &&
-          caseSnap.data()?.storageKey === storageKey
-      );
-      if (isAdmin || isCaseOwnerMatchingKey) {
+      const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
+      if (userSnap.exists && userSnap.data()?.role === 'admin') {
         isAllowed = true;
       }
     }

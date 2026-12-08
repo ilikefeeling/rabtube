@@ -289,7 +289,12 @@ export default function AdminPage() {
 
   const handleDownloadWaitlistCsv = () => {
     const headers = ['등록일', '이름', '소속/병원', '역할', '연락처', '이메일', 'AI안경지원', '유입경로'];
-    const escapeCell = (v: string) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const escapeCell = (v: string) => {
+      const raw = String(v ?? '');
+      // Excel CSV 수식 인젝션(=, +, -, @, 탭/개행 선행) 중화
+      const safe = /^[\t\r\s]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const rows = filteredWaitlist.map((w) => [
       w.createdAt ? new Date(w.createdAt).toLocaleString('ko-KR') : '-',
       w.name,
