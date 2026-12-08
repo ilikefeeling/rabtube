@@ -78,23 +78,43 @@ export async function getOrCreateBalance(userId: string): Promise<PointBalance> 
 
 export async function getTransactions(
   userId: string,
-  limitCount = 30
+  limitCount = 100
 ): Promise<PointTransaction[]> {
-  const q = query(
-    collection(db, COL.TRANSACTIONS),
-    where('userId', '==', userId),
-    orderBy('createdAt', 'desc'),
-    limit(limitCount)
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map(d => ({
-    ...d.data(),
-    id: d.id,
-    createdAt: (d.data().createdAt as Timestamp)?.toDate() ?? new Date(),
-    confirmedAt: d.data().confirmedAt
-      ? (d.data().confirmedAt as Timestamp).toDate()
-      : undefined,
-  })) as PointTransaction[];
+  try {
+    const q = query(
+      collection(db, COL.TRANSACTIONS),
+      where('userId', '==', userId),
+      orderBy('createdAt', 'desc'),
+      limit(limitCount)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map(d => ({
+      ...d.data(),
+      id: d.id,
+      createdAt: (d.data().createdAt as Timestamp)?.toDate?.() ?? new Date(),
+      confirmedAt: d.data().confirmedAt
+        ? (d.data().confirmedAt as Timestamp).toDate?.()
+        : undefined,
+    })) as PointTransaction[];
+  } catch {
+    // Composite index fallback: query without orderBy and sort newest-first in memory
+    const qFallback = query(
+      collection(db, COL.TRANSACTIONS),
+      where('userId', '==', userId),
+      limit(limitCount)
+    );
+    const snap = await getDocs(qFallback);
+    return (
+      snap.docs.map(d => ({
+        ...d.data(),
+        id: d.id,
+        createdAt: (d.data().createdAt as Timestamp)?.toDate?.() ?? new Date(),
+        confirmedAt: d.data().confirmedAt
+          ? (d.data().confirmedAt as Timestamp).toDate?.()
+          : undefined,
+      })) as PointTransaction[]
+    ).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
 }
 
 /* ─────────────────────────────────────

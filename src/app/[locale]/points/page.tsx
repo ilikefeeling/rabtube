@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState, useCallback, Suspense } from 'react';
+import { useEffect, useState, useCallback, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import {
   ChevronLeft,
+  ChevronDown,
   TrendingUp,
   TrendingDown,
   Clock,
@@ -13,26 +14,26 @@ import {
   X,
   ArrowDownToLine,
   Building2,
+  Layers,
+  List,
 } from 'lucide-react';
 import {
   collection,
-  addDoc,
   query,
   where,
   orderBy,
   limit,
   getDocs,
-  serverTimestamp,
   Timestamp,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import PurchaseModal from '@/components/PurchaseModal';
 import { usePoints } from '@/hooks/usePoints';
 import { useAuth } from '@/lib/AuthContext';
-import { RAB_POLICY, RAB_EXCHANGE } from '@/types';
-import type { PointTxType } from '@/types';
+import { RAB_EXCHANGE } from '@/types';
+import type { PointTransaction } from '@/types';
 
-const EARN_TYPES: PointTxType[] = [
+const EARN_TYPES = new Set<string>([
   'SIGNUP_BONUS',
   'UPLOAD_REWARD',
   'UPLOAD_QUALITY_BONUS',
@@ -41,7 +42,28 @@ const EARN_TYPES: PointTxType[] = [
   'ADMIN_GRANT',
   'REPORT_REWARD',
   'RAB_PURCHASE',
-];
+  'CASHOUT_REFUND',
+]);
+
+const TX_FALLBACK_LABELS: Record<string, string> = {
+  SIGNUP_BONUS: '회원가입 보너스',
+  UPLOAD_REWARD: '케이스 업로드 보상',
+  UPLOAD_QUALITY_BONUS: '품질 보너스',
+  LIKE_RECEIVED: '좋아요 수신',
+  VIEW_SHARE: '시청료 수익 (70%)',
+  VIEW_SPEND: '임상 영상 시청',
+  DOWNLOAD_SPEND: '케이스 다운로드',
+  BOOST_SPEND: '피드 부스트',
+  ADMIN_GRANT: '관리자 지급',
+  ADMIN_DEDUCT: '관리자 차감',
+  REPORT_REWARD: '신고 기여 보상',
+  PENALTY_DEDUCT: '패널티 차감',
+  RAB_PURCHASE: 'RAB 충전',
+  UPLOAD_FEE_SPEND: '업로드 수수료',
+  CASHOUT_REQUEST: '수익 출금 신청',
+  CASHOUT_REFUND: '출금 반려 환불',
+  SHOP_PURCHASE: '마켓플레이스 구매',
+};
 
 const MIN_CASHOUT_RAB = 500;
 const CASHOUT_FEE_RATE = 0.05; // 5% 정산 수수료
@@ -60,6 +82,8 @@ const KOREAN_BANKS = [
   '우체국',
 ];
 
+type HistoryFilter = 'all' | 'earn' | 'charge' | 'spend';
+
 interface MyCashoutItem {
   id: string;
   rabAmount: number;
@@ -72,6 +96,14 @@ interface MyCashoutItem {
   status: 'pending' | 'processing' | 'completed' | 'rejected';
   rejectedReason?: string;
   createdAt: Date;
+}
+
+interface TxGroup {
+  type: string;
+  label: string;
+  totalAmount: number;
+  latestAt: Date;
+  items: PointTransaction[];
 }
 
 const CASHOUT_STATUS_MAP: Record<MyCashoutItem['status'], { label: string; cls: string }> = {
@@ -98,6 +130,11 @@ function PointsPageContent() {
   const [submittingCashout, setSubmittingCashout] = useState(false);
   const [cashoutError, setCashoutError] = useState('');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // 거래 내역 필터 · 드롭다운 묶어보기 상태
+  const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
+  const [groupMode, setGroupMode] = useState<'grouped' | 'flat'>('grouped');
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/auth/login');
@@ -137,7 +174,6 @@ function PointsPageContent() {
       });
       setCashouts(list);
     } catch {
-      // Composite index may not exist yet — fallback without orderBy
       try {
         const qFallback = query(
           collection(db, 'rab_cashouts'),
@@ -193,20 +229,76 @@ function PointsPageContent() {
     }
   }, [toast]);
 
-  const isEarn = (type: PointTxType) => EARN_TYPES.includes(type);
+  const isEarn = (type: string) => EARN_TYPES.has(type);
+
+  const getTxLabel = useCallback(
+    (type: string): string => {
+      const key = `tx_${type}`;
+      try {
+        if (typeof (t as any).has === 'function' && (t as any).has(key)) {
+          return t(key as any);
+        }
+      } catch {
+        // fallback below
+      }
+      return TX_FALLBACK_LABELS[type] || type;
+    },
+    [t]
+  );
 
   const formatDate = (d: Date) =>
     new Intl.DateTimeFormat('ko-KR', {
-      month: 'short',
-      day: 'numeric',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
+      hour12: false,
     }).format(d);
+
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter((tx) => {
+      const type = String(tx.type || '');
+      if (historyFilter === 'charge') return type === 'RAB_PURCHASE' || type === 'ADMIN_GRANT';
+      if (historyFilter === 'earn') return type === 'VIEW_SHARE' || type === 'UPLOAD_REWARD' || type === 'UPLOAD_QUALITY_BONUS' || type === 'SIGNUP_BONUS' || type === 'LIKE_RECEIVED' || type === 'REPORT_REWARD';
+      if (historyFilter === 'spend') return tx.amount < 0 || type === 'CASHOUT_REQUEST' || type === 'CASHOUT_REFUND' || type === 'SHOP_PURCHASE' || type === 'VIEW_SPEND';
+      return true;
+    });
+  }, [transactions, historyFilter]);
+
+  const groupedTransactions = useMemo<TxGroup[]>(() => {
+    const map = new Map<string, TxGroup>();
+    for (const tx of filteredTransactions) {
+      const typeKey = String(tx.type || 'OTHER');
+      const createdAt = tx.createdAt instanceof Date ? tx.createdAt : new Date();
+      const existing = map.get(typeKey);
+      if (existing) {
+        existing.items.push(tx);
+        existing.totalAmount += Number(tx.amount || 0);
+        if (createdAt.getTime() > existing.latestAt.getTime()) {
+          existing.latestAt = createdAt;
+        }
+      } else {
+        map.set(typeKey, {
+          type: typeKey,
+          label: getTxLabel(typeKey),
+          totalAmount: Number(tx.amount || 0),
+          latestAt: createdAt,
+          items: [tx],
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.latestAt.getTime() - a.latestAt.getTime());
+  }, [filteredTransactions, getTxLabel]);
+
+  const toggleGroup = (typeKey: string) => {
+    setOpenGroups((prev) => ({ ...prev, [typeKey]: !prev[typeKey] }));
+  };
 
   const availableRab = balance?.balance ?? 0;
   const earnedRab = balance?.earnedBalance ?? 0;
   const purchasedRab = balance?.purchasedBalance ?? Math.max(0, availableRab - earnedRab);
-  // 카드깡 차단: 크리에이터 정산 수익(earnedBalance)만 출금 가능 (신규 출금 신청 시 서버에서 즉시 에스크로 차감)
+  // 카드깡 차단: 크리에이터 정산 수익(earnedBalance)만 출금 가능
   const withdrawableRab = earnedRab;
   const computedFee = Math.round(cashoutRab * CASHOUT_FEE_RATE);
   const computedNetRab = Math.max(0, cashoutRab - computedFee);
@@ -273,36 +365,41 @@ function PointsPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#EDF2F7] relative">
+    <div className="min-h-screen bg-[#F4F0E8] relative">
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div className="flex items-center justify-between">
           <Link
             href="/my"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#516178] hover:text-[#0B1F3A] transition-colors"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
           >
             <ChevronLeft size={14} aria-hidden="true" />
             <span>크리에이터 스튜디오로 돌아가기</span>
           </Link>
         </div>
 
-        {/* Balance Cards */}
+        {/* 2-Account Split Balance Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="card p-5 space-y-3">
-            <p className="text-xs font-semibold text-[#516178]">{t('confirmed_balance')}</p>
+            <p className="text-xs font-bold text-[#475569]">총 보유 RAB</p>
             <div>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-[#0B1F3A] tabular-nums">
+                <span className="text-3xl font-extrabold text-[#0F172A] tabular-nums">
                   {availableRab.toLocaleString()}
                 </span>
                 <span className="text-sm font-bold text-amber-600">RAB</span>
               </div>
-              <div className="text-xs text-[#516178] font-medium mt-1 tabular-nums">
+              <div className="text-xs text-[#475569] font-medium mt-1 tabular-nums">
                 ≈ ${(availableRab * RAB_EXCHANGE.usdPerRab).toLocaleString('en-US', {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}{' '}
-                (약 {Math.round(availableRab * RAB_EXCHANGE.usdPerRab * 1400).toLocaleString()}원)
+                (약 {Math.round(availableRab * RAB_EXCHANGE.usdPerRab * RAB_EXCHANGE.fxKrwPerUsd).toLocaleString()}원)
               </div>
+            </div>
+
+            <div className="rounded-xl bg-[#F4F0E8]/80 border border-slate-900/10 px-3 py-2 flex items-center justify-between text-xs tabular-nums">
+              <span className="text-[#475569]">충전 잔액 (시청·마켓 전용)</span>
+              <span className="font-extrabold text-[#0F172A]">{purchasedRab.toLocaleString()} RAB</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 pt-1">
@@ -313,15 +410,15 @@ function PointsPageContent() {
                   setCashoutRab(Math.max(MIN_CASHOUT_RAB, Math.min(withdrawableRab, 1000)));
                   setShowCashout(true);
                 }}
-                className="bg-teal-700 hover:bg-teal-800 text-white flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="btn-primary flex items-center justify-center gap-1.5 !py-2 !px-3 text-xs font-bold"
               >
                 <ArrowDownToLine size={14} aria-hidden="true" />
-                <span>수익 출금 ({withdrawableRab.toLocaleString()} RAB)</span>
+                <span>수익 출금</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowPurchase(true)}
-                className="bg-[#0B1F3A] hover:bg-[#132E52] text-white flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="btn-secondary flex items-center justify-center gap-1.5 !py-2 !px-3 text-xs font-bold"
               >
                 <CreditCard size={14} aria-hidden="true" />
                 <span>{t('btn_charge')}</span>
@@ -331,25 +428,27 @@ function PointsPageContent() {
 
           <div className="card p-5 flex flex-col justify-between">
             <div>
-              <p className="text-xs font-semibold text-[#516178] mb-2">{t('pending_balance')}</p>
+              <p className="text-xs font-bold text-[#0F766E] mb-2">출금 가능 크리에이터 수익 (70% 정산)</p>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-[#516178] tabular-nums">
-                  {(balance?.pendingBalance ?? 0).toLocaleString()}
+                <span className="text-3xl font-extrabold text-[#0F766E] tabular-nums">
+                  {withdrawableRab.toLocaleString()}
                 </span>
-                <span className="text-sm font-bold text-slate-400">RAB</span>
+                <span className="text-sm font-bold text-teal-600">RAB</span>
               </div>
-              <p className="text-xs text-[#64748B] mt-2">{t('pending_desc')}</p>
+              <p className="text-xs text-[#64748B] mt-2 leading-relaxed">
+                동료 치과의사의 영상 시청료 70%가 즉시 적립됩니다. (충전 잔액은 카드깡 방지를 위해 출금 불가)
+              </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-4 mt-4 border-t border-[#CBD5E1] text-xs tabular-nums">
+            <div className="grid grid-cols-2 gap-3 pt-4 mt-4 border-t border-slate-900/10 text-xs tabular-nums">
               <div>
-                <p className="text-[#516178]">{t('total_earned')}</p>
+                <p className="text-[#475569]">{t('total_earned')}</p>
                 <p className="font-extrabold text-teal-700 mt-0.5">
                   +{(balance?.totalEarned ?? 0).toLocaleString()} RAB
                 </p>
               </div>
               <div>
-                <p className="text-[#516178]">{t('total_spent')}</p>
+                <p className="text-[#475569]">{t('total_spent')}</p>
                 <p className="font-extrabold text-rose-600 mt-0.5">
                   -{(balance?.totalSpent ?? 0).toLocaleString()} RAB
                 </p>
@@ -358,17 +457,17 @@ function PointsPageContent() {
           </div>
         </div>
 
-        {/* My Cashout Requests (Creator Settlement Status) */}
+        {/* My Cashout Requests */}
         {cashouts.length > 0 && (
           <div className="card">
-            <div className="px-5 py-3.5 border-b border-[#CBD5E1] flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#0B1F3A] inline-flex items-center gap-1.5">
+            <div className="px-5 py-3.5 border-b border-slate-900/10 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#0F172A] inline-flex items-center gap-1.5">
                 <Building2 size={15} className="text-teal-700" aria-hidden="true" />
                 <span>내 수익 출금 신청 내역</span>
               </h2>
-              <span className="text-xs text-[#516178] tabular-nums">{cashouts.length}건</span>
+              <span className="text-xs text-[#475569] tabular-nums">{cashouts.length}건</span>
             </div>
-            <div className="divide-y divide-[#CBD5E1]/70">
+            <div className="divide-y divide-slate-900/10">
               {cashouts.map((c) => {
                 const st = CASHOUT_STATUS_MAP[c.status] || CASHOUT_STATUS_MAP.pending;
                 return (
@@ -380,11 +479,11 @@ function PointsPageContent() {
                         >
                           {st.label}
                         </span>
-                        <span className="text-xs font-bold text-[#0B1F3A] tabular-nums">
+                        <span className="text-xs font-bold text-[#0F172A] tabular-nums">
                           {c.rabAmount.toLocaleString()} RAB → 약 {c.krwAmount.toLocaleString()}원
                         </span>
                       </div>
-                      <p className="text-xs text-[#516178] mt-1 truncate">
+                      <p className="text-xs text-[#475569] mt-1 truncate">
                         {c.bankName} {c.accountNo} ({c.accountHolder}) · {formatDate(c.createdAt)}
                       </p>
                       {c.rejectedReason && (
@@ -398,63 +497,201 @@ function PointsPageContent() {
           </div>
         )}
 
-        {/* Policy Info */}
+        {/* Updated Policy Info (Aligned with Zero Free-RAB Deficit Policy) */}
         <div className="card p-5">
-          <p className="text-xs font-bold text-[#0B1F3A] mb-3">{t('policy_title')}</p>
+          <p className="text-xs font-bold text-[#0F172A] mb-3">RAB 정산 · 이용 정책 안내</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
             {[
-              [t('pol_signup'), `+${RAB_POLICY.SIGNUP_BONUS} RAB`],
-              [t('pol_upload'), `+${RAB_POLICY.UPLOAD_BASE}~${RAB_POLICY.UPLOAD_BASE + RAB_POLICY.UPLOAD_QUALITY_MAX} RAB`],
-              [t('pol_like'), `+${RAB_POLICY.LIKE_REWARD} RAB`],
-              ['업로드 수수료', '0 RAB (무료)'],
-              [t('pol_share'), t('pol_share_desc')],
-              ['최소 출금 신청', `${MIN_CASHOUT_RAB.toLocaleString()} RAB (수수료 5%)`],
+              ['업로드 수수료 · 월정액', '0 RAB (무료 · 구독 없음)'],
+              ['영상 시청 가격 설정', '10 ~ 10,000 RAB (업로더 자율)'],
+              ['크리에이터 수익 배분', '시청료의 70% 즉시 적립'],
+              ['충전 단가 (할인 0%)', '$0.01988 / RAB (시청·마켓 전용)'],
+              ['수익 출금 (현금 정산)', `최소 ${MIN_CASHOUT_RAB.toLocaleString()} RAB (수수료 5%)`],
+              ['AI 안경 무료 임대', '업로드 10건(유료 5건)·30분 이상'],
             ].map(([k, v]) => (
-              <div key={k} className="flex justify-between text-xs py-1 border-b border-[#E5EAF0]">
-                <span className="text-[#516178]">{k}</span>
-                <span className="font-bold text-[#0B1F3A] tabular-nums">{v}</span>
+              <div key={k} className="flex justify-between gap-2 text-xs py-1.5 border-b border-slate-900/8">
+                <span className="text-[#475569]">{k}</span>
+                <span className="font-bold text-[#0F172A] tabular-nums text-right">{v}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Transaction History */}
+        {/* Transaction History (Grouped Dropdown Default + Flat Toggle + Category Filter) */}
         <div className="card overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#CBD5E1] flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#0B1F3A]">{t('history_title')}</h2>
-            <span className="text-xs text-[#516178] tabular-nums">
-              {t('history_count', { count: transactions.length })}
-            </span>
+          <div className="px-5 py-3.5 border-b border-slate-900/10 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-[#0F172A]">{t('history_title')}</h2>
+              <span className="text-xs text-[#475569] tabular-nums">
+                {t('history_count', { count: filteredTransactions.length })}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 bg-[#F4F0E8] p-0.5 rounded-lg border border-slate-900/10">
+              <button
+                type="button"
+                onClick={() => setGroupMode('grouped')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                  groupMode === 'grouped' ? 'bg-white text-[#0F766E] shadow-sm' : 'text-[#475569]'
+                }`}
+              >
+                <Layers size={12} aria-hidden="true" />
+                <span>항목별 묶기</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGroupMode('flat')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                  groupMode === 'flat' ? 'bg-white text-[#0F766E] shadow-sm' : 'text-[#475569]'
+                }`}
+              >
+                <List size={12} aria-hidden="true" />
+                <span>최신순</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Filter Tabs */}
+          <div className="px-5 py-2.5 bg-[#FCFAF6] border-b border-slate-900/8 flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
+            {([
+              ['all', '전체'],
+              ['earn', '시청 수익'],
+              ['charge', '충전'],
+              ['spend', '사용·출금'],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setHistoryFilter(key)}
+                className={`px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+                  historyFilter === key
+                    ? 'bg-[#0F766E] text-white'
+                    : 'bg-white border border-slate-900/12 text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="w-5 h-5 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+              <div className="w-5 h-5 border-2 border-teal-700 border-t-transparent rounded-full animate-spin" />
             </div>
-          ) : transactions.length === 0 ? (
-            <div className="flex flex-col items-center py-14 text-[#516178]">
-              <p className="text-sm font-semibold">아직 {t('history_title')}이 없습니다</p>
-              <p className="text-xs mt-1 text-[#64748B]">{t('empty_desc')}</p>
+          ) : filteredTransactions.length === 0 ? (
+            <div className="flex flex-col items-center py-14 text-[#475569]">
+              <p className="text-sm font-semibold">해당하는 {t('history_title')}이 없습니다</p>
+              <p className="text-xs mt-1 text-[#64748B]">
+                영상을 업로드해 동료 치과의사가 시청하면 70% 수익이 즉시 정산됩니다.
+              </p>
+            </div>
+          ) : groupMode === 'grouped' ? (
+            <div className="divide-y divide-slate-900/10">
+              {groupedTransactions.map((grp) => {
+                const isOpen = Boolean(openGroups[grp.type]);
+                const positive = grp.totalAmount >= 0;
+                return (
+                  <div key={grp.type}>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => toggleGroup(grp.type)}
+                      className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-[#FCFAF6] transition-colors text-left cursor-pointer"
+                    >
+                      <div
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                          positive ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'
+                        }`}
+                      >
+                        {positive ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-bold text-[#0F172A] truncate">{grp.label}</p>
+                          <span className="px-2 py-0.5 rounded-full bg-[#F4F0E8] border border-slate-900/10 text-[11px] font-bold text-[#334155] tabular-nums">
+                            {grp.items.length}건
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                          최근 거래: {formatDate(grp.latestAt)}
+                        </p>
+                      </div>
+
+                      <div className="text-right shrink-0 tabular-nums mr-1">
+                        <p className={`text-sm font-extrabold ${positive ? 'text-teal-700' : 'text-rose-600'}`}>
+                          {grp.totalAmount > 0 ? '+' : ''}
+                          {grp.totalAmount.toLocaleString()} RAB
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {isOpen ? '접기' : '상세 펼치기'}
+                        </p>
+                      </div>
+
+                      <ChevronDown
+                        size={16}
+                        aria-hidden="true"
+                        className={`text-slate-400 shrink-0 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180 text-[#0F766E]' : ''
+                        }`}
+                      />
+                    </button>
+
+                    {isOpen && (
+                      <div className="bg-[#FCFAF6] border-t border-slate-900/8 divide-y divide-slate-900/8">
+                        {grp.items.map((tx) => (
+                          <div key={tx.id} className="flex items-center justify-between gap-3 pl-14 pr-5 py-2.5 text-xs">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <p className="font-semibold text-[#0F172A] truncate">{tx.description || grp.label}</p>
+                                {tx.status === 'pending' && (
+                                  <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
+                                    {t('status_pending')}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
+                                {formatDate(tx.createdAt instanceof Date ? tx.createdAt : new Date())}
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0 tabular-nums">
+                              <p className={`font-extrabold ${tx.amount >= 0 ? 'text-teal-700' : 'text-rose-600'}`}>
+                                {tx.amount > 0 ? '+' : ''}
+                                {tx.amount.toLocaleString()} RAB
+                              </p>
+                              <p className="text-[11px] text-slate-400">
+                                {t('balance_after', {
+                                  amount: (tx.balanceAfter ?? tx.amount ?? 0).toLocaleString(),
+                                })}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           ) : (
-            <div className="divide-y divide-[#CBD5E1]/70">
-              {transactions.map((tx) => (
+            <div className="divide-y divide-slate-900/10">
+              {filteredTransactions.map((tx) => (
                 <div
                   key={tx.id}
-                  className="flex items-center gap-3 px-5 py-3.5 hover:bg-[#F8FAFC] transition-colors"
+                  className="flex items-center gap-3 px-5 py-3.5 hover:bg-[#FCFAF6] transition-colors"
                 >
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                       tx.status === 'pending'
                         ? 'bg-amber-50'
-                        : isEarn(tx.type)
+                        : isEarn(String(tx.type))
                         ? 'bg-teal-50'
                         : 'bg-rose-50'
                     }`}
                   >
                     {tx.status === 'pending' ? (
                       <Clock size={14} className="text-amber-600" aria-hidden="true" />
-                    ) : isEarn(tx.type) ? (
+                    ) : isEarn(String(tx.type)) ? (
                       <TrendingUp size={14} className="text-teal-700" aria-hidden="true" />
                     ) : (
                       <TrendingDown size={14} className="text-rose-600" aria-hidden="true" />
@@ -463,8 +700,8 @@ function PointsPageContent() {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-[#0B1F3A] truncate">
-                        {t(`tx_${tx.type}` as any)}
+                      <p className="text-sm font-semibold text-[#0F172A] truncate">
+                        {getTxLabel(String(tx.type))}
                       </p>
                       {tx.status === 'pending' && (
                         <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
@@ -472,7 +709,7 @@ function PointsPageContent() {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#516178] mt-0.5 truncate">{tx.description}</p>
+                    <p className="text-xs text-[#475569] mt-0.5 truncate">{tx.description}</p>
                     <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
                       {formatDate(tx.createdAt instanceof Date ? tx.createdAt : new Date())}
                     </p>
@@ -510,18 +747,19 @@ function PointsPageContent() {
           role="dialog"
           aria-modal="true"
           aria-label="수익 출금 신청"
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0B1F3A]/55 backdrop-blur-[2px] p-4 overscroll-contain"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4 overscroll-contain"
           onClick={() => setShowCashout(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-2xl border-2 border-[#94A3B8] shadow-2xl overflow-hidden"
+            className="w-full max-w-md bg-white rounded-2xl border border-slate-900/15 shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b-2 border-[#CBD5E1] flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-slate-900/10 flex items-center justify-between">
               <div>
-                <h2 className="text-base font-extrabold text-[#0B1F3A]">수익 출금(정산) 신청</h2>
-                <p className="text-xs text-[#516178] mt-0.5 tabular-nums">
-                  출금 가능 잔액: <strong>{availableRab.toLocaleString()} RAB</strong>
+                <h2 className="text-base font-extrabold text-[#0F172A]">수익 출금(정산) 신청</h2>
+                <p className="text-xs text-[#475569] mt-0.5 tabular-nums">
+                  출금 가능 수익: <strong className="text-[#0F766E]">{withdrawableRab.toLocaleString()} RAB</strong>
+                  <span className="text-slate-400 ml-1.5">(충전 잔액 출금 불가)</span>
                 </p>
               </div>
               <button
@@ -542,19 +780,19 @@ function PointsPageContent() {
                 <input
                   type="number"
                   min={MIN_CASHOUT_RAB}
-                  max={Math.max(MIN_CASHOUT_RAB, availableRab)}
+                  max={Math.max(MIN_CASHOUT_RAB, withdrawableRab)}
                   step={100}
                   value={cashoutRab}
                   onChange={(e) => setCashoutRab(Math.max(0, Number(e.target.value)))}
                   className="input-field font-bold tabular-nums"
                   required
                 />
-                <div className="mt-2 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] p-3 text-xs space-y-1 tabular-nums">
-                  <div className="flex justify-between text-[#516178]">
+                <div className="mt-2 rounded-xl bg-[#F4F0E8]/80 border border-slate-900/10 p-3 text-xs space-y-1 tabular-nums">
+                  <div className="flex justify-between text-[#475569]">
                     <span>정산 수수료 (5%)</span>
                     <span>-{computedFee.toLocaleString()} RAB</span>
                   </div>
-                  <div className="flex justify-between font-bold text-[#0B1F3A]">
+                  <div className="flex justify-between font-bold text-[#0F172A]">
                     <span>예상 실수령액</span>
                     <span className="text-teal-700">
                       {computedNetRab.toLocaleString()} RAB (약 {computedKrw.toLocaleString()}원)
@@ -619,8 +857,8 @@ function PointsPageContent() {
                 </button>
                 <button
                   type="submit"
-                  disabled={submittingCashout || availableRab < MIN_CASHOUT_RAB}
-                  className="btn-teal flex-1"
+                  disabled={submittingCashout || withdrawableRab < MIN_CASHOUT_RAB}
+                  className="btn-primary flex-1"
                 >
                   {submittingCashout ? '신청 중…' : '출금 신청하기'}
                 </button>
@@ -635,7 +873,7 @@ function PointsPageContent() {
       )}
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-white shadow-2xl rounded-2xl border-2 border-[#94A3B8] p-4 flex items-center gap-3 max-w-sm">
+        <div className="fixed bottom-6 right-6 z-50 bg-white shadow-2xl rounded-2xl border border-slate-900/15 p-4 flex items-center gap-3 max-w-sm">
           <div
             className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
               toast.type === 'success' ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'
@@ -644,13 +882,13 @@ function PointsPageContent() {
             {toast.type === 'success' ? <TrendingUp size={16} /> : <X size={16} />}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-[#0B1F3A] leading-snug">{toast.message}</p>
+            <p className="text-xs font-bold text-[#0F172A] leading-snug">{toast.message}</p>
           </div>
           <button
             type="button"
             aria-label="알림 닫기"
             onClick={() => setToast(null)}
-            className="text-slate-400 hover:text-[#0B1F3A] p-1 rounded-full cursor-pointer"
+            className="text-slate-400 hover:text-[#0F172A] p-1 rounded-full cursor-pointer"
           >
             <X size={14} />
           </button>
@@ -664,8 +902,8 @@ export default function PointsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#EDF2F7] flex items-center justify-center">
-          <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen bg-[#F4F0E8] flex items-center justify-center">
+          <div className="w-6 h-6 border-2 border-teal-700 border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

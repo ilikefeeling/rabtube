@@ -22,7 +22,7 @@ export function usePoints() {
       await confirmPendingTransactions(user.uid);
       const [bal, txs] = await Promise.all([
         getOrCreateBalance(user.uid),
-        getTransactions(user.uid, 30),
+        getTransactions(user.uid, 100),
       ]);
       setBalance(bal);
       setTransactions(txs);
