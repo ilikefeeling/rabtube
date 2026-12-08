@@ -17,7 +17,7 @@ function SuccessContent() {
   useEffect(() => {
     const completeLogin = async () => {
       try {
-        let token = legacyToken;
+        let token: string = legacyToken ?? '';
         if (!token) {
           const res = await fetch('/api/auth/kakao/token', {
             method: 'POST',
@@ -27,7 +27,7 @@ function SuccessContent() {
           if (!res.ok || !data.token) {
             throw new Error(data.error || '인증 토큰이 없습니다. 다시 시도해 주세요.');
           }
-          token = data.token;
+          token = String(data.token);
         }
 
         const userCredential = await signInWithCustomToken(auth, token);
