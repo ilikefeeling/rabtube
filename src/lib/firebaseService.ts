@@ -1,6 +1,6 @@
 import {
   collection, doc, addDoc, updateDoc, getDoc, getDocs, deleteDoc, setDoc,
-  query, where, orderBy, limit, increment,
+  query, where, orderBy, limit, increment, getCountFromServer,
   arrayUnion, arrayRemove, serverTimestamp, Timestamp,
 } from 'firebase/firestore';
 import {
@@ -15,6 +15,7 @@ import type { CaseVideo, UserProfile, UploadProgress } from '@/types';
 export const COLLECTIONS = {
   USERS: 'users',
   CASES: 'cases',
+  CREATOR_SUBSCRIPTIONS: 'creator_subscriptions',
 } as const;
 
 /* ─────────────── USER ─────────────── */
@@ -228,6 +229,65 @@ export async function toggleLike(
   if (!isLiked && uploaderUserId && uploaderUserId !== userId) {
     awardLikeReward(uploaderUserId, userId, caseId).catch(console.error);
   }
+}
+
+/* ─────────────── CREATOR SUBSCRIPTIONS (무료 채널 구독) ─────────────── */
+
+export async function getCreatorSubscriptionState(
+  followerId: string | null,
+  creatorId: string
+): Promise<{ isSubscribed: boolean; subscriberCount: number }> {
+  if (!creatorId) return { isSubscribed: false, subscriberCount: 0 };
+  const countQ = query(
+    collection(db, COLLECTIONS.CREATOR_SUBSCRIPTIONS),
+    where('creatorId', '==', creatorId)
+  );
+  const [countSnap, subSnap] = await Promise.all([
+    getCountFromServer(countQ).catch(() => null),
+    followerId && followerId !== creatorId
+      ? getDoc(doc(db, COLLECTIONS.CREATOR_SUBSCRIPTIONS, `${followerId}_${creatorId}`)).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  return {
+    isSubscribed: Boolean(subSnap && subSnap.exists()),
+    subscriberCount: countSnap ? countSnap.data().count : 0,
+  };
+}
+
+export async function toggleCreatorSubscription(
+  followerId: string,
+  creatorId: string,
+  isSubscribed: boolean,
+  creatorName?: string,
+  creatorHospital?: string
+): Promise<boolean> {
+  if (!followerId || !creatorId || followerId === creatorId) return isSubscribed;
+  const subRef = doc(db, COLLECTIONS.CREATOR_SUBSCRIPTIONS, `${followerId}_${creatorId}`);
+  if (isSubscribed) {
+    await deleteDoc(subRef);
+    return false;
+  }
+  await setDoc(subRef, {
+    followerId,
+    creatorId,
+    creatorName: creatorName || '',
+    creatorHospital: creatorHospital || '',
+    createdAt: serverTimestamp(),
+  });
+  return true;
+}
+
+export async function getSubscribedCreatorIds(followerId: string): Promise<string[]> {
+  if (!followerId) return [];
+  const q = query(
+    collection(db, COLLECTIONS.CREATOR_SUBSCRIPTIONS),
+    where('followerId', '==', followerId),
+    limit(200)
+  );
+  const snap = await getDocs(q);
+  return snap.docs
+    .map((d) => String(d.data().creatorId || ''))
+    .filter(Boolean);
 }
 
 /* ─────────────── UPLOAD ─────────────── */

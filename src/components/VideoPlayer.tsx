@@ -21,7 +21,13 @@ import {
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/AuthContext';
-import { toggleLike, incrementViews, incrementCompletions } from '@/lib/firebaseService';
+import {
+  toggleLike,
+  incrementViews,
+  incrementCompletions,
+  getCreatorSubscriptionState,
+  toggleCreatorSubscription,
+} from '@/lib/firebaseService';
 import { processViewPayment } from '@/lib/pointService';
 import { resolvePlayableVideoUrl } from '@/lib/videoStorageProvider';
 import { formatTimeSec } from '@/lib/videoGate';
@@ -74,6 +80,10 @@ export default function VideoPlayer({ video, onClose }: Props) {
 
   const [likes, setLikes] = useState<string[]>(video.likes ?? []);
   const liked = user ? likes.includes(user.uid) : false;
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [subscriberCount, setSubscriberCount] = useState<number>(0);
+  const [subBusy, setSubBusy] = useState(false);
+  const isOwnVideo = Boolean(user && user.uid === video.userId);
 
   const [isLoading, setIsLoading] = useState(true);
   const [videoError, setVideoError] = useState<string | null>(null);
@@ -370,11 +380,55 @@ export default function VideoPlayer({ video, onClose }: Props) {
     [subtitleMode, enCues, currentTime]
   );
 
+  useEffect(() => {
+    let active = true;
+    if (!user || !video.userId) return;
+    getCreatorSubscriptionState(user.uid, video.userId)
+      .then((res) => {
+        if (!active) return;
+        setIsSubscribed(res.isSubscribed);
+        setSubscriberCount(res.subscriberCount);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user, video.userId]);
+
   const handleLike = async () => {
     if (!user) return;
+    const prevLikes = likes;
     const newLikes = liked ? likes.filter((id) => id !== user.uid) : [...likes, user.uid];
     setLikes(newLikes);
-    await toggleLike(video.id, user.uid, liked, video.userId);
+    try {
+      await toggleLike(video.id, user.uid, liked, video.userId);
+    } catch {
+      setLikes(prevLikes);
+    }
+  };
+
+  const handleSubscribe = async () => {
+    if (!user || isOwnVideo || subBusy) return;
+    const prevSub = isSubscribed;
+    const prevCount = subscriberCount;
+    setSubBusy(true);
+    setIsSubscribed(!prevSub);
+    setSubscriberCount(Math.max(0, prevCount + (prevSub ? -1 : 1)));
+    try {
+      const next = await toggleCreatorSubscription(
+        user.uid,
+        video.userId,
+        prevSub,
+        video.userProfile.name,
+        video.userProfile.hospital
+      );
+      setIsSubscribed(next);
+    } catch {
+      setIsSubscribed(prevSub);
+      setSubscriberCount(prevCount);
+    } finally {
+      setSubBusy(false);
+    }
   };
 
   const catStyle = CAT_STYLES[video.category] ?? 'bg-slate-50 text-slate-600';
@@ -835,19 +889,44 @@ export default function VideoPlayer({ video, onClose }: Props) {
               </div>
             )}
 
-            {/* Footer */}
-            <div className="flex items-center gap-3 border-t border-slate-50 pt-3">
-              <div className="w-9 h-9 rounded-full bg-slate-700 text-blue-300 text-sm font-semibold flex items-center justify-center shrink-0">
+            {/* Footer: 업로더 채널 구독 + 좋아요 */}
+            <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3.5">
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0F766E] to-[#0D9488] text-white text-sm font-bold flex items-center justify-center shrink-0">
                 {video.userProfile.name.slice(0, 1)}
               </div>
-              <div>
-                <p className="text-sm font-medium text-slate-800">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#0F172A] truncate">
                   {t('doctor', { name: video.userProfile.name })}
                 </p>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500 truncate">
                   {video.userProfile.hospital} · {video.userProfile.region}
+                  <span className="ml-1.5 text-teal-700 font-semibold">
+                    · {locale === 'en' ? `${subscriberCount.toLocaleString()} subscribers` : `구독자 ${subscriberCount.toLocaleString()}명`}
+                  </span>
                 </p>
               </div>
+              {!isOwnVideo && user && (
+                <button
+                  type="button"
+                  disabled={subBusy}
+                  onClick={handleSubscribe}
+                  title={locale === 'en' ? 'Free creator channel subscription' : '무료 채널 구독 (새 영상 모아보기)'}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer disabled:opacity-60 ${
+                    isSubscribed
+                      ? 'bg-[#F4F0E8] border border-slate-900/15 text-[#0F172A] hover:bg-slate-200/70'
+                      : 'text-white shadow-sm hover:brightness-105'
+                  }`}
+                  style={
+                    !isSubscribed
+                      ? { background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)' }
+                      : undefined
+                  }
+                >
+                  {isSubscribed
+                    ? (locale === 'en' ? 'Subscribed ✓' : '구독 중 ✓')
+                    : (locale === 'en' ? 'Subscribe' : '구독')}
+                </button>
+              )}
               <div className="ml-auto flex items-center gap-2">
                 <span className="flex items-center gap-1 text-xs text-slate-400">
                   <Eye size={13} />
@@ -856,14 +935,15 @@ export default function VideoPlayer({ video, onClose }: Props) {
                 <button
                   type="button"
                   onClick={handleLike}
-                  className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all cursor-pointer ${
+                  aria-pressed={liked}
+                  className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-all cursor-pointer ${
                     liked
-                      ? 'bg-teal-50 border-teal-200 text-teal-700'
-                      : 'bg-white border-slate-200 text-slate-500 hover:border-teal-200'
+                      ? 'bg-rose-50 border-rose-200 text-rose-600'
+                      : 'bg-white border-slate-200 text-slate-600 hover:border-rose-200 hover:text-rose-600'
                   }`}
                 >
                   <Heart size={13} fill={liked ? 'currentColor' : 'none'} />
-                  {likes.length}
+                  <span>{likes.length}</span>
                 </button>
               </div>
             </div>

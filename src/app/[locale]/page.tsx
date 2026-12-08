@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Film, Gift, ArrowUpRight, Plus } from 'lucide-react';
+import { Film, Gift, ArrowUpRight, Plus, Heart, Users } from 'lucide-react';
 import VideoCard from '@/components/VideoCard';
 import VideoPlayer from '@/components/VideoPlayer';
 import LoginPromptModal from '@/components/LoginPromptModal';
-import { getCases } from '@/lib/firebaseService';
+import { getCases, getSubscribedCreatorIds } from '@/lib/firebaseService';
 import { useAuth } from '@/lib/AuthContext';
 import type { CaseVideo } from '@/types';
 import { useTranslations } from 'next-intl';
@@ -18,6 +18,8 @@ export default function HomePage() {
   const router = useRouter();
   const [cases, setCases] = useState<CaseVideo[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>('전체');
+  const [feedScope, setFeedScope] = useState<'all' | 'subscribed' | 'liked'>('all');
+  const [subscribedIds, setSubscribedIds] = useState<string[]>([]);
   const [loadingCases, setLoadingCases] = useState(true);
   const [selectedVideo, setSelectedVideo] = useState<CaseVideo | null>(null);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
@@ -47,6 +49,23 @@ export default function HomePage() {
     loadCases(activeCategory);
   }, [activeCategory, mounted]);
 
+  useEffect(() => {
+    if (!user) {
+      setSubscribedIds([]);
+      setFeedScope('all');
+      return;
+    }
+    getSubscribedCreatorIds(user.uid)
+      .then(setSubscribedIds)
+      .catch(() => setSubscribedIds([]));
+  }, [user, selectedVideo]);
+
+  const visibleCases = cases.filter((c) => {
+    if (feedScope === 'subscribed') return subscribedIds.includes(c.userId);
+    if (feedScope === 'liked') return Boolean(user && Array.isArray(c.likes) && c.likes.includes(user.uid));
+    return true;
+  });
+
   const loadCases = async (cat: string) => {
     setLoadingCases(true);
     try {
@@ -69,32 +88,32 @@ export default function HomePage() {
 
   if (!mounted || authLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[calc(100vh-56px)] bg-[#EDF2F7]">
-        <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+      <div className="flex items-center justify-center min-h-[calc(100vh-56px)] bg-[#F4F0E8]">
+        <div className="w-6 h-6 border-2 border-teal-700 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="bg-[#EDF2F7] flex flex-col min-h-full">
-      {/* Editorial Deep Navy Banner for Visitors (Single Bold Focal Point) */}
+    <div className="bg-[#F4F0E8] flex flex-col min-h-full">
+      {/* Editorial Daylight Banner for Visitors */}
       {!user && (
-        <section className="bg-[#0B1F3A] text-white px-4 sm:px-6 py-5 border-b border-slate-800">
+        <section className="editorial-linen text-[#0F172A] px-4 sm:px-6 py-5 border-b border-slate-900/10">
           <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-teal-400" aria-hidden="true" />
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0F766E]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E]" aria-hidden="true" />
                 <span>면허 인증 치과의사 전용 임상 영상 아카이브</span>
               </div>
-              <h1 className="text-lg sm:text-xl font-extrabold tracking-[-0.02em] text-white">
-                {t('banner_title')} <span className="text-teal-300">RabTube</span>
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-[-0.02em] text-[#0F172A]">
+                {t('banner_title')} <span className="text-[#0F766E]">RabTube</span>
               </h1>
-              <p className="text-xs sm:text-sm text-slate-300">{t('banner_desc')}</p>
+              <p className="text-xs sm:text-sm text-[#475569]">{t('banner_desc')}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <a
-                href="/landing.html?event=ai-glasses#waitlist"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0B1F3A] font-bold text-xs sm:text-sm transition-colors"
+                href="/landing-v3.html#waitlist"
+                className="btn-primary inline-flex items-center gap-1.5 !px-4 !py-2.5 text-xs sm:text-sm"
               >
                 <Gift size={15} aria-hidden="true" />
                 <span>AI 안경 무료 임대 지원</span>
@@ -103,7 +122,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => router.push('/auth/login')}
-                className="px-4 py-2.5 bg-white hover:bg-slate-100 text-[#0B1F3A] rounded-xl font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                className="btn-secondary !px-4 !py-2.5 text-xs sm:text-sm"
               >
                 {t('banner_btn')}
               </button>
@@ -112,14 +131,48 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Sticky Category Filter Bar */}
-      <div className="bg-white/95 backdrop-blur-sm sticky top-0 z-30 border-b-2 border-[#CBD5E1]">
+      {/* Sticky Category + Subscribed/Liked Filter Bar */}
+      <div className="bg-[#FCFAF6]/92 backdrop-blur-md sticky top-0 z-30 border-b border-slate-900/10">
         <div className="px-4 sm:px-6 py-2.5">
           <div
             role="tablist"
             aria-label="임상 과목 필터"
             className="flex items-center gap-2 overflow-x-auto scrollbar-hide"
           >
+            {user && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setFeedScope(feedScope === 'subscribed' ? 'all' : 'subscribed')}
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-bold transition-all cursor-pointer border ${
+                    feedScope === 'subscribed'
+                      ? 'text-white border-transparent shadow-sm'
+                      : 'bg-white border-slate-900/12 text-[#0F172A] hover:border-teal-600'
+                  }`}
+                  style={
+                    feedScope === 'subscribed'
+                      ? { background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)' }
+                      : undefined
+                  }
+                >
+                  <Users size={13} aria-hidden="true" />
+                  <span>구독 중{subscribedIds.length > 0 ? ` (${subscribedIds.length})` : ''}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFeedScope(feedScope === 'liked' ? 'all' : 'liked')}
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-bold transition-all cursor-pointer border ${
+                    feedScope === 'liked'
+                      ? 'bg-rose-600 text-white border-transparent shadow-sm'
+                      : 'bg-white border-slate-900/12 text-[#0F172A] hover:border-rose-400'
+                  }`}
+                >
+                  <Heart size={13} fill={feedScope === 'liked' ? 'currentColor' : 'none'} aria-hidden="true" />
+                  <span>좋아요</span>
+                </button>
+                <span className="h-4 w-px bg-slate-900/15 shrink-0 mx-0.5" aria-hidden="true" />
+              </>
+            )}
             {CATEGORIES.map((cat) => {
               const isActive = activeCategory === cat;
               return (
@@ -129,11 +182,16 @@ export default function HomePage() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveCategory(cat)}
-                  className={`shrink-0 px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
+                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-[13px] font-semibold transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-[#0B1F3A] text-white'
-                      : 'bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0] hover:text-[#0B1F3A]'
+                      ? 'text-white shadow-sm'
+                      : 'bg-white/80 border border-slate-900/10 text-[#475569] hover:bg-white hover:text-[#0F172A]'
                   }`}
+                  style={
+                    isActive
+                      ? { background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)' }
+                      : undefined
+                  }
                 >
                   {getCatLabel(cat)}
                 </button>
@@ -160,33 +218,59 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-        ) : cases.length === 0 ? (
-          <div className="max-w-md mx-auto my-16 bg-white border border-[#E5EAF0] rounded-2xl p-10 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-[#EEF3F8] text-[#0B1F3A] flex items-center justify-center mx-auto mb-4">
-              <Film size={26} aria-hidden="true" />
+        ) : visibleCases.length === 0 ? (
+          <div className="max-w-md mx-auto my-16 ceramic-surface rounded-2xl p-10 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-[#F4F0E8] text-[#0F766E] flex items-center justify-center mx-auto mb-4">
+              {feedScope === 'subscribed' ? (
+                <Users size={26} aria-hidden="true" />
+              ) : feedScope === 'liked' ? (
+                <Heart size={26} aria-hidden="true" />
+              ) : (
+                <Film size={26} aria-hidden="true" />
+              )}
             </div>
-            <h2 className="text-base font-bold text-[#0B1F3A]">{t('empty_title')}</h2>
-            <p className="text-xs sm:text-sm text-[#516178] mt-1.5 leading-relaxed">
-              {t('empty_desc')}
+            <h2 className="text-base font-bold text-[#0F172A]">
+              {feedScope === 'subscribed'
+                ? '구독 중인 원장님의 영상이 없습니다'
+                : feedScope === 'liked'
+                  ? '좋아요한 영상이 아직 없습니다'
+                  : t('empty_title')}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475569] mt-1.5 leading-relaxed">
+              {feedScope === 'subscribed'
+                ? '영상 플레이어에서 마음에 드는 원장님의 구독 버튼을 눌러 새 케이스를 모아보세요.'
+                : feedScope === 'liked'
+                  ? '임상 영상 시청 중 하트(좋아요)를 누르면 여기에서 언제든 다시 볼 수 있습니다.'
+                  : t('empty_desc')}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                if (!user) {
-                  setShowLoginPrompt(true);
-                } else {
-                  router.push('/upload');
-                }
-              }}
-              className="mt-6 inline-flex items-center gap-1.5 bg-[#0B1F3A] hover:bg-[#132E52] text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-colors cursor-pointer"
-            >
-              <Plus size={15} aria-hidden="true" />
-              <span>{t('btn_upload')}</span>
-            </button>
+            {feedScope !== 'all' ? (
+              <button
+                type="button"
+                onClick={() => setFeedScope('all')}
+                className="btn-primary mt-6 inline-flex items-center gap-1.5 !px-5 !py-2.5 text-sm"
+              >
+                <span>전체 영상 보기</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!user) {
+                    setShowLoginPrompt(true);
+                  } else {
+                    router.push('/upload');
+                  }
+                }}
+                className="btn-primary mt-6 inline-flex items-center gap-1.5 !px-5 !py-2.5 text-sm"
+              >
+                <Plus size={15} aria-hidden="true" />
+                <span>{t('btn_upload')}</span>
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-5 gap-y-8">
-            {cases.map((v) => (
+            {visibleCases.map((v) => (
               <VideoCard key={v.id} video={v} onClick={handleVideoClick} />
             ))}
           </div>
