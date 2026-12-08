@@ -901,7 +901,7 @@ export default function VideoPlayer({ video, onClose }: Props) {
                 <p className="text-xs text-slate-500 truncate">
                   {video.userProfile.hospital} · {video.userProfile.region}
                   <span className="ml-1.5 text-teal-700 font-semibold">
-                    · {locale === 'en' ? `${subscriberCount.toLocaleString()} subscribers` : `구독자 ${subscriberCount.toLocaleString()}명`}
+                    · {locale === 'en' ? `${subscriberCount.toLocaleString()} followers` : `팔로워 ${subscriberCount.toLocaleString()}명`}
                   </span>
                 </p>
               </div>
@@ -910,7 +910,7 @@ export default function VideoPlayer({ video, onClose }: Props) {
                   type="button"
                   disabled={subBusy}
                   onClick={handleSubscribe}
-                  title={locale === 'en' ? 'Free creator channel subscription' : '무료 채널 구독 (새 영상 모아보기)'}
+                  title={locale === 'en' ? 'Follow this clinician' : '이 원장님 팔로우'}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer disabled:opacity-60 ${
                     isSubscribed
                       ? 'bg-[#F4F0E8] border border-slate-900/15 text-[#0F172A] hover:bg-slate-200/70'
@@ -923,8 +923,8 @@ export default function VideoPlayer({ video, onClose }: Props) {
                   }
                 >
                   {isSubscribed
-                    ? (locale === 'en' ? 'Subscribed ✓' : '구독 중 ✓')
-                    : (locale === 'en' ? 'Subscribe' : '구독')}
+                    ? (locale === 'en' ? 'Following ✓' : '팔로잉 ✓')
+                    : (locale === 'en' ? 'Follow' : '팔로우')}
                 </button>
               )}
               <div className="ml-auto flex items-center gap-2">

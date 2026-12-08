@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Film, Gift, ArrowUpRight, Plus, Heart, Users } from 'lucide-react';
+import { Film, Gift, ArrowUpRight, Plus } from 'lucide-react';
 import VideoCard from '@/components/VideoCard';
 import VideoPlayer from '@/components/VideoPlayer';
 import LoginPromptModal from '@/components/LoginPromptModal';
-import { getCases, getSubscribedCreatorIds } from '@/lib/firebaseService';
+import { getCases } from '@/lib/firebaseService';
 import { useAuth } from '@/lib/AuthContext';
 import type { CaseVideo } from '@/types';
 import { useTranslations } from 'next-intl';
@@ -18,8 +18,6 @@ export default function HomePage() {
   const router = useRouter();
   const [cases, setCases] = useState<CaseVideo[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>('전체');
-  const [feedScope, setFeedScope] = useState<'all' | 'subscribed' | 'liked'>('all');
-  const [subscribedIds, setSubscribedIds] = useState<string[]>([]);
   const [loadingCases, setLoadingCases] = useState(true);
   const [selectedVideo, setSelectedVideo] = useState<CaseVideo | null>(null);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
@@ -48,23 +46,6 @@ export default function HomePage() {
     if (!mounted) return;
     loadCases(activeCategory);
   }, [activeCategory, mounted]);
-
-  useEffect(() => {
-    if (!user) {
-      setSubscribedIds([]);
-      setFeedScope('all');
-      return;
-    }
-    getSubscribedCreatorIds(user.uid)
-      .then(setSubscribedIds)
-      .catch(() => setSubscribedIds([]));
-  }, [user, selectedVideo]);
-
-  const visibleCases = cases.filter((c) => {
-    if (feedScope === 'subscribed') return subscribedIds.includes(c.userId);
-    if (feedScope === 'liked') return Boolean(user && Array.isArray(c.likes) && c.likes.includes(user.uid));
-    return true;
-  });
 
   const loadCases = async (cat: string) => {
     setLoadingCases(true);
@@ -131,7 +112,7 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Sticky Category + Subscribed/Liked Filter Bar */}
+      {/* Sticky Category Filter Bar */}
       <div className="bg-[#FCFAF6]/92 backdrop-blur-md sticky top-0 z-30 border-b border-slate-900/10">
         <div className="px-4 sm:px-6 py-2.5">
           <div
@@ -139,40 +120,6 @@ export default function HomePage() {
             aria-label="임상 과목 필터"
             className="flex items-center gap-2 overflow-x-auto scrollbar-hide"
           >
-            {user && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setFeedScope(feedScope === 'subscribed' ? 'all' : 'subscribed')}
-                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-bold transition-all cursor-pointer border ${
-                    feedScope === 'subscribed'
-                      ? 'text-white border-transparent shadow-sm'
-                      : 'bg-white border-slate-900/12 text-[#0F172A] hover:border-teal-600'
-                  }`}
-                  style={
-                    feedScope === 'subscribed'
-                      ? { background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)' }
-                      : undefined
-                  }
-                >
-                  <Users size={13} aria-hidden="true" />
-                  <span>구독 중{subscribedIds.length > 0 ? ` (${subscribedIds.length})` : ''}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFeedScope(feedScope === 'liked' ? 'all' : 'liked')}
-                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-bold transition-all cursor-pointer border ${
-                    feedScope === 'liked'
-                      ? 'bg-rose-600 text-white border-transparent shadow-sm'
-                      : 'bg-white border-slate-900/12 text-[#0F172A] hover:border-rose-400'
-                  }`}
-                >
-                  <Heart size={13} fill={feedScope === 'liked' ? 'currentColor' : 'none'} aria-hidden="true" />
-                  <span>좋아요</span>
-                </button>
-                <span className="h-4 w-px bg-slate-900/15 shrink-0 mx-0.5" aria-hidden="true" />
-              </>
-            )}
             {CATEGORIES.map((cat) => {
               const isActive = activeCategory === cat;
               return (
@@ -218,59 +165,33 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-        ) : visibleCases.length === 0 ? (
+        ) : cases.length === 0 ? (
           <div className="max-w-md mx-auto my-16 ceramic-surface rounded-2xl p-10 text-center">
             <div className="w-14 h-14 rounded-2xl bg-[#F4F0E8] text-[#0F766E] flex items-center justify-center mx-auto mb-4">
-              {feedScope === 'subscribed' ? (
-                <Users size={26} aria-hidden="true" />
-              ) : feedScope === 'liked' ? (
-                <Heart size={26} aria-hidden="true" />
-              ) : (
-                <Film size={26} aria-hidden="true" />
-              )}
+              <Film size={26} aria-hidden="true" />
             </div>
-            <h2 className="text-base font-bold text-[#0F172A]">
-              {feedScope === 'subscribed'
-                ? '구독 중인 원장님의 영상이 없습니다'
-                : feedScope === 'liked'
-                  ? '좋아요한 영상이 아직 없습니다'
-                  : t('empty_title')}
-            </h2>
+            <h2 className="text-base font-bold text-[#0F172A]">{t('empty_title')}</h2>
             <p className="text-xs sm:text-sm text-[#475569] mt-1.5 leading-relaxed">
-              {feedScope === 'subscribed'
-                ? '영상 플레이어에서 마음에 드는 원장님의 구독 버튼을 눌러 새 케이스를 모아보세요.'
-                : feedScope === 'liked'
-                  ? '임상 영상 시청 중 하트(좋아요)를 누르면 여기에서 언제든 다시 볼 수 있습니다.'
-                  : t('empty_desc')}
+              {t('empty_desc')}
             </p>
-            {feedScope !== 'all' ? (
-              <button
-                type="button"
-                onClick={() => setFeedScope('all')}
-                className="btn-primary mt-6 inline-flex items-center gap-1.5 !px-5 !py-2.5 text-sm"
-              >
-                <span>전체 영상 보기</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  if (!user) {
-                    setShowLoginPrompt(true);
-                  } else {
-                    router.push('/upload');
-                  }
-                }}
-                className="btn-primary mt-6 inline-flex items-center gap-1.5 !px-5 !py-2.5 text-sm"
-              >
-                <Plus size={15} aria-hidden="true" />
-                <span>{t('btn_upload')}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (!user) {
+                  setShowLoginPrompt(true);
+                } else {
+                  router.push('/upload');
+                }
+              }}
+              className="btn-primary mt-6 inline-flex items-center gap-1.5 !px-5 !py-2.5 text-sm"
+            >
+              <Plus size={15} aria-hidden="true" />
+              <span>{t('btn_upload')}</span>
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-5 gap-y-8">
-            {visibleCases.map((v) => (
+            {cases.map((v) => (
               <VideoCard key={v.id} video={v} onClick={handleVideoClick} />
             ))}
           </div>
