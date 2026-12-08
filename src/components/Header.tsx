@@ -70,23 +70,23 @@ export default function Header() {
   const initials = profile?.name?.slice(0, 1) ?? '?';
 
   return (
-    <header className="bg-white/95 backdrop-blur-md sticky top-0 z-40 border-b-2 border-[#CBD5E1] h-14 flex items-center justify-between px-3 sm:px-5 gap-3">
+    <header className="bg-[#FCFAF6]/90 backdrop-blur-md sticky top-0 z-40 border-b border-slate-900/10 h-14 flex items-center justify-between px-3 sm:px-5 gap-3">
       {/* Left: Sidebar Toggle & Brand */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
         <button
           type="button"
           onClick={handleHamburgerClick}
           aria-label="메뉴 열기 또는 사이드바 전환"
-          className="w-9 h-9 inline-flex items-center justify-center hover:bg-slate-100 rounded-xl transition-colors text-[#0B1F3A] cursor-pointer"
+          className="w-9 h-9 inline-flex items-center justify-center hover:bg-slate-900/5 rounded-xl transition-colors text-[#0F172A] cursor-pointer"
         >
           <Menu size={19} strokeWidth={2} aria-hidden="true" />
         </button>
         <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-7 h-7 bg-[#0B1F3A] group-hover:bg-teal-700 rounded-lg flex items-center justify-center transition-colors relative">
+          <div className="w-7 h-7 bg-gradient-to-br from-[#0F766E] to-[#0D9488] rounded-lg flex items-center justify-center transition-all group-hover:brightness-105 relative shadow-sm">
             <span className="text-white font-extrabold text-[15px] leading-none">R</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-teal-400 absolute -top-0.5 -right-0.5 ring-2 ring-white" />
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-300 absolute -top-0.5 -right-0.5 ring-2 ring-[#FCFAF6]" />
           </div>
-          <span className="font-extrabold text-[18px] tracking-[-0.03em] text-[#0B1F3A] hidden sm:block">
+          <span className="font-extrabold text-[18px] tracking-[-0.03em] text-[#0F172A] hidden sm:block">
             RabTube
           </span>
         </Link>
@@ -94,7 +94,7 @@ export default function Header() {
 
       {/* Center: Clinical Search Bar */}
       <div className="hidden md:flex flex-1 max-w-[540px] mx-2 items-center">
-        <div className="flex w-full items-center border border-[#DCE3EC] rounded-full overflow-hidden bg-[#F7F9FB] focus-within:bg-white focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/15 transition-colors">
+        <div className="flex w-full items-center border border-slate-900/15 rounded-full overflow-hidden bg-white/80 focus-within:bg-white focus-within:border-teal-700 focus-within:ring-2 focus-within:ring-teal-700/15 transition-colors">
           <div className="pl-3.5 pr-2 text-slate-400" aria-hidden="true">
             <Search size={16} />
           </div>
@@ -104,7 +104,7 @@ export default function Header() {
             onChange={(e) => setSearchValue(e.target.value)}
             placeholder={t('search_ph')}
             aria-label={t('search_ph')}
-            className="w-full bg-transparent border-none focus:outline-none py-2 text-[13.5px] text-[#0B1F3A] placeholder:text-slate-400"
+            className="w-full bg-transparent border-none focus:outline-none py-2 text-[13.5px] text-[#0F172A] placeholder:text-slate-400"
             onKeyDown={(e) => {
               if (e.key === 'Enter') submitSearch();
             }}
@@ -113,7 +113,7 @@ export default function Header() {
             type="button"
             onClick={submitSearch}
             aria-label="검색"
-            className="px-4 py-2 bg-slate-100/80 border-l border-[#DCE3EC] hover:bg-slate-200/70 transition-colors cursor-pointer text-slate-600"
+            className="px-4 py-2 bg-[#F4F0E8]/80 border-l border-slate-900/10 hover:bg-[#EAE3D7] transition-colors cursor-pointer text-slate-600"
           >
             <Search size={16} aria-hidden="true" />
           </button>
@@ -143,7 +143,7 @@ export default function Header() {
             </div>
             <Link
               href="/upload"
-              className="inline-flex items-center gap-1.5 bg-[#0B1F3A] hover:bg-[#132E52] text-white text-xs sm:text-[13px] font-semibold px-3.5 py-2 rounded-full transition-colors"
+              className="btn-primary inline-flex items-center gap-1.5 !rounded-full text-xs sm:text-[13px] !px-3.5 !py-2"
             >
               <Upload size={14} aria-hidden="true" />
               <span className="hidden sm:inline">{t('upload')}</span>
@@ -229,14 +229,14 @@ export default function Header() {
           <>
             <Link
               href="/auth/login"
-              className="inline-flex items-center gap-1.5 bg-[#F7F9FB] hover:bg-slate-200/70 border border-[#DCE3EC] text-[#0B1F3A] text-xs sm:text-[13px] font-semibold px-3 sm:px-3.5 py-1.5 rounded-full transition-colors"
+              className="inline-flex items-center gap-1.5 bg-white/80 hover:bg-white border border-slate-900/15 text-[#0F172A] text-xs sm:text-[13px] font-semibold px-3 sm:px-3.5 py-1.5 rounded-full transition-colors"
             >
               <Upload size={14} aria-hidden="true" />
               <span className="hidden sm:inline">{t('upload')}</span>
             </Link>
             <Link
               href="/auth/login"
-              className="inline-flex items-center bg-[#0B1F3A] hover:bg-[#132E52] text-white text-xs sm:text-[13px] font-semibold px-4 py-2 rounded-full transition-colors"
+              className="btn-primary inline-flex items-center !rounded-full text-xs sm:text-[13px] !px-4 !py-2"
             >
               {t('login')}
             </Link>

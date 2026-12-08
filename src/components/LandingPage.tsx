@@ -54,7 +54,7 @@ export default function LandingPage() {
         {
           title: 'AI 안경 무료 임대 지원',
           body: '회원가입, 임상 영상 10건 이상 업로드(유료 영상 5건 이상 포함), 누적 영상 시간 30분 이상 조건을 충족하면 1인칭 진료 촬영용 AI 안경 무료 임대 대상자가 됩니다.',
-          link: { href: '/landing.html?event=ai-glasses#waitlist', label: '무료 임대 안내 및 지원' },
+          link: { href: '/landing-v3.html#waitlist', label: '무료 임대 안내 및 지원' },
         },
       ]
     : [
@@ -73,7 +73,7 @@ export default function LandingPage() {
         {
           title: 'AI Glasses Free Rental Program',
           body: 'Members who upload 10+ clinical videos (including 5+ paid cases) totaling 30+ minutes qualify for complimentary AI glasses rental for hands-free POV recording.',
-          link: { href: '/landing.html?event=ai-glasses#waitlist', label: 'View eligibility' },
+          link: { href: '/landing-v3.html#waitlist', label: 'View eligibility' },
         },
       ];
 
@@ -114,19 +114,20 @@ export default function LandingPage() {
       ];
 
   return (
-    <div className="bg-white text-[#0B1F3A]">
+    <div className="text-[#0F172A]">
       {/* ================================================================
-          1. HERO — Left-Aligned Clinical Editorial Layout
+          1. HERO — Editorial Gallery Daylight Layout (Aligned with V3)
       ================================================================ */}
-      <section className="border-b-2 border-[#CBD5E1]">
+      <section className="editorial-linen border-b border-slate-900/10">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <p className="text-xs font-semibold text-teal-700">
+              <p className="inline-flex items-center gap-2 text-xs font-extrabold tracking-wide text-teal-700">
+                <span className="w-5 h-[1.5px] bg-teal-700" aria-hidden="true" />
                 {isKo ? '치과의사 전용 임상 영상 아카이브' : 'Clinical Video Archive for Licensed Dentists'}
               </p>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#0B1F3A] leading-[1.3] tracking-[-0.03em]">
+              <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#0F172A] leading-[1.3] tracking-[-0.03em]">
                 {isKo ? (
                   <>
                     매일 쌓이는 진료 노하우,
@@ -142,7 +143,7 @@ export default function LandingPage() {
                 )}
               </h1>
 
-              <p className="text-[15px] sm:text-base text-[#475569] leading-[1.75] max-w-xl">
+              <p className="text-[15px] sm:text-base text-[#334155] leading-[1.75] max-w-xl">
                 {isKo
                   ? '면허 인증을 마친 치과의사만 참여하는 폐쇄형 임상 영상 플랫폼입니다. 업로더가 영상별 시청 가격을 직접 결정하고, 국내외 동료가 시청할 때마다 수익이 정산됩니다.'
                   : 'A verified closed platform for dental clinicians. Set your own pay-per-view price for each surgical case and earn whenever peers learn from your work.'}
@@ -153,13 +154,13 @@ export default function LandingPage() {
                   <>
                     <Link
                       href="/upload"
-                      className="px-5 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#132E52] text-white text-sm font-semibold transition-colors"
+                      className="btn-primary !px-5 !py-2.5"
                     >
                       {isKo ? '영상 업로드하기' : 'Upload a Case'}
                     </Link>
                     <Link
                       href="/"
-                      className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#F7F9FB] border border-[#CBD5E1] text-[#0B1F3A] text-sm font-semibold transition-colors"
+                      className="btn-secondary !px-5 !py-2.5"
                     >
                       {t('nav_feed')}
                     </Link>
@@ -168,63 +169,66 @@ export default function LandingPage() {
                   <>
                     <Link
                       href="/auth/register"
-                      className="px-5 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#132E52] text-white text-sm font-semibold transition-colors"
+                      className="btn-primary !px-5 !py-2.5"
                     >
                       {isKo ? '면허 인증하고 시작하기' : 'Get Started Free'}
                     </Link>
                     <a
-                      href="#calculator"
-                      className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#F7F9FB] border border-[#CBD5E1] text-[#0B1F3A] text-sm font-semibold transition-colors"
+                      href="/promo-video-v3.html"
+                      className="btn-secondary !px-5 !py-2.5 inline-flex items-center gap-1.5"
                     >
-                      {isKo ? '예상 수익 계산하기' : 'Estimate Revenue'}
+                      <span>{isKo ? '55초 낭독 영상 보기' : 'Watch 55s Film'}</span>
+                      <ArrowUpRight size={14} aria-hidden="true" />
                     </a>
                   </>
                 )}
               </div>
 
               {/* Clean 3-column key facts (crisp hairline separated) */}
-              <div className="grid grid-cols-3 divide-x divide-[#CBD5E1] border-t border-[#CBD5E1] pt-6 max-w-lg">
+              <div className="grid grid-cols-3 divide-x divide-slate-900/12 border-t border-slate-900/12 pt-6 max-w-lg">
                 <div className="pr-4">
                   <p className="text-[11px] text-[#64748B]">{isKo ? '참여 대상' : 'Access'}</p>
-                  <p className="text-sm font-bold text-[#0B1F3A] mt-0.5">
+                  <p className="text-sm font-bold text-[#0F172A] mt-0.5">
                     {isKo ? '치과의사 면허 인증' : 'Verified Only'}
                   </p>
                 </div>
                 <div className="px-4">
                   <p className="text-[11px] text-[#64748B]">{isKo ? '과금 방식' : 'Pricing'}</p>
-                  <p className="text-sm font-bold text-[#0B1F3A] mt-0.5">
+                  <p className="text-sm font-bold text-[#0F172A] mt-0.5">
                     {isKo ? '월정액 없음 · 건별' : 'Pay Per Video'}
                   </p>
                 </div>
                 <div className="pl-4">
                   <p className="text-[11px] text-[#64748B]">{isKo ? '장비 지원' : 'Equipment'}</p>
-                  <p className="text-sm font-bold text-[#0B1F3A] mt-0.5">
+                  <p className="text-sm font-bold text-[#0F172A] mt-0.5">
                     {isKo ? 'AI 안경 무료 임대' : 'AI Glasses Rental'}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Right: Real Photography Frame + Editorial Caption */}
+            {/* Right: Gallery Matted Photography Frame */}
             <div className="lg:col-span-5 space-y-3">
-              <div className="relative aspect-[16/11] w-full rounded-2xl overflow-hidden border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.08)] bg-[#0B1F3A]">
-                <Image
-                  src="/images/promo-ai-glasses.jpg"
-                  alt={isKo ? '1인칭 치과 임상 촬영용 AI 스마트 안경' : 'AI smart glasses for POV dental recording'}
-                  fill
-                  priority
-                  className="object-cover"
-                  sizes="(max-width: 1024px) 100vw, 42vw"
-                />
+              <div className="bg-white p-2.5 rounded-2xl border border-slate-900/10 shadow-[0_22px_52px_rgba(24,20,15,0.13)]">
+                <div className="relative aspect-[16/11] w-full rounded-xl overflow-hidden bg-[#0F172A]">
+                  <Image
+                    src="/images/promo-ai-glasses.jpg"
+                    alt={isKo ? '1인칭 치과 임상 촬영용 AI 스마트 안경' : 'AI smart glasses for POV dental recording'}
+                    fill
+                    priority
+                    className="object-cover"
+                    sizes="(max-width: 1024px) 100vw, 42vw"
+                  />
+                </div>
               </div>
               <div className="flex items-start justify-between gap-4 px-1">
-                <p className="text-xs text-[#64748B] leading-relaxed">
+                <p className="text-xs text-[#475569] leading-relaxed">
                   {isKo
                     ? '진료 시 1인칭 시점으로 자연스럽게 기록하는 AI 안경. 회원가입·업로드 10건(유료 5건 이상)·누적 30분 충족 시 무료 임대 대상입니다.'
                     : 'Hands-free POV recording with AI smart glasses. Eligible for free rental after 10+ uploads (5+ paid) and 30+ total minutes.'}
                 </p>
                 <a
-                  href="/landing.html?event=ai-glasses#waitlist"
+                  href="/landing-v3.html#waitlist"
                   className="text-xs font-semibold text-teal-700 hover:text-teal-800 whitespace-nowrap inline-flex items-center gap-0.5 shrink-0"
                 >
                   <span>{isKo ? '지원 안내' : 'Apply'}</span>
@@ -237,15 +241,15 @@ export default function LandingPage() {
       </section>
 
       {/* ================================================================
-          2. HOW IT WORKS — 3 Crisp White Bordered Step Cards on #F1F5F9
+          2. HOW IT WORKS — 3 Elevated Ceramic Step Cards on Atelier Sand
       ================================================================ */}
-      <section id="flow" className="bg-[#EDF2F7] border-b-2 border-[#CBD5E1]">
+      <section id="flow" className="editorial-sand border-b border-slate-900/10">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
           <div className="max-w-xl mb-10">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-[-0.025em]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-[-0.025em]">
               {isKo ? '업로드부터 정산까지' : 'How RabTube works'}
             </h2>
-            <p className="text-sm sm:text-[15px] text-[#516178] mt-2 leading-relaxed">
+            <p className="text-sm sm:text-[15px] text-[#475569] mt-2 leading-relaxed">
               {isKo
                 ? '복잡한 편집이나 별도 유통 채널 없이, 평소 진료 기록을 바로 수익형 임상 콘텐츠로 전환합니다.'
                 : 'Turn routine surgical documentation into structured, peer-accessible clinical content.'}
@@ -256,11 +260,11 @@ export default function LandingPage() {
             {steps.map((item) => (
               <div
                 key={item.label}
-                className="bg-white border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.06)] rounded-2xl p-6 space-y-2.5"
+                className="ceramic-surface rounded-2xl p-6 space-y-2.5"
               >
                 <span className="text-xs font-bold text-teal-700">{item.label}</span>
-                <h3 className="text-base sm:text-lg font-bold text-[#0B1F3A]">{item.title}</h3>
-                <p className="text-sm text-[#475569] leading-[1.7]">{item.body}</p>
+                <h3 className="text-base sm:text-lg font-bold text-[#0F172A]">{item.title}</h3>
+                <p className="text-sm text-[#334155] leading-[1.7]">{item.body}</p>
               </div>
             ))}
           </div>
@@ -268,15 +272,15 @@ export default function LandingPage() {
       </section>
 
       {/* ================================================================
-          3. REVENUE SIMULATOR — Clean Light Financial Sheet
+          3. REVENUE SIMULATOR — Luminous Celadon Pearl Financial Sheet
       ================================================================ */}
-      <section id="calculator" className="bg-white border-b-2 border-[#CBD5E1]">
+      <section id="calculator" className="editorial-celadon border-b border-slate-900/10">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
           <div className="max-w-xl mb-10">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-[-0.025em]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-[-0.025em]">
               {isKo ? '월간 예상 수익 시뮬레이터' : 'Monthly revenue estimator'}
             </h2>
-            <p className="text-sm sm:text-[15px] text-[#516178] mt-2 leading-relaxed">
+            <p className="text-sm sm:text-[15px] text-[#475569] mt-2 leading-relaxed">
               {isKo
                 ? '업로드 건수와 영상별 가격, 월평균 시청 수를 조절해 예상 RAB 적립 규모를 확인해 보세요.'
                 : 'Adjust upload volume, per-video price, and monthly views to estimate your RAB earnings.'}
@@ -285,7 +289,7 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
             {/* Sliders */}
-            <div className="lg:col-span-7 space-y-6 bg-white border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.06)] rounded-2xl p-6 sm:p-7">
+            <div className="lg:col-span-7 space-y-6 ceramic-surface rounded-2xl p-6 sm:p-7">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="calc-uploads" className="font-semibold text-[#334155]">
@@ -363,7 +367,7 @@ export default function LandingPage() {
             </div>
 
             {/* Clean Financial Readout */}
-            <div className="lg:col-span-5 bg-[#F8FAFC] border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.06)] rounded-2xl p-6 sm:p-7 space-y-5">
+            <div className="lg:col-span-5 ceramic-surface rounded-2xl p-6 sm:p-7 space-y-5">
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-[#516178]">{t('calc_rev_out_2')}</span>
@@ -400,23 +404,23 @@ export default function LandingPage() {
       </section>
 
       {/* ================================================================
-          4. TRUST & CLINICAL STANDARDS — 2-Column Definition List
+          4. TRUST & CLINICAL STANDARDS — Editorial Linen Definition List
       ================================================================ */}
-      <section id="policy" className="bg-[#EDF2F7] border-b-2 border-[#CBD5E1]">
+      <section id="policy" className="editorial-linen border-b border-slate-900/10">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-4 space-y-2">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-[-0.025em]">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-[-0.025em]">
                 {isKo ? '운영 원칙 및 보안 기준' : 'Clinical trust & standards'}
               </h2>
-              <p className="text-sm text-[#516178] leading-relaxed">
+              <p className="text-sm text-[#475569] leading-relaxed">
                 {isKo
                   ? '민감한 임상 자료를 안심하고 공유할 수 있도록 명확한 인증·비식별화 기준을 적용합니다.'
                   : 'Clear verification and privacy standards designed for real clinical documentation.'}
               </p>
             </div>
 
-            <dl className="lg:col-span-8 bg-white border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.06)] rounded-2xl divide-y divide-[#CBD5E1] px-6">
+            <dl className="lg:col-span-8 ceramic-surface rounded-2xl divide-y divide-slate-900/10 px-6">
               {principles.map((p) => (
                 <div key={p.title} className="py-5 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6">
                   <dt className="sm:col-span-4 text-sm font-bold text-[#0B1F3A]">{p.title}</dt>
@@ -440,23 +444,23 @@ export default function LandingPage() {
       </section>
 
       {/* ================================================================
-          5. FAQ — Clean Hairline Accordion + Quiet Closing CTA
+          5. FAQ — Editorial Ivory Accordion + Closing CTA
       ================================================================ */}
-      <section id="faq" className="bg-white">
+      <section id="faq" className="editorial-ivory">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-4 space-y-2">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F3A] tracking-[-0.025em]">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-[-0.025em]">
                 {isKo ? '자주 묻는 질문' : 'Frequently asked questions'}
               </h2>
-              <p className="text-sm text-[#516178] leading-relaxed">
+              <p className="text-sm text-[#475569] leading-relaxed">
                 {isKo
                   ? '업로드, 수익 정산, 환자 정보 보호와 관련해 자주 확인하시는 사항입니다.'
                   : 'Common questions about uploads, RAB settlement, and patient privacy.'}
               </p>
             </div>
 
-            <div className="lg:col-span-8 divide-y divide-[#CBD5E1] border-t border-b border-[#CBD5E1]">
+            <div className="lg:col-span-8 ceramic-surface rounded-2xl divide-y divide-slate-900/10 px-6">
               {faqs.map((faq, idx) => {
                 const isOpen = openFaq === idx;
                 return (
@@ -506,13 +510,13 @@ export default function LandingPage() {
                 <>
                   <Link
                     href="/upload"
-                    className="px-5 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#132E52] text-white text-sm font-semibold transition-colors"
+                    className="btn-primary !px-5 !py-2.5"
                   >
                     {isKo ? '동영상 업로드' : 'Upload Video'}
                   </Link>
                   <Link
                     href="/my"
-                    className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#F7F9FB] border border-[#CBD5E1] text-[#0B1F3A] text-sm font-semibold transition-colors"
+                    className="btn-secondary !px-5 !py-2.5"
                   >
                     {isKo ? '크리에이터 스튜디오' : 'Creator Studio'}
                   </Link>
@@ -521,13 +525,13 @@ export default function LandingPage() {
                 <>
                   <Link
                     href="/auth/register"
-                    className="px-5 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#132E52] text-white text-sm font-semibold transition-colors"
+                    className="btn-primary !px-5 !py-2.5"
                   >
                     {isKo ? '무료 회원가입' : 'Sign Up Free'}
                   </Link>
                   <Link
                     href="/auth/login"
-                    className="px-5 py-2.5 rounded-xl bg-white hover:bg-[#F7F9FB] border border-[#CBD5E1] text-[#0B1F3A] text-sm font-semibold transition-colors"
+                    className="btn-secondary !px-5 !py-2.5"
                   >
                     {isKo ? '로그인' : 'Log In'}
                   </Link>

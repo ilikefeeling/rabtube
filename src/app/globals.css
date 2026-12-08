@@ -6,17 +6,18 @@
   --font-sans: 'Pretendard Variable', Pretendard, var(--font-sans-latin, 'DM Sans'), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-serif: 'DM Serif Display', Georgia, serif;
 
-  /* RabTube Clinical Editorial Palette (High-Clarity 2px Box Framing) */
-  --rab-ink: #0B1F3A;
-  --rab-ink-muted: #516178;
-  --rab-canvas: #EDF2F7;
+  /* RabTube Editorial Gallery Daylight Palette (Aligned with V3) */
+  --rab-ink: #0F172A;
+  --rab-ink-muted: #475569;
+  --rab-canvas: #F4F0E8;
   --rab-surface: #FFFFFF;
-  --rab-border: #94A3B8;
-  --rab-border-soft: #CBD5E1;
-  --rab-teal: #0D9488;
-  --rab-teal-hover: #0F766E;
-  --rab-gold: #B45309;
-  --rab-gold-bg: #FFFBEB;
+  --rab-surface-warm: #FCFAF6;
+  --rab-border: rgba(15, 23, 42, 0.11);
+  --rab-border-soft: rgba(15, 23, 42, 0.08);
+  --rab-teal: #0F766E;
+  --rab-teal-hover: #0D9488;
+  --rab-gold: #8B6331;
+  --rab-gold-bg: #FCF8EE;
 }
 
 @layer base {
@@ -27,12 +28,13 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    -webkit-tap-highlight-color: rgba(13, 148, 136, 0.12);
+    -webkit-tap-highlight-color: rgba(15, 118, 110, 0.12);
   }
 
   body {
     font-family: var(--font-sans);
     color: var(--rab-ink);
+    background-color: var(--rab-canvas);
     word-break: keep-all;
     overflow-wrap: break-word;
   }
@@ -47,7 +49,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid rgba(13, 148, 136, 0.55);
+    outline: 2px solid rgba(15, 118, 110, 0.55);
     outline-offset: 2px;
   }
 
@@ -63,47 +65,91 @@
 
 @layer components {
   .btn-primary {
-    @apply bg-[#0B1F3A] hover:bg-[#132E52] text-white font-semibold
-           px-4 py-2 rounded-xl text-sm transition-colors
+    @apply text-white font-semibold
+           px-4 py-2 rounded-xl text-sm transition-all
            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40
            disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer;
+    background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%);
+    box-shadow: 0 8px 20px rgba(15, 118, 110, 0.22);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
   }
   .btn-teal {
-    @apply bg-teal-600 hover:bg-teal-700 text-white font-semibold
-           px-4 py-2 rounded-xl text-sm transition-colors
+    @apply text-white font-semibold
+           px-4 py-2 rounded-xl text-sm transition-all
            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40
            disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer;
+    background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%);
+    box-shadow: 0 8px 20px rgba(15, 118, 110, 0.22);
+  }
+  .btn-teal:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
   }
   .btn-secondary {
-    @apply border border-[#DCE3EC] bg-white hover:bg-slate-50 text-[#334155]
+    @apply border border-slate-900/15 bg-white/85 hover:bg-white text-[#0F172A]
            font-semibold px-4 py-2 rounded-xl text-sm transition-colors
            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30
            cursor-pointer;
   }
   .input-field {
-    @apply w-full border border-[#DCE3EC] rounded-xl px-3.5 py-2.5 text-sm text-[#0B1F3A]
-           focus-visible:outline-none focus-visible:border-teal-600 focus-visible:ring-2 focus-visible:ring-teal-600/20
-           bg-white placeholder:text-slate-400 transition-colors;
+    @apply w-full border border-slate-900/15 rounded-xl px-3.5 py-2.5 text-sm text-[#0F172A]
+           focus-visible:outline-none focus-visible:border-teal-700 focus-visible:ring-2 focus-visible:ring-teal-700/20
+           bg-white/95 placeholder:text-slate-400 transition-colors;
   }
   .select-field {
-    @apply w-full border border-[#DCE3EC] rounded-xl px-3.5 py-2.5 text-sm text-[#0B1F3A]
-           focus-visible:outline-none focus-visible:border-teal-600 focus-visible:ring-2 focus-visible:ring-teal-600/20
-           bg-white transition-colors;
+    @apply w-full border border-slate-900/15 rounded-xl px-3.5 py-2.5 text-sm text-[#0F172A]
+           focus-visible:outline-none focus-visible:border-teal-700 focus-visible:ring-2 focus-visible:ring-teal-700/20
+           bg-white/95 transition-colors;
   }
   .card {
-    @apply bg-white rounded-2xl border-2 border-[#94A3B8] shadow-[0_2px_6px_rgba(11,31,58,0.06)] overflow-hidden;
+    @apply bg-white/85 backdrop-blur-sm rounded-2xl border border-slate-900/10 overflow-hidden;
+    box-shadow: 0 12px 32px rgba(24, 20, 15, 0.06), 0 2px 6px rgba(24, 20, 15, 0.03);
+  }
+
+  /* Editorial Gallery Daylight Section Surfaces (aligned with landing-v3.html) */
+  .editorial-linen {
+    background:
+      radial-gradient(ellipse 75% 55% at 85% 15%, rgba(255, 253, 247, 0.92), transparent 65%),
+      radial-gradient(ellipse 65% 50% at 10% 88%, rgba(196, 174, 145, 0.2), transparent 70%),
+      linear-gradient(155deg, #FBF8F3 0%, #F1E9DD 55%, #E8DDD0 100%);
+  }
+  .editorial-celadon {
+    background:
+      radial-gradient(ellipse 75% 55% at 82% 16%, rgba(255, 255, 255, 0.88), transparent 62%),
+      radial-gradient(ellipse 70% 55% at 16% 84%, rgba(15, 118, 110, 0.12), transparent 70%),
+      linear-gradient(155deg, #F1FAF7 0%, #DCEEE8 55%, #CEE5DD 100%);
+  }
+  .editorial-sand {
+    background:
+      radial-gradient(ellipse 75% 55% at 18% 14%, rgba(255, 252, 246, 0.9), transparent 62%),
+      linear-gradient(160deg, #F9F5ED 0%, #EDE4D6 55%, #E3D7C5 100%);
+  }
+  .editorial-ivory {
+    background:
+      radial-gradient(ellipse 80% 55% at 84% 16%, rgba(255, 253, 247, 0.92), transparent 62%),
+      radial-gradient(ellipse 70% 55% at 14% 84%, rgba(15, 118, 110, 0.12), transparent 70%),
+      linear-gradient(155deg, #F7F4EC 0%, #E5F0EC 58%, #D6E8E2 100%);
+  }
+  .ceramic-surface {
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    box-shadow: 0 14px 36px rgba(24, 20, 15, 0.07), 0 2px 6px rgba(24, 20, 15, 0.03);
   }
 }
 
-/* Global bold 2px box borders so section boundaries are unmistakably clear across ALL pages */
+/* Refined ceramic 1px card framing across app pages (replaces heavy 2px #94A3B8) */
 main div.bg-white[class*="rounded-2xl"][class*="border"]:not([class*="border-0"]):not([class*="border-dashed"]):not([class*="border-teal-"]):not([class*="border-rose-"]):not([class*="border-red-"]):not([class*="border-amber-"]):not([class*="border-blue-"]),
 main div.bg-white[class*="rounded-xl"][class*="border"]:not([class*="border-0"]):not([class*="border-dashed"]):not([class*="border-teal-"]):not([class*="border-rose-"]):not([class*="border-red-"]):not([class*="border-amber-"]):not([class*="border-blue-"]),
 main section.bg-white[class*="rounded-2xl"][class*="border"],
 main dl.bg-white[class*="rounded-2xl"][class*="border"],
 main article.bg-white[class*="rounded-2xl"][class*="border"] {
-  border-width: 2px;
-  border-color: #94A3B8;
-  box-shadow: 0 2px 6px rgba(11, 31, 58, 0.06);
+  border-width: 1px;
+  border-color: rgba(15, 23, 42, 0.11);
+  box-shadow: 0 10px 28px rgba(24, 20, 15, 0.055), 0 2px 6px rgba(24, 20, 15, 0.03);
 }
 
 .scrollbar-hide {
