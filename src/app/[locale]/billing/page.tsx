@@ -71,13 +71,13 @@ export default function BillingPage() {
   };
 
   if (authLoading) return (
-    <div className="flex items-center justify-center min-h-screen bg-[#EDF2F7]">
-      <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+    <div className="flex items-center justify-center min-h-screen bg-[#F4F0E8]">
+      <div className="w-6 h-6 border-2 border-teal-700 border-t-transparent rounded-full animate-spin" />
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#EDF2F7]">
+    <div className="min-h-screen bg-[#F4F0E8]">
       <Suspense fallback={null}>
         <SearchParamsHandler
           onSuccess={() => { showToast(t('toast_payment_success')); refreshPoints(); }}
@@ -128,43 +128,54 @@ export default function BillingPage() {
         {/* ── RAB PURCHASE ── */}
         <div>
           <div>
-            <p className="text-sm text-slate-500 mb-5">{t('recharge_desc')}</p>
-            <div className="grid grid-cols-2 gap-3 mb-6">
-              {RAB_PACKAGES.map(pkg => (
-                <div
-                  key={pkg.rab}
-                  className={`card p-5 cursor-pointer transition-all ${
-                    pkg.highlight
-                      ? 'border-teal-200 bg-teal-50/30'
-                      : 'hover:border-slate-200'
-                  }`}
-                >
-                  {pkg.highlight && (
-                    <span className="inline-block text-[9px] font-bold bg-teal-500 text-white px-2 py-0.5 rounded uppercase tracking-wide mb-3">
-                      {t('pkg_popular')}
-                    </span>
-                  )}
-                  <div className="flex items-baseline justify-between mb-2">
-                    <span className="text-lg font-bold text-slate-800">${(pkg.rab * 0.01988).toFixed(2)} <span className="text-[9px] text-slate-400 font-medium">USD</span></span>
-                    <span className="text-xs text-teal-600 font-semibold bg-teal-50 px-2 py-0.5 rounded">
-                      {t(pkg.key)}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline gap-0.5 mb-4">
-                    <span className="text-2xl font-extrabold text-amber-600">{fmt(pkg.rab)}</span>
-                    <span className="text-sm font-bold text-amber-500">RAB</span>
-                  </div>
+            <p className="text-sm text-[#475569] mb-5">{t('recharge_desc')}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-6">
+              {RAB_PACKAGES.map(pkg => {
+                const isBusy = actionLoading === String(pkg.rab);
+                return (
                   <button
+                    key={pkg.rab}
+                    type="button"
                     onClick={() => handleRabPurchase(pkg.rab)}
                     disabled={!!actionLoading}
-                    className="w-full py-2 text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors disabled:opacity-50"
+                    className={`group text-left w-full rounded-2xl p-5 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex flex-col justify-between ${
+                      pkg.highlight
+                        ? 'bg-white/95 border-[1.5px] border-teal-600/50 shadow-[0_14px_34px_rgba(15,118,110,0.12)] hover:-translate-y-0.5 hover:border-teal-700 hover:shadow-[0_18px_40px_rgba(15,118,110,0.18)]'
+                        : 'bg-white/88 border border-slate-900/10 shadow-[0_10px_28px_rgba(24,20,15,0.06)] hover:-translate-y-0.5 hover:border-teal-600/50 hover:bg-white hover:shadow-[0_16px_36px_rgba(15,118,110,0.12)]'
+                    }`}
                   >
-                    {actionLoading === String(pkg.rab) ? t('btn_charging') : t('btn_charge')}
+                    <div className="w-full">
+                      <div className="flex items-baseline justify-between gap-2 mb-2">
+                        <span className="text-lg font-extrabold text-[#0F172A] tabular-nums">
+                          ${(pkg.rab * 0.01988).toFixed(2)}{' '}
+                          <span className="text-[10px] text-[#64748B] font-semibold">USD</span>
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                            pkg.highlight
+                              ? 'bg-[#0F766E] text-white'
+                              : 'bg-teal-50 text-[#0F766E] border border-teal-700/15'
+                          }`}
+                        >
+                          {pkg.highlight ? t('pkg_popular') : t(pkg.key)}
+                        </span>
+                      </div>
+                      <div className="flex items-baseline gap-1 mb-5 tabular-nums">
+                        <span className="text-2xl font-black text-[#B45309]">{fmt(pkg.rab)}</span>
+                        <span className="text-sm font-extrabold text-[#D97706]">RAB</span>
+                      </div>
+                    </div>
+                    <span
+                      className="w-full py-2.5 text-center text-sm font-bold text-white rounded-xl shadow-[0_8px_18px_rgba(15,118,110,0.22)] group-hover:brightness-105 transition-all block"
+                      style={{ background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)' }}
+                    >
+                      {isBusy ? t('btn_charging') : t('btn_charge')}
+                    </span>
                   </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
-            <div className="bg-slate-50 rounded-xl p-4 text-xs text-slate-500 space-y-1">
+            <div className="bg-white/75 border border-slate-900/10 rounded-xl p-4 text-xs text-[#475569] space-y-1">
               <p>{t('notice_1')}</p>
               <p>{t('notice_2')}</p>
               <p>{t('notice_3')}</p>
