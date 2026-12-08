@@ -474,18 +474,18 @@
       width: 100%;
       padding: 15px 20px;
       border-radius: 13px;
-      background: var(--ink);
+      background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%);
       color: #FFFFFF;
       font-size: 14px;
       font-weight: 800;
       text-align: center;
       text-decoration: none;
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
-      transition: background 0.2s ease, transform 0.15s ease;
+      box-shadow: 0 12px 26px rgba(15, 118, 110, 0.28);
+      transition: filter 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
     }
-    .cta-primary:hover { background: var(--teal); transform: translateY(-1px); }
-    .cta-primary.teal { background: var(--teal); box-shadow: 0 10px 24px rgba(15, 118, 110, 0.24); }
-    .cta-primary.teal:hover { background: var(--ink); }
+    .cta-primary:hover { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 16px 32px rgba(15, 118, 110, 0.34); }
+    .cta-primary.teal { background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%); box-shadow: 0 12px 26px rgba(15, 118, 110, 0.28); }
+    .cta-primary.teal:hover { filter: brightness(1.06); }
 
     .cta-secondary {
       position: relative;
