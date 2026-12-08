@@ -487,23 +487,31 @@
     .cta-primary.teal { background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%); box-shadow: 0 12px 26px rgba(15, 118, 110, 0.28); }
     .cta-primary.teal:hover { filter: brightness(1.06); }
 
-    .cta-secondary {
+    .cta-exit-row {
       position: relative;
       z-index: 25;
-      display: block;
-      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
       margin-top: 10px;
-      padding: 13px 20px;
+    }
+    .cta-exit-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 13px 12px;
       border-radius: 13px;
-      background: rgba(255, 255, 255, 0.8);
-      border: 1px solid rgba(15, 23, 42, 0.16);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px solid rgba(15, 23, 42, 0.16);
       color: var(--ink);
       font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: border-color 0.2s ease, background 0.2s ease;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 6px 16px rgba(24, 20, 15, 0.06);
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
     }
-    .cta-secondary:hover { border-color: var(--ink); background: #FFFFFF; }
+    .cta-exit-btn:hover { border-color: var(--teal); background: #FFFFFF; color: var(--teal); transform: translateY(-1px); }
 
     /* Bottom Subtitle Dock */
     .bottom-dock {
@@ -530,13 +538,21 @@
       align-items: center;
       justify-content: space-between;
     }
-    .dock-back {
+    .dock-replay {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: rgba(255, 255, 255, 0.75);
       font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      text-decoration: none;
+      font-weight: 700;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
     }
-    .dock-back:hover { color: var(--ink); }
+    .dock-replay:hover { border-color: var(--ink); color: var(--ink); background: #FFFFFF; }
     .dock-cta {
       font-size: 12px;
       font-weight: 800;
@@ -627,9 +643,9 @@
           <button id="btn-toggle" type="button" class="icon-btn" aria-label="재생 또는 일시정지">
             <i data-lucide="pause" width="16" height="16"></i>
           </button>
-          <a href="landing-v3.html" class="icon-btn" aria-label="상세 페이지로 이동" title="상세 페이지">
-            <i data-lucide="arrow-up-right" width="16" height="16"></i>
-          </a>
+          <button id="btn-close" type="button" class="icon-btn" aria-label="영상 닫기" title="나가기">
+            <i data-lucide="x" width="17" height="17"></i>
+          </button>
         </div>
       </div>
 
@@ -755,13 +771,19 @@
           회원가입 · 업로드 10건 이상(유료 5건 포함) · 누적 30분 이상
         </p>
         <a href="landing-v3.html#waitlist" class="cta-primary scene-cta" style="margin-top:0;">1세대 아티스트 · AI 안경 지원하기</a>
-        <button id="btn-replay" type="button" class="cta-secondary">처음부터 다시 보기</button>
+        <div class="cta-exit-row">
+          <a href="/ko" class="cta-exit-btn">RabTube 홈으로</a>
+          <a href="landing-v3.html" class="cta-exit-btn">5장 요약 페이지</a>
+        </div>
       </section>
 
       <div class="bottom-dock">
         <p id="subtitle" class="subtitle"></p>
         <div class="dock-links">
-          <a href="landing-v3.html" class="dock-back">5장 요약 페이지 보기</a>
+          <button id="btn-replay" type="button" class="dock-replay">
+            <i data-lucide="rotate-ccw" width="13" height="13"></i>
+            <span>처음부터 다시 보기</span>
+          </button>
           <a href="landing-v3.html#waitlist" class="dock-cta">1세대 지원</a>
         </div>
       </div>
@@ -951,7 +973,20 @@
 
       curtain.addEventListener('click', begin);
       curtain.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') begin(); });
-      btnReplay.addEventListener('click', () => { playing = true; goTo(0); });
+      btnReplay.addEventListener('click', () => {
+        curtain.style.display = 'none';
+        playing = true;
+        goTo(0);
+      });
+      document.getElementById('btn-close').addEventListener('click', () => {
+        audio.pause();
+        const ref = document.referrer || '';
+        if (window.history.length > 1 && ref.startsWith(window.location.origin)) {
+          window.history.back();
+        } else {
+          window.location.href = 'landing-v3.html';
+        }
+      });
       btnToggle.addEventListener('click', () => {
         playing = !playing;
         if (playing) {
