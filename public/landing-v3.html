@@ -3,239 +3,674 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stop laboring. Start arting, Doc. — RabTube V3</title>
-  <meta name="description" content="Stop laboring. Start arting, Doc. 릴스처럼 5초 만에 보는 RabTube V3 — 유튜버 대비 최대 1,950배 수익, 1세대 아티스트 선점." />
+  <title>Stop laboring. Start arting, Doc. — RabTube</title>
+  <meta name="description" content="Stop laboring. Start arting, Doc. 치과의사의 수술을 작품으로. 유튜브 대비 최대 1,950배 수익, 1세대 아티스트 선점." />
   <link rel="canonical" href="https://www.rabtube.com/landing-v3.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="RabTube" />
   <meta property="og:url" content="https://www.rabtube.com/landing-v3.html" />
-  <meta property="og:title" content="Stop laboring. Start arting, Doc. — RabTube V3" />
-  <meta property="og:description" content="유튜버 1,000뷰 = 3,000원. RabTube 1,000뷰 = 최대 584만 원. 5장 스와이프로 확인하세요." />
-  <meta property="og:image" content="https://www.rabtube.com/images/og-promo-v2.png?v=2" />
+  <meta property="og:title" content="Stop laboring. Start arting, Doc. — RabTube" />
+  <meta property="og:description" content="유튜버 1,000뷰 = 3,000원. RabTube 1,000뷰 = 최대 584만 원. 5장으로 끝내는 치과의사 아티스트 선언." />
+  <meta property="og:image" content="https://www.rabtube.com/images/v3-hero-atelier.jpg" />
   <link rel="icon" type="image/png" href="/favicon-96x96.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;800;900&family=Playfair+Display:ital,wght@0,800;1,800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
+    :root {
+      --obsidian: #090A0C;
+      --paper: #F5F2EB;
+      --ink: #111318;
+      --muted-ink: #525660;
+      --vermilion: #D92D20;
+      --brass: #B88E3D;
+      --brass-bright: #D6B062;
+      --line-dark: rgba(245, 242, 235, 0.16);
+      --line-light: rgba(17, 19, 24, 0.14);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html {
       scroll-snap-type: y proximity;
       scroll-behavior: smooth;
-      background: #06090F;
-      color: #F8FAFC;
-      font-family: "Noto Sans KR", system-ui, sans-serif;
+      background: var(--obsidian);
+      color: var(--paper);
+      font-family: "Noto Sans KR", -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-    .font-display { font-family: "Playfair Display", Georgia, serif; }
-    .reel-card {
+    .serif { font-family: "Instrument Serif", Georgia, serif; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Top Minimal Header */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      height: 60px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(9, 10, 12, 0.78);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-dark);
+    }
+    .topbar-inner {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      color: var(--paper);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-film {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid var(--line-dark);
+      color: var(--paper);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      transition: border-color 0.2s ease;
+    }
+    .nav-film:hover { border-color: var(--brass-bright); }
+    .nav-cta {
+      padding: 9px 16px;
+      background: var(--paper);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 900;
+      transition: background 0.2s ease;
+    }
+    .nav-cta:hover { background: var(--brass-bright); }
+
+    /* Base Full-Screen Snap Frame */
+    .frame {
       min-height: 100svh;
       scroll-snap-align: start;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 84px 20px 56px;
       position: relative;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      padding: 92px 24px 64px;
+      overflow: hidden;
     }
-    .bg-alert { background: radial-gradient(65% 50% at 20% 20%, rgba(225, 29, 72, 0.25), #06090F 70%); }
-    .bg-amber { background: radial-gradient(65% 50% at 80% 25%, rgba(245, 158, 11, 0.22), #080C15 72%); }
-    .bg-teal  { background: radial-gradient(65% 50% at 50% 20%, rgba(20, 184, 166, 0.20), #06090F 72%); }
-    .bg-gold  { background: radial-gradient(65% 50% at 50% 25%, rgba(251, 191, 36, 0.22), #080C15 72%); }
-    details summary { list-style: none; }
-    details summary::-webkit-details-marker { display: none; }
-    .v3-range {
-      -webkit-appearance: none;
-      appearance: none;
+    .frame-inner {
+      position: relative;
+      z-index: 5;
       width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.28);
+      max-width: 1080px;
+      margin: 0 auto;
     }
-    .v3-range::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #F59E0B;
+    .frame-dark {
+      background: var(--obsidian);
+      color: var(--paper);
+    }
+    .frame-paper {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    /* Full-bleed Art Backdrop */
+    .art-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .art-veil-left {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: linear-gradient(90deg, rgba(9, 10, 12, 0.92) 0%, rgba(9, 10, 12, 0.72) 48%, rgba(9, 10, 12, 0.35) 100%);
+    }
+    .art-veil-center {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: radial-gradient(circle at 50% 40%, rgba(9, 10, 12, 0.52) 0%, rgba(9, 10, 12, 0.90) 80%);
+    }
+
+    /* Hero Typography */
+    .hero-grid { max-width: 660px; }
+    .hero-display {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(54px, 10vw, 104px);
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      font-weight: 400;
+      color: var(--paper);
+    }
+    .hero-provocation {
+      margin-top: 28px;
+      font-size: clamp(20px, 3.2vw, 28px);
+      line-height: 1.38;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--paper);
+    }
+    .hero-provocation em {
+      font-style: normal;
+      color: var(--vermilion);
+    }
+    .hero-actions {
+      margin-top: 36px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn-brass {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 26px;
+      background: var(--brass-bright);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 900;
+      text-decoration: none;
+      transition: background 0.2s ease;
       cursor: pointer;
     }
+    .btn-brass:hover { background: var(--paper); }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 24px;
+      border: 1px solid var(--line-dark);
+      color: var(--paper);
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: border-color 0.2s ease;
+    }
+    .btn-ghost:hover { border-color: var(--paper); }
+
+    /* Frame 2: Swiss Data Shock Poster */
+    .poster-head {
+      font-size: clamp(28px, 5vw, 48px);
+      line-height: 1.18;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      max-width: 680px;
+    }
+    .battle-grid {
+      margin-top: 44px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      border-top: 1px solid var(--line-dark);
+      padding-top: 32px;
+    }
+    @media (min-width: 768px) {
+      .battle-grid { grid-template-columns: 1fr 1.35fr; gap: 48px; }
+    }
+    .battle-col-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(245, 242, 235, 0.62);
+    }
+    .battle-num-yt {
+      margin-top: 10px;
+      font-size: clamp(36px, 6vw, 52px);
+      font-weight: 900;
+      color: rgba(245, 242, 235, 0.42);
+      text-decoration: line-through;
+      text-decoration-color: var(--vermilion);
+    }
+    .battle-num-rab {
+      margin-top: 10px;
+      font-size: clamp(46px, 8vw, 76px);
+      font-weight: 900;
+      letter-spacing: -0.035em;
+      color: var(--brass-bright);
+      line-height: 1.0;
+    }
+    .bar-track {
+      margin-top: 18px;
+      height: 4px;
+      background: rgba(245, 242, 235, 0.14);
+    }
+    .bar-yt { width: 2%; height: 100%; background: var(--vermilion); }
+    .bar-rab { width: 100%; height: 100%; background: var(--brass-bright); }
+    .battle-note {
+      margin-top: 12px;
+      font-size: 13px;
+      color: rgba(245, 242, 235, 0.78);
+    }
+
+    /* Details Accordion (Editorial Hairline) */
+    .editorial-details {
+      margin-top: 32px;
+      border-top: 1px solid var(--line-dark);
+      border-bottom: 1px solid var(--line-dark);
+      padding: 14px 0;
+    }
+    .frame-paper .editorial-details {
+      border-color: var(--line-light);
+    }
+    .editorial-details summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .editorial-details summary::-webkit-details-marker { display: none; }
+    .editorial-details p, .editorial-details ul {
+      margin-top: 14px;
+      font-size: 13.5px;
+      line-height: 1.7;
+      opacity: 0.82;
+      max-width: 68ch;
+    }
+
+    /* Frame 3: Exhibition Monograph Paper Simulator */
+    .preset-tabs {
+      margin-top: 32px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--ink);
+    }
+    .preset-tab {
+      padding: 16px 12px;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--ink);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .preset-tab:last-child { border-right: none; }
+    .preset-tab.active { background: var(--ink); color: var(--paper); }
+    .preset-tab span { display: block; font-size: 11px; font-weight: 500; opacity: 0.72; margin-top: 3px; }
+
+    .sim-stage {
+      margin-top: 36px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--line-light);
+    }
+    @media (min-width: 768px) {
+      .sim-stage { grid-template-columns: 1.3fr 1fr; align-items: end; }
+    }
+    .sim-month {
+      font-size: clamp(44px, 8vw, 72px);
+      font-weight: 900;
+      letter-spacing: -0.035em;
+      line-height: 1.0;
+      color: var(--ink);
+      margin-top: 8px;
+    }
+    .sim-year {
+      margin-top: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--brass);
+    }
+    .sim-compare {
+      font-size: 13px;
+      color: var(--muted-ink);
+      line-height: 1.7;
+    }
+    .sim-mult {
+      display: inline-block;
+      margin-bottom: 8px;
+      padding: 4px 10px;
+      background: var(--ink);
+      color: var(--brass-bright);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .slider-grid {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 640px) {
+      .slider-grid { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+
+    /* Frame 4: Editorial Workflow Split */
+    .split-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+    @media (min-width: 860px) {
+      .split-layout { grid-template-columns: 1.15fr 0.85fr; gap: 64px; }
+    }
+    .craft-list {
+      margin-top: 32px;
+      border-top: 1px solid var(--line-dark);
+    }
+    .craft-row {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line-dark);
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .craft-row h3 { font-size: 17px; font-weight: 800; color: var(--paper); }
+    .craft-row p { font-size: 13px; color: rgba(245, 242, 235, 0.7); margin-top: 4px; }
+    .pedestal-figure {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
+      border: 1px solid rgba(200, 162, 82, 0.35);
+    }
+
+    /* Frame 5: Exhibition Paper Waitlist Form */
+    .invite-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 40px;
+      align-items: start;
+    }
+    @media (min-width: 860px) {
+      .invite-grid { grid-template-columns: 0.95fr 1.05fr; gap: 64px; }
+    }
+    .glasses-callout {
+      margin-top: 28px;
+      padding: 20px 0;
+      border-top: 1px solid var(--line-light);
+      border-bottom: 1px solid var(--line-light);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .glasses-callout img {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border: 1px solid var(--line-light);
+      flex-shrink: 0;
+    }
+    .form-panel {
+      background: #FFFFFF;
+      border: 1px solid var(--ink);
+      padding: 28px;
+    }
+    .role-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--ink);
+      margin-bottom: 18px;
+    }
+    .role-btn {
+      padding: 11px 8px;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--ink);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .role-btn:last-child { border-right: none; }
+    .role-btn.active { background: var(--ink); color: var(--paper); }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 520px) {
+      .field-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .field input {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1px solid rgba(17, 19, 24, 0.25);
+      background: #FAF9F5;
+      color: var(--ink);
+      font-size: 14px;
+    }
+    .field input:focus {
+      outline: 2px solid var(--ink);
+      outline-offset: 1px;
+      background: #FFFFFF;
+    }
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--ink);
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .check-row input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--ink); }
+    .submit-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 16px 20px;
+      background: var(--ink);
+      color: var(--paper);
+      border: none;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .submit-btn:hover { background: var(--brass); color: var(--ink); }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .err-msg {
+      margin-top: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--vermilion);
+    }
+    .hidden { display: none !important; }
+
+    .site-footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted-ink);
+    }
+    .site-footer a { color: var(--ink); text-decoration: none; font-weight: 700; }
+    .site-footer a:hover { text-decoration: underline; }
+
+    :focus-visible { outline: 2px solid var(--brass-bright); outline-offset: 2px; }
   </style>
 </head>
-<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+<body>
 
-  <!-- Minimal Floating Top Bar -->
-  <header class="fixed top-0 left-0 right-0 z-50 bg-[#06090F]/80 backdrop-blur-md border-b border-white/10">
-    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-      <a href="/ko" class="flex items-center gap-2">
-        <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-rose-600 to-amber-500 flex items-center justify-center font-black text-white text-xs">R</span>
-        <span class="font-black text-white text-sm tracking-tight">RabTube</span>
-        <span class="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 text-[10px] font-bold">V3 REELS</span>
-      </a>
-      <div class="flex items-center gap-2">
-        <a href="promo-video-v3.html" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-[11px] font-black hover:bg-rose-500/30">
-          <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
-          55초 낭독
+  <!-- Top Minimal Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/ko" class="brand">RABTUBE</a>
+      <div class="nav-actions">
+        <a href="promo-video-v3.html" class="nav-film">
+          <i data-lucide="play" width="13" height="13"></i>
+          <span>55초 낭독 영상</span>
         </a>
-        <a href="#card-5" class="px-3 py-1.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">
-          1세대 지원
-        </a>
+        <a href="#waitlist" class="nav-cta">1세대 지원</a>
       </div>
     </div>
   </header>
 
-  <!-- Right-side Reels Progress Dots -->
-  <nav aria-label="슬라이드 이동" class="fixed right-3 top-1/2 -translate-y-1/2 z-40 hidden sm:flex flex-col gap-2.5">
-    <a href="#card-1" class="w-2.5 h-2.5 rounded-full bg-white/30 hover:bg-amber-400 transition-colors" title="1. 선언"></a>
-    <a href="#card-2" class="w-2.5 h-2.5 rounded-full bg-white/30 hover:bg-amber-400 transition-colors" title="2. 유튜브 vs 랩튜브"></a>
-    <a href="#card-3" class="w-2.5 h-2.5 rounded-full bg-white/30 hover:bg-amber-400 transition-colors" title="3. 1탭 수익 계산"></a>
-    <a href="#card-4" class="w-2.5 h-2.5 rounded-full bg-white/30 hover:bg-amber-400 transition-colors" title="4. 핑계 차단"></a>
-    <a href="#card-5" class="w-2.5 h-2.5 rounded-full bg-white/30 hover:bg-amber-400 transition-colors" title="5. 1세대 지원"></a>
-  </nav>
-
   <!-- =====================================================
-       CARD 1 · HERO (1-LINE MANIFESTO + 55s VOICE VIDEO)
+       FRAME 1 · THE SURGICAL ATELIER HERO
   ===================================================== -->
-  <section id="card-1" class="reel-card bg-alert">
-    <div class="max-w-2xl mx-auto w-full text-center space-y-6">
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-black">
-        1 / 5 · 100% 치과의사 전용
-      </span>
+  <section id="frame-1" class="frame frame-dark">
+    <img src="images/v3-hero-atelier.jpg" alt="" aria-hidden="true" class="art-bg" />
+    <div class="art-veil-left" aria-hidden="true"></div>
 
-      <h1 class="font-display font-black text-4xl sm:text-6xl leading-[1.06] text-white">
-        Stop laboring.<br />
-        <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-400 to-rose-400 italic">
+    <div class="frame-inner">
+      <div class="hero-grid">
+        <h1 class="hero-display">
+          Stop laboring.<br />
           Start arting, Doc.
-        </span>
-      </h1>
-
-      <p class="text-lg sm:text-2xl font-black text-slate-100 leading-snug">
-        체어 옆 <span class="text-rose-400">고임금 일용직</span>,<br />
-        언제까지 버티실 겁니까?
-      </p>
-
-      <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-        <a href="promo-video-v3.html" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950 font-black text-sm sm:text-base shadow-[0_10px_35px_rgba(245,158,11,0.35)]">
-          <i data-lucide="play" class="w-4 h-4 fill-current"></i>
-          <span>55초 릴스 낭독 영상 바로 듣기</span>
-        </a>
-        <a href="#card-2" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-4 rounded-2xl bg-white/5 border border-white/20 text-white font-bold text-sm">
-          <span>숫자만 10초 보기</span>
-          <i data-lucide="arrow-down" class="w-4 h-4 text-amber-300"></i>
-        </a>
+        </h1>
+        <p class="hero-provocation">
+          체어 옆 <em>고임금 일용직</em>으로 끝낼 겁니까,<br />
+          당신의 수술을 평생 로열티 작품으로 남길 겁니까.
+        </p>
+        <div class="hero-actions">
+          <a href="promo-video-v3.html" class="btn-brass">
+            <i data-lucide="volume-2" width="17" height="17"></i>
+            <span>55초 낭독 영상 먼저 듣기</span>
+          </a>
+          <a href="#frame-2" class="btn-ghost">
+            <span>유튜버와 수익 비교</span>
+            <i data-lucide="arrow-down" width="16" height="16"></i>
+          </a>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- =====================================================
-       CARD 2 · PURE NUMBER SHOCK (YOUTUBE VS RABTUBE)
+       FRAME 2 · YOUTUBE VS RABTUBE NUMBER POSTER
   ===================================================== -->
-  <section id="card-2" class="reel-card bg-amber">
-    <div class="max-w-2xl mx-auto w-full space-y-6">
-      <div class="text-center">
-        <span class="text-xs font-black text-amber-400 tracking-widest">2 / 5 · 같은 1,000회 시청</span>
-        <h2 class="mt-2 text-2xl sm:text-4xl font-black text-white leading-tight">
-          유튜버를 비웃는<br /><span class="text-amber-300">최대 1,950배 단가</span>
-        </h2>
-      </div>
+  <section id="frame-2" class="frame frame-dark">
+    <img src="images/v3-spotlight-stage.jpg" alt="" aria-hidden="true" class="art-bg" />
+    <div class="art-veil-center" aria-hidden="true"></div>
 
-      <!-- Visual Bar Battle -->
-      <div class="space-y-4">
-        <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-5">
-          <div class="flex items-baseline justify-between">
-            <span class="text-xs font-bold text-slate-400">일반 YouTube (1,000뷰)</span>
-            <span class="text-xl font-black text-slate-400 line-through">₩3,000</span>
-          </div>
-          <div class="mt-2 h-2.5 rounded-full bg-slate-800 overflow-hidden">
-            <div class="h-full w-[2%] bg-slate-500 rounded-full"></div>
-          </div>
-          <p class="text-[11px] font-bold text-rose-400 mt-2">치과 수술 영상 = 노란딱지 ₩0</p>
+    <div class="frame-inner">
+      <h2 class="poster-head">
+        유튜버가 10만 뷰 구걸해 벌 돈을,<br />
+        당신은 치과의사 1,000명에게서 법니다.
+      </h2>
+
+      <div class="battle-grid">
+        <div>
+          <p class="battle-col-label">일반 YouTube 크리에이터 (1,000회 시청)</p>
+          <p class="battle-num-yt tabular">₩3,000</p>
+          <div class="bar-track"><div class="bar-yt"></div></div>
+          <p class="battle-note">치과 수술·출혈 영상은 노란딱지로 <strong style="color:#F87171;">₩0</strong></p>
         </div>
 
-        <div class="rounded-2xl bg-gradient-to-br from-amber-500/20 to-slate-900 border-2 border-amber-400 p-5 shadow-[0_0_40px_rgba(245,158,11,0.18)]">
-          <div class="flex items-baseline justify-between">
-            <span class="text-xs font-black text-amber-200">RabTube (치과의사 1,000명 · 70%)</span>
-            <span class="text-3xl sm:text-4xl font-black text-amber-300 tabular-nums">₩5,844,720</span>
-          </div>
-          <div class="mt-2.5 h-3 rounded-full bg-slate-800 overflow-hidden">
-            <div class="h-full w-full bg-gradient-to-r from-amber-400 to-teal-400 rounded-full"></div>
-          </div>
-          <p class="text-xs font-bold text-slate-200 mt-2.5">
-            표준 100 RAB도 1,000뷰 = <strong class="text-white">₩1,948,240</strong> (650배)
+        <div>
+          <p class="battle-col-label" style="color:var(--brass-bright);">RabTube 치과의사 아티스트 (1,000회 · 70% 정산)</p>
+          <p class="battle-num-rab tabular">₩5,844,720</p>
+          <div class="bar-track"><div class="bar-rab"></div></div>
+          <p class="battle-note">
+            표준 100 RAB 케이스도 1,000회 = <strong>₩1,948,240</strong> (유튜브 대비 최대 <strong>1,950배</strong>)
           </p>
         </div>
       </div>
 
-      <!-- Folded Details (Zero Text Lost) -->
-      <details class="rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-xs text-slate-300">
-        <summary class="font-bold text-amber-300 cursor-pointer flex items-center justify-between">
-          <span>왜 유튜버보다 압도적으로 많이 버나요? (자세히 보기)</span>
-          <i data-lucide="chevron-down" class="w-4 h-4"></i>
+      <details class="editorial-details">
+        <summary>
+          <span>수익 구조 자세히 보기</span>
+          <i data-lucide="chevron-down" width="16" height="16"></i>
         </summary>
-        <p class="mt-2.5 leading-relaxed text-slate-300">
-          유튜브는 1뷰당 2~3원짜리 대중 광고 수익이지만, RabTube는 전 세계 치과의사가 당신의 수술 1편에 최소 10 RAB~10,000 RAB을 직접 결제하고 70%를 현금 정산받는 전문 플랫폼입니다. 100만 구독자 없이 딱 1,000명의 동료만 봐도 연봉 단위가 달라집니다.
+        <p>
+          유튜브는 대중 광고 RPM에 묶여 1뷰당 2~3원 수준이지만, RabTube는 전 세계 면허 인증 치과의사가 당신의 임상 영상 1편에 최소 10 RAB부터 최대 10,000 RAB을 직접 결제하고 70%가 창작자 출금 가능 수익으로 정산됩니다.
         </p>
       </details>
     </div>
   </section>
 
   <!-- =====================================================
-       CARD 3 · 1-TAP PRESET SIMULATOR
+       FRAME 3 · MONOGRAPH PAPER 1-TAP SIMULATOR
   ===================================================== -->
-  <section id="card-3" class="reel-card bg-amber">
-    <div class="max-w-2xl mx-auto w-full space-y-6">
-      <div class="text-center">
-        <span class="text-xs font-black text-amber-400 tracking-widest">3 / 5 · 1탭 내 연봉 시뮬레이터</span>
-        <h2 class="mt-2 text-2xl sm:text-4xl font-black text-white">버튼 1번만 눌러 보세요</h2>
+  <section id="frame-3" class="frame frame-paper">
+    <div class="frame-inner">
+      <h2 class="poster-head" style="color:var(--ink);">
+        버튼 한 번으로 확인하는<br />내 수술 작품의 연간 로열티
+      </h2>
+
+      <div class="preset-tabs" role="tablist" aria-label="예상 수익 프리셋">
+        <button type="button" data-preset="light" class="preset-tab">
+          가볍게<span>4편 · 월 30회</span>
+        </button>
+        <button type="button" data-preset="pro" class="preset-tab active">
+          본격 아티스트<span>10편 · 월 80회</span>
+        </button>
+        <button type="button" data-preset="master" class="preset-tab">
+          글로벌 마스터<span>20편 · 월 150회</span>
+        </button>
       </div>
 
-      <!-- 1-Tap Presets -->
-      <div class="grid grid-cols-3 gap-2.5">
-        <button type="button" data-preset="light" class="preset-btn py-3 px-2 rounded-xl border-2 border-white/15 bg-white/5 text-xs font-black text-slate-200 cursor-pointer">
-          가볍게<br /><span class="text-[10px] font-medium text-slate-400">4편 · 30회</span>
-        </button>
-        <button type="button" data-preset="pro" class="preset-btn py-3 px-2 rounded-xl border-2 border-amber-400 bg-amber-400/20 text-xs font-black text-amber-200 cursor-pointer">
-          본격 아티스트<br /><span class="text-[10px] font-medium text-amber-100">10편 · 80회</span>
-        </button>
-        <button type="button" data-preset="master" class="preset-btn py-3 px-2 rounded-xl border-2 border-white/15 bg-white/5 text-xs font-black text-slate-200 cursor-pointer">
-          글로벌 마스터<br /><span class="text-[10px] font-medium text-slate-400">20편 · 150회</span>
-        </button>
-      </div>
-
-      <!-- Huge Result Box -->
-      <div class="rounded-2xl bg-[#06090F] border-2 border-amber-400/60 p-6 text-center space-y-3">
-        <span id="v3-mult" class="inline-block px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black">
-          유튜브 대비 649배 수익
-        </span>
+      <div class="sim-stage">
         <div>
-          <p class="text-xs text-slate-400">RabTube 월 예상 정산 (업로더 70%)</p>
-          <p id="v3-month" class="text-4xl sm:text-5xl font-black text-white mt-1 tabular-nums">₩1,558,592</p>
-          <p class="text-sm font-black text-teal-300 mt-1 tabular-nums">연 <span id="v3-year">₩18,703,104</span></p>
+          <span id="v3-mult" class="sim-mult tabular">유튜브 대비 649배 수익</span>
+          <p style="font-size:13px; color:var(--muted-ink); font-weight:700;">RabTube 월 예상 정산 (업로더 70% · 출금 가능)</p>
+          <p id="v3-month" class="sim-month tabular">₩1,558,592</p>
+          <p class="sim-year tabular">연간 <span id="v3-year">₩18,703,104</span></p>
         </div>
-        <p class="text-xs text-slate-400 pt-2 border-t border-white/10">
-          같은 조회수(<span id="v3-views-total">800회</span>) 일반 유튜버: <span id="v3-yt" class="line-through text-rose-400 font-bold">₩2,400</span>
-        </p>
+        <div class="sim-compare">
+          <p>월 총 조회수 <strong id="v3-views-total" class="tabular" style="color:var(--ink);">800회</strong> 기준</p>
+          <p>같은 조회수 일반 유튜버 예상 수익: <strong id="v3-yt" class="tabular" style="color:var(--vermilion); text-decoration:line-through;">₩2,400</strong></p>
+          <p>업로드 수수료 <strong style="color:var(--ink);">0 RAB 무료</strong> · 충전 할인 0% 정가</p>
+        </div>
       </div>
 
-      <!-- Optional Fine Sliders inside Details -->
-      <details class="rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-xs text-slate-300">
-        <summary class="font-bold text-slate-200 cursor-pointer flex items-center justify-between">
-          <span>직접 세부 수치 조절하기 (영상 수 · 조회수 · 단가)</span>
-          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-300"></i>
+      <details class="editorial-details">
+        <summary>
+          <span>영상 수 · 조회수 · 단가 직접 조절하기</span>
+          <i data-lucide="sliders-horizontal" width="16" height="16"></i>
         </summary>
-        <div class="mt-4 space-y-4">
+        <div class="slider-grid">
           <div>
-            <div class="flex justify-between mb-1"><span>영상 수</span><strong id="lbl-c" class="text-amber-300">10편</strong></div>
-            <input id="sl-c" type="range" min="1" max="30" value="10" class="v3-range" />
+            <div class="slider-label"><span>영상 수</span><span id="lbl-c" class="tabular">10편</span></div>
+            <input id="sl-c" type="range" min="1" max="30" value="10" aria-label="영상 수" />
           </div>
           <div>
-            <div class="flex justify-between mb-1"><span>편당 월 조회수</span><strong id="lbl-v" class="text-amber-300">80회</strong></div>
-            <input id="sl-v" type="range" min="10" max="300" step="10" value="80" class="v3-range" />
+            <div class="slider-label"><span>편당 월 조회수</span><span id="lbl-v" class="tabular">80회</span></div>
+            <input id="sl-v" type="range" min="10" max="300" step="10" value="80" aria-label="편당 월 조회수" />
           </div>
           <div>
-            <div class="flex justify-between mb-1"><span>편당 단가 (최소 10 RAB)</span><strong id="lbl-p" class="text-amber-300">100 RAB</strong></div>
-            <input id="sl-p" type="range" min="10" max="1000" step="10" value="100" class="v3-range" />
+            <div class="slider-label"><span>단가 (최소 10 RAB)</span><span id="lbl-p" class="tabular">100 RAB</span></div>
+            <input id="sl-p" type="range" min="10" max="1000" step="10" value="100" aria-label="단가" />
           </div>
         </div>
       </details>
@@ -243,135 +678,145 @@
   </section>
 
   <!-- =====================================================
-       CARD 4 · ZERO EXCUSES (3 VISUAL PILLS)
+       FRAME 4 · NO EXCUSES WORKFLOW (SPLIT EDITORIAL)
   ===================================================== -->
-  <section id="card-4" class="reel-card bg-teal">
-    <div class="max-w-2xl mx-auto w-full space-y-6">
-      <div class="text-center">
-        <span class="text-xs font-black text-teal-400 tracking-widest">4 / 5 · 핑계 원천 차단</span>
-        <h2 class="mt-2 text-2xl sm:text-4xl font-black text-white leading-tight">
-          찍고, 3분 편집하고,<br /><span class="text-teal-300">안전하게 정산 끝.</span>
-        </h2>
+  <section id="frame-4" class="frame frame-dark">
+    <div class="frame-inner">
+      <div class="split-layout">
+        <div>
+          <h2 class="poster-head">
+            편집할 시간 없다,<br />
+            유출이 걱정된다 —<br />
+            <span style="color:var(--brass-bright);">핑계는 모두 없앴습니다.</span>
+          </h2>
+
+          <div class="craft-list">
+            <div class="craft-row">
+              <i data-lucide="glasses" width="20" height="20" style="color:var(--brass-bright); flex-shrink:0; margin-top:2px;"></i>
+              <div>
+                <h3>AI 안경 1클릭 · 모바일 48시간 전송</h3>
+                <p>Meta Ray-Ban·루페캠·스마트폰 촬영본을 진료 직후 임시함으로 전송</p>
+              </div>
+            </div>
+            <div class="craft-row">
+              <i data-lucide="wand-2" width="20" height="20" style="color:var(--brass-bright); flex-shrink:0; margin-top:2px;"></i>
+              <div>
+                <h3>브라우저 내장 3분 수술 편집기</h3>
+                <p>설치 없이 온디바이스 AI 얼굴 블러 · 컷편집 · 핸드피스 소음 감쇄 음성 더빙</p>
+              </div>
+            </div>
+            <div class="craft-row">
+              <i data-lucide="shield-check" width="20" height="20" style="color:var(--brass-bright); flex-shrink:0; margin-top:2px;"></i>
+              <div>
+                <h3>면허 폐쇄망 · 승인 즉시 사본 파기</h3>
+                <p>RAB 보유 치과의사 전용 · 동적 면허번호 워터마크 · 70% 수익 현금 출금</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <img src="images/v3-reels-pedestal.jpg" alt="전시 받침대 위 AI 스마트 안경 아트워크" class="pedestal-figure" loading="lazy" />
+        </div>
       </div>
-
-      <div class="grid grid-cols-1 gap-3">
-        <div class="rounded-2xl bg-slate-900/75 border border-teal-400/35 p-4 flex items-center gap-4">
-          <div class="w-11 h-11 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center shrink-0">
-            <i data-lucide="glasses" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <p class="text-sm font-black text-white">AI 안경 1클릭 · 모바일 48h 전송</p>
-            <p class="text-xs text-slate-400">Meta Ray-Ban·루페캠·폰 그대로</p>
-          </div>
-        </div>
-
-        <div class="rounded-2xl bg-slate-900/75 border border-teal-400/35 p-4 flex items-center gap-4">
-          <div class="w-11 h-11 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center shrink-0">
-            <i data-lucide="wand-2" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <p class="text-sm font-black text-white">브라우저 내장 3분 수술 편집기</p>
-            <p class="text-xs text-slate-400">AI 얼굴 블러 · 컷편집 · 음성 더빙</p>
-          </div>
-        </div>
-
-        <div class="rounded-2xl bg-slate-900/75 border border-teal-400/35 p-4 flex items-center gap-4">
-          <div class="w-11 h-11 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center shrink-0">
-            <i data-lucide="shield-check" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <p class="text-sm font-black text-white">면허 폐쇄망 · 동적 워터마크 · 사본 자동 파기</p>
-            <p class="text-xs text-slate-400">RAB 보유자 전용 · 70% 수익 현금 출금</p>
-          </div>
-        </div>
-      </div>
-
-      <details class="rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-xs text-slate-300">
-        <summary class="font-bold text-teal-300 cursor-pointer flex items-center justify-between">
-          <span>플레이어 · 보안 · 출금 정책 자세히 보기</span>
-          <i data-lucide="chevron-down" class="w-4 h-4"></i>
-        </summary>
-        <ul class="mt-2.5 space-y-1.5 text-slate-300 leading-relaxed">
-          <li>• 0.25x~2x 슬로우모션 · 1프레임(1F) 탐색 · A-B 구간 반복 · 3x 확대 · 한/영 자막 지원</li>
-          <li>• 정회원 승인 완료 즉시 면허증 스캔 파일은 서버에서 자동 파기</li>
-          <li>• 업로드 수수료 0 RAB · 최소 시청가 10 RAB · 충전 RAB 출금 불가(수익 RAB만 현금 출금)</li>
-        </ul>
-      </details>
     </div>
   </section>
 
   <!-- =====================================================
-       CARD 5 · FIRST-MOVER WAITLIST & AI GLASSES CTA
+       FRAME 5 · FIRST-MOVER INVITATION (MONOGRAPH PAPER)
   ===================================================== -->
-  <section id="card-5" class="reel-card bg-gold">
-    <div id="waitlist" class="max-w-xl mx-auto w-full space-y-5">
-      <div class="text-center">
-        <span class="text-xs font-black text-amber-400 tracking-widest">5 / 5 · CLAIM YOUR SEAT</span>
-        <h2 class="mt-1.5 text-2xl sm:text-3xl font-black text-white leading-tight">
-          1세대 아티스트 vs 관객,<br /><span class="text-amber-300">지금 선택하십시오.</span>
-        </h2>
-      </div>
+  <section id="waitlist" class="frame frame-paper">
+    <div class="frame-inner">
+      <div class="invite-grid">
+        <div>
+          <h2 class="poster-head" style="color:var(--ink);">
+            1세대 아티스트로<br />
+            로열티를 받을 겁니까,<br />
+            관객으로 남을 겁니까.
+          </h2>
+          <p style="margin-top:18px; font-size:15px; line-height:1.65; color:var(--muted-ink);">
+            유튜브 초창기를 놓쳤다면, 치과 임상의 첫 번째 판은 먼저 잡으십시오.
+          </p>
 
-      <!-- Compact AI Glasses Pill -->
-      <div class="rounded-2xl bg-amber-500/15 border border-amber-400/50 p-3.5 flex items-center gap-3">
-        <img src="images/promo-ai-glasses.jpg?v=2" alt="AI 안경" class="w-14 h-14 rounded-xl object-cover border border-amber-300/40 shrink-0" />
-        <div class="text-xs">
-          <p class="font-black text-amber-300">🎁 AI 안경 무료 임대 특전</p>
-          <p class="text-slate-200 mt-0.5">회원가입 · <strong>10건↑ (유료 5건↑)</strong> · <strong>30분↑</strong></p>
+          <div class="glasses-callout">
+            <img src="images/promo-ai-glasses.jpg?v=2" alt="AI 스마트 안경" loading="lazy" />
+            <div>
+              <p style="font-size:13px; font-weight:900; color:var(--ink);">1세대 크리에이터 AI 안경 무료 임대</p>
+              <p style="font-size:12.5px; color:var(--muted-ink); margin-top:4px; line-height:1.5;">
+                회원가입 · 업로드 <strong>10건 이상(유료 5건 포함)</strong> · 누적 영상 시간 <strong>30분 이상</strong>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-panel">
+          <div id="waitlist-form-wrap">
+            <form id="waitlist-form" novalidate>
+              <div class="role-strip">
+                <button type="button" data-role="creator" class="role-btn active">크리에이터</button>
+                <button type="button" data-role="both" class="role-btn">둘 다 참여</button>
+                <button type="button" data-role="learner" class="role-btn">임상 학습자</button>
+              </div>
+              <input type="hidden" id="wl-role" value="creator" />
+
+              <div class="field-grid">
+                <div class="field">
+                  <label for="wl-name">성함 *</label>
+                  <input id="wl-name" type="text" required placeholder="홍길동 원장" />
+                </div>
+                <div class="field">
+                  <label for="wl-org">병원 / 소속</label>
+                  <input id="wl-org" type="text" placeholder="OO치과의원" />
+                </div>
+              </div>
+
+              <div class="field-grid">
+                <div class="field">
+                  <label for="wl-email">이메일 *</label>
+                  <input id="wl-email" type="email" required placeholder="doc@clinic.com" />
+                </div>
+                <div class="field">
+                  <label for="wl-phone">휴대폰 번호 *</label>
+                  <input id="wl-phone" type="tel" required placeholder="010-1234-5678" />
+                </div>
+              </div>
+
+              <label id="wl-glasses-wrap" class="check-row">
+                <input id="wl-glasses" type="checkbox" checked />
+                <span>AI 안경 무료 임대 대상자로 함께 지원합니다.</span>
+              </label>
+
+              <label class="check-row" style="color:var(--muted-ink);">
+                <input id="wl-agree" type="checkbox" />
+                <span>오픈 초대 및 임대 안내를 위한 개인정보 수집·이용에 동의합니다.</span>
+              </label>
+
+              <p id="wl-error" class="err-msg hidden" role="alert"></p>
+
+              <button id="wl-submit-btn" type="submit" class="submit-btn">
+                <span id="wl-submit-label">1세대 아티스트 사전등록 완료하기</span>
+              </button>
+            </form>
+          </div>
+
+          <div id="waitlist-success" class="hidden" style="text-align:center; padding:24px 8px;">
+            <p style="font-size:20px; font-weight:900; color:var(--ink);">1세대 사전등록이 접수되었습니다</p>
+            <p id="wl-success-desc" style="font-size:13.5px; color:var(--muted-ink); margin-top:10px; line-height:1.6;"></p>
+            <a href="/ko/auth/login" class="btn-brass" style="margin-top:20px; background:var(--ink); color:var(--paper);">
+              카카오 3초 로그인 바로가기
+            </a>
+          </div>
         </div>
       </div>
 
-      <!-- Ultra-Clean 30s Form -->
-      <div class="rounded-2xl border border-white/15 bg-[#0D1422] p-5 sm:p-6">
-        <div id="waitlist-form-wrap">
-          <form id="waitlist-form" class="space-y-3" novalidate>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button type="button" data-role="creator" class="role-btn py-2 rounded-xl border text-xs font-bold border-amber-400 bg-amber-400/15 text-amber-300 cursor-pointer">크리에이터</button>
-              <button type="button" data-role="both" class="role-btn py-2 rounded-xl border text-xs font-bold border-white/15 bg-white/5 text-slate-300 cursor-pointer">둘 다 참여</button>
-              <button type="button" data-role="learner" class="role-btn py-2 rounded-xl border text-xs font-bold border-white/15 bg-white/5 text-slate-300 cursor-pointer">학습자</button>
-            </div>
-            <input type="hidden" id="wl-role" value="creator" />
-
-            <div class="grid grid-cols-2 gap-2.5">
-              <input id="wl-name" type="text" required placeholder="성함 *" class="w-full px-3 py-2.5 rounded-xl bg-[#06090F] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-              <input id="wl-org" type="text" placeholder="병원 / 소속" class="w-full px-3 py-2.5 rounded-xl bg-[#06090F] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5">
-              <input id="wl-email" type="email" required placeholder="이메일 *" class="w-full px-3 py-2.5 rounded-xl bg-[#06090F] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-              <input id="wl-phone" type="tel" required placeholder="010-1234-5678 *" class="w-full px-3 py-2.5 rounded-xl bg-[#06090F] border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-            </div>
-
-            <label id="wl-glasses-wrap" class="flex items-center gap-2 text-xs text-amber-200 cursor-pointer">
-              <input id="wl-glasses" type="checkbox" checked class="accent-amber-400" />
-              <span>AI 안경 무료 임대 대상자 함께 지원</span>
-            </label>
-
-            <label class="flex items-center gap-2 text-[11px] text-slate-400 cursor-pointer">
-              <input id="wl-agree" type="checkbox" class="accent-amber-400" />
-              <span>개인정보 수집·이용에 동의합니다.</span>
-            </label>
-
-            <p id="wl-error" class="hidden text-xs font-bold text-rose-400"></p>
-
-            <button id="wl-submit-btn" type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-sm cursor-pointer disabled:opacity-50">
-              <span id="wl-submit-label">Stop laboring — 1세대 등록하기</span>
-            </button>
-          </form>
+      <footer class="site-footer">
+        <span>© 2026 RabTube. Stop laboring. Start arting, Doc.</span>
+        <div style="display:flex; gap:18px; flex-wrap:wrap;">
+          <a href="promo-video-v3.html">V3 55초 낭독 영상</a>
+          <a href="landing.html">V2 랜딩</a>
+          <a href="promo-video-v2.html">V2 낭독 영상</a>
+          <a href="/ko">RabTube 홈</a>
         </div>
-
-        <div id="waitlist-success" class="hidden text-center py-4 space-y-3">
-          <p class="text-lg font-black text-teal-300">✓ 1세대 사전등록 완료!</p>
-          <p id="wl-success-desc" class="text-xs text-slate-300"></p>
-          <a href="/ko/auth/login" class="inline-block px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">카카오 3초 로그인 →</a>
-        </div>
-      </div>
-
-      <footer class="pt-2 flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-500">
-        <a href="promo-video-v3.html" class="text-amber-300 font-bold">V3 55초 낭독 영상</a>
-        <a href="landing.html" class="hover:text-slate-300">V2 랜딩</a>
-        <a href="promo-video-v2.html" class="hover:text-slate-300">V2 영상</a>
-        <a href="/ko" class="hover:text-white font-bold">서비스 홈</a>
       </footer>
     </div>
   </section>
@@ -412,24 +857,17 @@
         document.getElementById('v3-mult').textContent = '유튜브 대비 ' + mult.toLocaleString('ko-KR') + '배 수익';
       }
 
-      document.querySelectorAll('.preset-btn').forEach((btn) => {
+      document.querySelectorAll('.preset-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const key = btn.dataset.preset;
-          const pr = PRESETS[key];
+          const pr = PRESETS[btn.dataset.preset];
           slC.value = pr.c; slV.value = pr.v; slP.value = pr.p;
-          document.querySelectorAll('.preset-btn').forEach((b) => {
-            const on = b === btn;
-            b.className = on
-              ? 'preset-btn py-3 px-2 rounded-xl border-2 border-amber-400 bg-amber-400/20 text-xs font-black text-amber-200 cursor-pointer'
-              : 'preset-btn py-3 px-2 rounded-xl border-2 border-white/15 bg-white/5 text-xs font-black text-slate-200 cursor-pointer';
-          });
+          document.querySelectorAll('.preset-tab').forEach((b) => b.classList.toggle('active', b === btn));
           renderSim();
         });
       });
       [slC, slV, slP].forEach((el) => el.addEventListener('input', renderSim));
       renderSim();
 
-      // Role & Form
       const roleInput = document.getElementById('wl-role');
       const glassesWrap = document.getElementById('wl-glasses-wrap');
       const glassesCheck = document.getElementById('wl-glasses');
@@ -437,12 +875,7 @@
         btn.addEventListener('click', () => {
           const r = btn.dataset.role;
           roleInput.value = r;
-          document.querySelectorAll('.role-btn').forEach((b) => {
-            const on = b.dataset.role === r;
-            b.className = on
-              ? 'role-btn py-2 rounded-xl border text-xs font-bold border-amber-400 bg-amber-400/15 text-amber-300 cursor-pointer'
-              : 'role-btn py-2 rounded-xl border text-xs font-bold border-white/15 bg-white/5 text-slate-300 cursor-pointer';
-          });
+          document.querySelectorAll('.role-btn').forEach((b) => b.classList.toggle('active', b === btn));
           glassesWrap.style.display = r === 'learner' ? 'none' : 'flex';
         });
       });
@@ -493,7 +926,7 @@
           }
           document.getElementById('wl-success-desc').textContent =
             `${name}님, 1세대 아티스트 사전등록이 완료되었습니다.` +
-            (wantsAiGlasses ? ' AI 안경 무료 임대 지원도 함께 접수되었습니다.' : '');
+            (wantsAiGlasses ? ' AI 안경 무료 임대 대상자 지원도 함께 접수되었습니다.' : '');
           document.getElementById('waitlist-form-wrap').classList.add('hidden');
           document.getElementById('waitlist-success').classList.remove('hidden');
         } catch {
@@ -501,7 +934,7 @@
           errEl.classList.remove('hidden');
         } finally {
           submitBtn.disabled = false;
-          submitLabel.textContent = 'Stop laboring — 1세대 등록하기';
+          submitLabel.textContent = '1세대 아티스트 사전등록 완료하기';
         }
       });
     });
