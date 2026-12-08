@@ -18,22 +18,23 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     :root {
-      --bg-outer: #E8EEF5;
-      --surface: #FFFFFF;
-      --surface-soft: #F4F7FA;
-      --navy: #0B1F3A;
-      --slate: #475569;
-      --crimson: #DC2626;
+      --ink: #0F172A;
+      --ink-soft: #334155;
+      --muted: #64748B;
       --teal: #0F766E;
-      --teal-soft: #F0FDFA;
-      --line: #CBD5E1;
-      --line-strong: #0B1F3A;
+      --teal-deep: #0B5550;
+      --crimson: #C81E1E;
+      --brass: #8B6331;
+      --card-bg: rgba(255, 255, 255, 0.76);
+      --card-border: rgba(15, 23, 42, 0.1);
+      --card-shadow: 0 14px 36px rgba(24, 20, 15, 0.08), 0 2px 6px rgba(24, 20, 15, 0.04);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       height: 100%;
-      background: var(--bg-outer);
-      color: var(--navy);
+      background:
+        radial-gradient(circle at 50% 18%, #EFE9DF 0%, #DDD5C8 58%, #CBC1B2 100%);
+      color: var(--ink);
       font-family: "Noto Sans KR", -apple-system, sans-serif;
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
@@ -48,47 +49,118 @@
       align-items: center;
       justify-content: center;
     }
+
     .film-frame {
       position: relative;
       width: 100%;
       height: 100svh;
       max-width: 450px;
-      background: var(--surface);
+      background: linear-gradient(155deg, #FBF8F3 0%, #F0E8DC 55%, #E7DDD0 100%);
       overflow: hidden;
-      transition: background-color 0.45s ease;
+      transition: background 0.65s ease;
     }
-    /* Subtle Swiss architectural grid background */
+
+    /* Curated Magazine / Gallery Daylight Palettes per Scene */
+    .film-frame.tone-1 {
+      background:
+        radial-gradient(ellipse 85% 55% at 85% 12%, rgba(255, 252, 245, 0.92), transparent 65%),
+        radial-gradient(ellipse 70% 50% at 10% 88%, rgba(196, 174, 145, 0.24), transparent 70%),
+        linear-gradient(155deg, #FBF8F3 0%, #F1E9DD 55%, #E8DDD0 100%);
+    }
+    .film-frame.tone-2 {
+      background:
+        radial-gradient(ellipse 80% 50% at 88% 18%, rgba(255, 255, 255, 0.72), transparent 65%),
+        linear-gradient(160deg, #F5F2EC 0%, #EAE4DA 52%, #DFD8CB 100%);
+    }
+    .film-frame.tone-3 {
+      background:
+        radial-gradient(ellipse 85% 55% at 82% 20%, rgba(255, 242, 240, 0.95), transparent 65%),
+        radial-gradient(ellipse 65% 45% at 15% 78%, rgba(200, 30, 30, 0.08), transparent 70%),
+        linear-gradient(160deg, #FBF5F3 0%, #F4E6E2 58%, #ECD8D2 100%);
+    }
+    .film-frame.tone-4 {
+      background:
+        radial-gradient(ellipse 85% 55% at 82% 14%, rgba(255, 255, 255, 0.88), transparent 62%),
+        radial-gradient(ellipse 75% 55% at 18% 82%, rgba(15, 118, 110, 0.14), transparent 70%),
+        linear-gradient(155deg, #F1FAF7 0%, #DCEEE8 55%, #CBE4DC 100%);
+    }
+    .film-frame.tone-5 {
+      background:
+        radial-gradient(ellipse 85% 50% at 20% 12%, rgba(255, 252, 246, 0.9), transparent 62%),
+        linear-gradient(160deg, #F9F5ED 0%, #EDE4D6 55%, #E3D7C5 100%);
+    }
+    .film-frame.tone-6 {
+      background:
+        radial-gradient(ellipse 85% 50% at 80% 16%, rgba(255, 255, 255, 0.85), transparent 62%),
+        radial-gradient(ellipse 65% 50% at 15% 84%, rgba(15, 23, 42, 0.06), transparent 70%),
+        linear-gradient(160deg, #F2F5FA 0%, #E3EAF2 58%, #D6E0EB 100%);
+    }
+    .film-frame.tone-7 {
+      background:
+        radial-gradient(ellipse 85% 55% at 85% 15%, rgba(255, 250, 235, 0.95), transparent 65%),
+        radial-gradient(ellipse 65% 50% at 15% 85%, rgba(139, 99, 49, 0.12), transparent 70%),
+        linear-gradient(155deg, #FCF8EE 0%, #F2E7D1 56%, #E8D7B9 100%);
+    }
+    .film-frame.tone-8 {
+      background:
+        radial-gradient(ellipse 85% 55% at 82% 16%, rgba(255, 253, 247, 0.92), transparent 62%),
+        radial-gradient(ellipse 75% 55% at 16% 84%, rgba(15, 118, 110, 0.14), transparent 70%),
+        linear-gradient(155deg, #F7F4EC 0%, #E5F0EC 58%, #D5E8E2 100%);
+    }
+
+    /* Architectural diagonal daylight beam + gallery circle motif */
     .film-frame::before {
       content: "";
       position: absolute;
       inset: 0;
       z-index: 0;
-      background-image:
-        linear-gradient(to right, rgba(11, 31, 58, 0.035) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(11, 31, 58, 0.035) 1px, transparent 1px);
-      background-size: 44px 44px;
+      background:
+        linear-gradient(122deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.0) 42%),
+        radial-gradient(circle at 104% 18%, transparent 150px, rgba(15, 23, 42, 0.055) 151px, transparent 152.5px),
+        radial-gradient(circle at -8% 82%, transparent 180px, rgba(15, 23, 42, 0.045) 181px, transparent 182.5px);
       pointer-events: none;
     }
-    .film-frame.tone-white  { background-color: #FFFFFF; }
-    .film-frame.tone-cool   { background-color: #F4F7FA; }
-    .film-frame.tone-teal   { background-color: #F0FDFA; }
+
+    /* Fine tactile editorial paper grain */
+    .film-frame::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      opacity: 0.045;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
 
     @media (min-width: 640px) {
       .stage-wrap { padding: 20px; }
       .film-frame {
         height: min(92vh, 840px);
-        border: 2px solid #94A3B8;
-        border-radius: 24px;
-        box-shadow: 0 24px 60px rgba(11, 31, 58, 0.14);
+        border: 1px solid rgba(15, 23, 42, 0.16);
+        border-radius: 26px;
+        box-shadow:
+          0 34px 85px rgba(24, 20, 15, 0.24),
+          0 6px 18px rgba(24, 20, 15, 0.1),
+          inset 0 1px 0 rgba(255, 255, 255, 0.7);
       }
+    }
+
+    /* Subtle editorial inner exhibition hairline */
+    .exhibition-frame {
+      position: absolute;
+      inset: 10px;
+      border: 1px solid rgba(15, 23, 42, 0.065);
+      border-radius: 18px;
+      z-index: 2;
+      pointer-events: none;
     }
 
     /* Hairline 8-segment progress bar */
     .progress-row {
       position: absolute;
-      top: 14px;
-      left: 16px;
-      right: 16px;
+      top: 16px;
+      left: 18px;
+      right: 18px;
       z-index: 30;
       display: flex;
       gap: 4px;
@@ -97,21 +169,21 @@
       flex: 1;
       height: 3px;
       border-radius: 999px;
-      background: rgba(11, 31, 58, 0.12);
+      background: rgba(15, 23, 42, 0.14);
       overflow: hidden;
     }
     .seg-fill {
       height: 100%;
       width: 0%;
-      background: var(--navy);
+      background: var(--ink);
     }
 
     /* Top bar */
     .top-bar {
       position: absolute;
-      top: 28px;
-      left: 16px;
-      right: 16px;
+      top: 30px;
+      left: 18px;
+      right: 18px;
       z-index: 30;
       display: flex;
       align-items: center;
@@ -121,13 +193,13 @@
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      color: var(--navy);
+      color: var(--ink);
       text-decoration: none;
     }
     .brand-name {
       font-size: 13px;
       font-weight: 900;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
     }
     .voice-eq {
       display: inline-flex;
@@ -155,16 +227,17 @@
       width: 36px;
       height: 36px;
       border-radius: 999px;
-      border: 1.5px solid var(--line);
-      background: rgba(255, 255, 255, 0.92);
-      color: var(--navy);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(8px);
+      color: var(--ink);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: border-color 0.2s ease, background 0.2s ease;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
     }
-    .icon-btn:hover { border-color: var(--navy); background: #FFFFFF; }
+    .icon-btn:hover { border-color: var(--ink); background: #FFFFFF; transform: translateY(-1px); }
     .icon-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
     /* Scenes */
@@ -175,24 +248,51 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 86px 28px 158px;
+      padding: 84px 28px 154px;
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(12px);
       pointer-events: none;
-      transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .scene.active {
       opacity: 1;
       transform: translateY(0);
       pointer-events: auto;
     }
+
+    /* Editorial Chapter Watermark Numeral */
+    .chapter-num {
+      position: absolute;
+      top: 72px;
+      right: 22px;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-style: italic;
+      font-size: 132px;
+      line-height: 0.85;
+      color: var(--ink);
+      opacity: 0.065;
+      pointer-events: none;
+      user-select: none;
+    }
+
     .scene-kicker {
-      font-size: 12.5px;
-      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
       color: var(--teal);
       margin-bottom: 14px;
     }
+    .scene-kicker::before {
+      content: "";
+      width: 18px;
+      height: 1.5px;
+      background: currentColor;
+    }
     .scene-kicker.alert { color: var(--crimson); }
+    .scene-kicker.brass { color: var(--brass); }
 
     .scene-title-en {
       font-family: "Instrument Serif", Georgia, serif;
@@ -200,24 +300,25 @@
       line-height: 0.98;
       letter-spacing: -0.02em;
       font-weight: 400;
-      color: var(--navy);
+      color: var(--ink);
     }
     .scene-title-ko {
-      font-size: clamp(28px, 7.5vw, 36px);
-      line-height: 1.25;
+      font-size: clamp(27px, 7.2vw, 35px);
+      line-height: 1.24;
       font-weight: 900;
       letter-spacing: -0.03em;
-      color: var(--navy);
+      color: var(--ink);
     }
     .scene-sub {
-      margin-top: 18px;
-      font-size: 15.5px;
+      margin-top: 16px;
+      font-size: 15px;
       line-height: 1.55;
       font-weight: 500;
-      color: var(--slate);
+      color: var(--ink-soft);
     }
     .accent-crimson { color: var(--crimson); }
     .accent-teal { color: var(--teal); }
+    .accent-brass { color: var(--brass); }
 
     /* Scene 1 staggered English manifesto kinetic reveal */
     .s1-line-1, .s1-line-2, .s1-sub {
@@ -227,7 +328,7 @@
     }
     .s1-rule {
       display: block;
-      height: 3px;
+      height: 2.5px;
       width: 0;
       margin-top: 14px;
       background: var(--crimson);
@@ -258,68 +359,151 @@
       to   { width: 112px; }
     }
 
-    /* Editorial hairline ledger */
-    .ledger {
-      margin-top: 24px;
-      border-top: 2px solid var(--navy);
-      background: rgba(255, 255, 255, 0.75);
+    /* Elevated Ceramic Editorial Cards */
+    .ceramic-card {
+      margin-top: 22px;
+      padding: 6px 18px;
+      border-radius: 16px;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--card-shadow);
     }
     .ledger-row {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      padding: 15px 4px;
-      border-bottom: 1px solid var(--line);
+      gap: 12px;
+      padding: 15px 0;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
     }
-    .ledger-label { font-size: 13px; font-weight: 500; color: var(--slate); }
-    .ledger-val { font-size: 18px; font-weight: 900; color: var(--navy); }
+    .ledger-row:last-child { border-bottom: none; }
+    .ledger-label { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+    .ledger-val { font-size: 17px; font-weight: 900; color: var(--ink); text-align: right; }
+
+    /* Editorial Stamp Badge (Scene 3) */
+    .stamp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(200, 30, 30, 0.08);
+      border: 1.5px solid rgba(200, 30, 30, 0.28);
+      color: var(--crimson);
+      font-size: 14px;
+      font-weight: 800;
+      width: fit-content;
+    }
+
+    /* Visual Comparison Scale (Scene 4) */
+    .scale-box {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(15, 118, 110, 0.18);
+      box-shadow: var(--card-shadow);
+    }
+    .scale-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      margin-bottom: 6px;
+    }
+    .scale-bar-bg {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .scale-bar-yt {
+      height: 100%;
+      width: 3%;
+      border-radius: 999px;
+      background: #94A3B8;
+    }
+    .scale-bar-rab {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--teal) 0%, #14B8A6 100%);
+    }
 
     .big-figure {
-      font-size: clamp(46px, 13vw, 60px);
+      font-size: clamp(44px, 12.5vw, 58px);
       font-weight: 900;
       letter-spacing: -0.035em;
       line-height: 1.02;
       margin-top: 8px;
     }
-    .photo-mat {
-      width: 100%;
-      height: 156px;
-      object-fit: cover;
-      border: 1.5px solid var(--line);
-      border-radius: 12px;
-      margin-bottom: 18px;
-      background: #FFFFFF;
-      padding: 4px;
-    }
 
-    .cta-primary {
+    /* Gallery Photo Frame (Scene 5) */
+    .photo-frame {
+      background: #FFFFFF;
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      box-shadow: 0 16px 36px rgba(24, 20, 15, 0.12);
+      margin-bottom: 16px;
+    }
+    .photo-mat {
       display: block;
       width: 100%;
-      padding: 16px 20px;
-      border-radius: 12px;
-      background: var(--navy);
+      height: 148px;
+      object-fit: cover;
+      border-radius: 11px;
+    }
+
+    .scene-cta {
+      position: relative;
+      z-index: 25;
+      margin-top: 18px;
+    }
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 13px;
+      background: var(--ink);
       color: #FFFFFF;
       font-size: 14px;
-      font-weight: 900;
+      font-weight: 800;
       text-align: center;
       text-decoration: none;
-      transition: background 0.2s ease;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
+      transition: background 0.2s ease, transform 0.15s ease;
     }
-    .cta-primary:hover { background: var(--teal); }
+    .cta-primary:hover { background: var(--teal); transform: translateY(-1px); }
+    .cta-primary.teal { background: var(--teal); box-shadow: 0 10px 24px rgba(15, 118, 110, 0.24); }
+    .cta-primary.teal:hover { background: var(--ink); }
+
     .cta-secondary {
+      position: relative;
+      z-index: 25;
       display: block;
       width: 100%;
       margin-top: 10px;
       padding: 13px 20px;
-      border-radius: 12px;
-      background: #FFFFFF;
-      border: 1.5px solid var(--line);
-      color: var(--navy);
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      color: var(--ink);
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
     }
-    .cta-secondary:hover { border-color: var(--navy); }
+    .cta-secondary:hover { border-color: var(--ink); background: #FFFFFF; }
 
     /* Bottom Subtitle Dock */
     .bottom-dock {
@@ -328,20 +512,20 @@
       right: 0;
       bottom: 0;
       z-index: 30;
-      padding: 18px 22px 20px;
-      border-top: 1.5px solid var(--line);
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
+      padding: 16px 22px 18px;
+      border-top: 1px solid rgba(15, 23, 42, 0.09);
+      background: rgba(252, 250, 246, 0.88);
+      backdrop-filter: blur(14px);
     }
     .subtitle {
       font-size: 13.5px;
       line-height: 1.5;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--ink);
       min-height: 40px;
     }
     .dock-links {
-      margin-top: 12px;
+      margin-top: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -349,40 +533,43 @@
     .dock-back {
       font-size: 12px;
       font-weight: 600;
-      color: var(--slate);
+      color: var(--muted);
       text-decoration: none;
     }
-    .dock-back:hover { color: var(--navy); }
+    .dock-back:hover { color: var(--ink); }
     .dock-cta {
       font-size: 12px;
       font-weight: 800;
       color: #FFFFFF;
       background: var(--teal);
       padding: 8px 14px;
-      border-radius: 8px;
+      border-radius: 9px;
       text-decoration: none;
+      transition: background 0.2s ease;
     }
-    .dock-cta:hover { background: var(--navy); }
+    .dock-cta:hover { background: var(--ink); }
 
-    /* Tap skip zones */
+    /* Tap skip zones (stay beneath interactive .scene-cta z-index: 25) */
     .tap-left, .tap-right {
       position: absolute;
       top: 76px;
       bottom: 144px;
-      width: 24%;
+      width: 22%;
       z-index: 20;
       cursor: pointer;
     }
     .tap-left { left: 0; }
     .tap-right { right: 0; }
 
-    /* Clean Daylight Start Overlay */
+    /* Editorial Gallery Start Poster */
     .start-curtain {
       position: absolute;
       inset: 0;
       z-index: 40;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(6px);
+      background:
+        radial-gradient(ellipse 85% 55% at 85% 12%, rgba(255, 253, 247, 0.94), transparent 65%),
+        linear-gradient(155deg, rgba(251, 248, 243, 0.97) 0%, rgba(240, 232, 220, 0.97) 100%);
+      backdrop-filter: blur(8px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -391,17 +578,25 @@
       text-align: center;
       cursor: pointer;
     }
+    .curtain-eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: var(--brass);
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
     .play-ring {
-      width: 68px;
-      height: 68px;
+      width: 72px;
+      height: 72px;
       border-radius: 999px;
-      background: var(--navy);
+      background: var(--ink);
       color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 24px;
-      box-shadow: 0 12px 28px rgba(11, 31, 58, 0.22);
+      margin-bottom: 26px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.24);
       transition: transform 0.25s ease, background 0.25s ease;
     }
     .start-curtain:hover .play-ring { transform: scale(1.06); background: var(--teal); }
@@ -414,7 +609,8 @@
 </head>
 <body>
   <div class="stage-wrap">
-    <div id="film" class="film-frame tone-white">
+    <div id="film" class="film-frame tone-1">
+      <div class="exhibition-frame" aria-hidden="true"></div>
       <div id="progress-row" class="progress-row" aria-hidden="true"></div>
 
       <div class="top-bar">
@@ -442,22 +638,24 @@
 
       <!-- Scene 1 -->
       <section class="scene active" data-scene="0">
+        <span class="chapter-num" aria-hidden="true">01</span>
         <p class="scene-kicker alert">치과의사에게 묻습니다</p>
         <h1 class="scene-title-en">
           <span class="s1-line-1">Stop laboring.</span>
           <span class="s1-line-2 accent-teal">Start arting, Doc.</span>
           <span class="s1-rule" aria-hidden="true"></span>
         </h1>
-        <p class="scene-sub s1-sub" style="color:var(--navy); font-weight:700;">
+        <p class="scene-sub s1-sub" style="color:var(--ink); font-weight:700;">
           체어 옆 <span class="accent-crimson">고임금 일용직</span>,<br />언제까지 하실 겁니까?
         </p>
       </section>
 
       <!-- Scene 2 -->
       <section class="scene" data-scene="1">
+        <span class="chapter-num" aria-hidden="true">02</span>
         <p class="scene-kicker alert">노동과 작품의 차이</p>
         <h2 class="scene-title-ko">손이 멈추면<br />돈도 멈춥니다.</h2>
-        <div class="ledger">
+        <div class="ceramic-card">
           <div class="ledger-row">
             <span class="ledger-label">허공에 날리는 오늘의 수술</span>
             <span class="ledger-val accent-crimson tabular">₩0</span>
@@ -471,79 +669,92 @@
 
       <!-- Scene 3 -->
       <section class="scene" data-scene="2">
+        <span class="chapter-num" aria-hidden="true">03</span>
         <p class="scene-kicker alert">유튜브의 현실</p>
         <p class="scene-sub" style="margin-top:0;">일반 유튜버 1,000회 시청 수익</p>
-        <p class="big-figure tabular" style="color:#94A3B8; text-decoration:line-through; text-decoration-color:#DC2626;">₩3,000</p>
-        <p class="scene-sub" style="color:var(--navy); font-weight:800;">
-          치과 수술 영상은 노란딱지로 <span class="accent-crimson">₩0</span>
-        </p>
+        <p class="big-figure tabular" style="color:#94A3B8; text-decoration:line-through; text-decoration-color:#C81E1E;">₩3,000</p>
+        <div class="stamp-badge">
+          <i data-lucide="shield-alert" width="16" height="16"></i>
+          <span>치과 수술 영상은 노란딱지로 ₩0</span>
+        </div>
       </section>
 
       <!-- Scene 4 -->
       <section class="scene" data-scene="3">
+        <span class="chapter-num" aria-hidden="true">04</span>
         <p class="scene-kicker">RabTube 수익 역전</p>
         <p class="scene-sub" style="margin-top:0;">전 세계 치과의사 단 1,000명 시청 시</p>
         <p class="big-figure accent-teal tabular">₩5,844,720</p>
-        <div class="ledger">
-          <div class="ledger-row">
-            <span class="ledger-label">표준 100 RAB (1,000뷰 · 70%)</span>
-            <span class="ledger-val tabular">₩1,948,240</span>
+        <div class="scale-box">
+          <div class="scale-row">
+            <span>유튜브 (1,000뷰)</span>
+            <span class="tabular">₩3,000</span>
           </div>
-          <div class="ledger-row">
-            <span class="ledger-label">유튜브 대비 조회당 단가</span>
-            <span class="ledger-val accent-teal tabular">최대 1,950배</span>
+          <div class="scale-bar-bg"><div class="scale-bar-yt"></div></div>
+          <div class="scale-row" style="color:var(--teal);">
+            <span>RabTube (1,000뷰 · 최대 1,950배)</span>
+            <span class="tabular">₩5,844,720</span>
           </div>
+          <div class="scale-bar-bg" style="margin-bottom:0;"><div class="scale-bar-rab"></div></div>
         </div>
       </section>
 
       <!-- Scene 5 -->
       <section class="scene" data-scene="4">
+        <span class="chapter-num" aria-hidden="true">05</span>
         <p class="scene-kicker">편집 핑계는 끝났습니다</p>
-        <img src="images/promo-ai-glasses.jpg?v=2" alt="1인칭 진료 촬영 AI 안경" class="photo-mat" />
+        <div class="photo-frame">
+          <img src="images/promo-ai-glasses.jpg?v=2" alt="1인칭 진료 촬영 AI 안경" class="photo-mat" />
+        </div>
         <h2 class="scene-title-ko">AI 안경 쓰고 진료,<br />브라우저 3분 편집.</h2>
-        <p class="scene-sub">온디바이스 AI 얼굴 블러 · 음성 더빙 ·<br />모바일 48시간 빠른 전송까지 기본 내장.</p>
+        <p class="scene-sub" style="margin-top:10px; font-size:14px;">
+          온디바이스 AI 얼굴 블러 · 음성 더빙 · 모바일 48시간 빠른 전송 기본 내장.
+        </p>
+        <a href="landing-v3.html#waitlist" class="cta-primary teal scene-cta">
+          <i data-lucide="glasses" width="16" height="16"></i>
+          <span>AI 안경 무료 임대 지원하기</span>
+        </a>
       </section>
 
       <!-- Scene 6 -->
       <section class="scene" data-scene="5">
-        <p class="scene-kicker">폐쇄망 보호와 정산</p>
+        <span class="chapter-num" aria-hidden="true">06</span>
+        <p class="scene-kicker">폐쇄망 보안 원칙</p>
         <h2 class="scene-title-ko">100% 치과의사 전용</h2>
-        <div class="ledger">
+        <div class="ceramic-card">
           <div class="ledger-row">
             <span class="ledger-label">면허증 사본 보관</span>
             <span class="ledger-val">승인 즉시 파기</span>
           </div>
           <div class="ledger-row">
             <span class="ledger-label">시청 자격 (최소 10 RAB)</span>
-            <span class="ledger-val">RAB 보유자 전용</span>
-          </div>
-          <div class="ledger-row">
-            <span class="ledger-label">크리에이터 수익</span>
-            <span class="ledger-val accent-teal">70% 현금 출금</span>
+            <span class="ledger-val accent-teal">RAB 보유자 전용</span>
           </div>
         </div>
       </section>
 
       <!-- Scene 7 -->
       <section class="scene" data-scene="6">
-        <p class="scene-kicker">선점의 법칙</p>
+        <span class="chapter-num" aria-hidden="true">07</span>
+        <p class="scene-kicker brass">선점의 법칙</p>
         <h2 class="scene-title-ko">유튜브 1세대를<br />놓치셨습니까?</h2>
-        <p class="scene-sub" style="color:var(--navy); font-weight:800;">
+        <p class="scene-sub" style="color:var(--ink); font-weight:800;">
           이번엔 관객으로 남지 말고<br /><span class="accent-teal">1세대 아티스트로 로열티를 받으세요.</span>
         </p>
       </section>
 
       <!-- Scene 8 -->
       <section class="scene" data-scene="7">
+        <span class="chapter-num" aria-hidden="true">08</span>
         <p class="scene-kicker">AI 안경 무료 임대 · 1세대 선점</p>
         <h2 class="scene-title-en" style="font-size:44px;">
           Stop laboring.<br />
           <span class="accent-teal">Start arting, Doc.</span>
         </h2>
-        <p class="scene-sub" style="font-size:13px; margin-bottom:24px;">
+        <p class="scene-sub" style="font-size:13px; margin-bottom:22px;">
           회원가입 · 업로드 10건 이상(유료 5건 포함) · 누적 30분 이상
         </p>
-        <a href="landing-v3.html#waitlist" class="cta-primary">1세대 아티스트 · AI 안경 지원하기</a>
+        <a href="landing-v3.html#waitlist" class="cta-primary scene-cta" style="margin-top:0;">1세대 아티스트 · AI 안경 지원하기</a>
         <button id="btn-replay" type="button" class="cta-secondary">처음부터 다시 보기</button>
       </section>
 
@@ -556,14 +767,15 @@
       </div>
 
       <div id="start-curtain" class="start-curtain" role="button" tabindex="0" aria-label="소리 켜고 낭독 영상 시작">
+        <p class="curtain-eyebrow">RABTUBE EDITORIAL FILM · V3</p>
         <div class="play-ring">
           <i data-lucide="play" width="26" height="26" style="margin-left:3px;"></i>
         </div>
-        <p class="scene-title-en" style="font-size:40px;">
+        <p class="scene-title-en" style="font-size:42px;">
           Stop laboring.<br />
           <span class="accent-teal">Start arting, Doc.</span>
         </p>
-        <p class="scene-sub" style="font-size:13.5px; margin-top:14px;">
+        <p class="scene-sub" style="font-size:13.5px; margin-top:16px;">
           화면을 탭하면 낭독 영상이 시작됩니다
         </p>
       </div>
@@ -575,14 +787,14 @@
       if (window.lucide) lucide.createIcons();
 
       const SCENES = [
-        { tone: 'tone-white', audio: 'audio/promo-v3/v3_1.m4a', voiceDelay: 1.6, dur: 4.5, text: '체어 옆 고임금 일용직, 언제까지 하실 겁니까?' },
-        { tone: 'tone-cool',  audio: 'audio/promo-v3/v3_2.m4a', voiceDelay: 0.0, dur: 8.8, text: '손이 멈추면 돈도 멈추는 노동. 매일 허공에 날리는 수술 노하우, 이제 작품으로 박제하세요.' },
-        { tone: 'tone-white', audio: 'audio/promo-v3/v3_3.m4a', voiceDelay: 0.0, dur: 7.0, text: '유튜버는 1,000뷰에 3,000원 법니다. 치과 수술 영상은 노란딱지로 0원이죠.' },
-        { tone: 'tone-teal',  audio: 'audio/promo-v3/v3_4.m4a', voiceDelay: 0.0, dur: 6.6, text: '랩튜브에선 전 세계 치과의사 1,000명만 봐도, 200만 원에서 584만 원입니다.' },
-        { tone: 'tone-white', audio: 'audio/promo-v3/v3_5.m4a', voiceDelay: 0.0, dur: 7.8, text: 'AI 안경 쓰고 평소처럼 진료하세요. 브라우저에서 3분이면 얼굴 블러까지 끝납니다.' },
-        { tone: 'tone-cool',  audio: 'audio/promo-v3/v3_6.m4a', voiceDelay: 0.0, dur: 8.8, text: '100% 면허 인증 폐쇄망. RAB 보유 치과의사만 결제하고 70% 수익을 현금 출금합니다.' },
-        { tone: 'tone-white', audio: 'audio/promo-v3/v3_7.m4a', voiceDelay: 0.0, dur: 7.4, text: '유튜브 1세대를 놓치셨습니까? 이번엔 관객 말고 아티스트로 로열티를 받으세요.' },
-        { tone: 'tone-teal',  audio: 'audio/promo-v3/v3_8.m4a', voiceDelay: 0.0, dur: 6.2, text: '지금 AI 안경 무료 임대 지원하고, 랩튜브 1세대 자리를 선점하세요.' },
+        { tone: 'tone-1', audio: 'audio/promo-v3/v3_1.m4a', voiceDelay: 1.6, dur: 4.5, text: '체어 옆 고임금 일용직, 언제까지 하실 겁니까?' },
+        { tone: 'tone-2', audio: 'audio/promo-v3/v3_2.m4a', voiceDelay: 0.0, dur: 8.8, text: '손이 멈추면 돈도 멈추는 노동. 매일 허공에 날리는 수술 노하우, 이제 작품으로 박제하세요.' },
+        { tone: 'tone-3', audio: 'audio/promo-v3/v3_3.m4a', voiceDelay: 0.0, dur: 7.0, text: '유튜버는 1,000뷰에 3,000원 법니다. 치과 수술 영상은 노란딱지로 0원이죠.' },
+        { tone: 'tone-4', audio: 'audio/promo-v3/v3_4.m4a', voiceDelay: 0.0, dur: 6.6, text: '랩튜브에선 전 세계 치과의사 1,000명만 봐도, 200만 원에서 584만 원입니다.' },
+        { tone: 'tone-5', audio: 'audio/promo-v3/v3_5.m4a', voiceDelay: 0.0, dur: 7.8, text: 'AI 안경 쓰고 평소처럼 진료하세요. 브라우저에서 3분이면 얼굴 블러까지 끝납니다.' },
+        { tone: 'tone-6', audio: 'audio/promo-v3/v3_6.m4a', voiceDelay: 0.0, dur: 7.2, text: '100% 면허 인증 폐쇄망. RAB 보유 치과의사만 결제하고 시청할 수 있습니다.' },
+        { tone: 'tone-7', audio: 'audio/promo-v3/v3_7.m4a', voiceDelay: 0.0, dur: 7.4, text: '유튜브 1세대를 놓치셨습니까? 이번엔 관객 말고 아티스트로 로열티를 받으세요.' },
+        { tone: 'tone-8', audio: 'audio/promo-v3/v3_8.m4a', voiceDelay: 0.0, dur: 6.2, text: '지금 AI 안경 무료 임대 지원하고, 랩튜브 1세대 자리를 선점하세요.' },
       ];
 
       const filmEl = document.getElementById('film');
@@ -672,7 +884,7 @@
         fills.forEach((f, k) => { f.style.width = k < idx ? '100%' : '0%'; });
 
         audio.pause();
-        audio.src = sc.audio + '?v=qwen3_4';
+        audio.src = sc.audio + '?v=qwen3_5';
         audio.currentTime = 0;
         audio.muted = muted;
         audio.load();
