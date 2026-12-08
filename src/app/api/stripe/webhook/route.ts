@@ -11,8 +11,8 @@ import { adminDb } from '@/lib/firebaseAdmin';
 import { RAB_EXCHANGE } from '@/types';
 
 export async function POST(req: NextRequest) {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secretKey = (process.env.STRIPE_SECRET_KEY || '').trim();
+  const webhookSecret = (process.env.STRIPE_WEBHOOK_SECRET || '').trim();
   if (!secretKey || !webhookSecret) {
     return NextResponse.json({ error: 'Stripe configuration missing' }, { status: 500 });
   }

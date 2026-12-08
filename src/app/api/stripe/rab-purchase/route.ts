@@ -12,7 +12,7 @@ import { calculateBilling, MIN_RAB, MAX_RAB } from '@/lib/billingService';
 
 export async function POST(req: NextRequest) {
   try {
-    const secretKey = process.env.STRIPE_SECRET_KEY;
+    const secretKey = (process.env.STRIPE_SECRET_KEY || '').trim();
     if (!secretKey) {
       return NextResponse.json({ error: 'Stripe 결제 설정이 비활성화되어 있습니다.' }, { status: 503 });
     }
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     }
 
     const stripe = new Stripe(secretKey, { apiVersion: '2024-06-20' });
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.rabtube.com';
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.rabtube.com').trim().replace(/\/+$/, '');
     const customerEmail = decoded.email || (typeof email === 'string' && email.includes('@') ? email : undefined);
 
     const session = await stripe.checkout.sessions.create({
