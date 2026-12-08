@@ -7,7 +7,7 @@ import {
   ref, uploadBytesResumable, getDownloadURL, deleteObject, uploadBytes
 } from 'firebase/storage';
 import { db, storage, auth } from './firebase';
-import { awardUploadReward, awardLikeReward } from './pointService';
+import { awardUploadReward } from './pointService';
 import { uploadVideoToBestStorage } from './videoStorageProvider';
 import type { CaseVideo, UserProfile, UploadProgress } from '@/types';
 
@@ -220,15 +220,11 @@ export async function toggleLike(
   caseId: string,
   userId: string,
   isLiked: boolean,
-  uploaderUserId?: string
+  _uploaderUserId?: string
 ) {
   await updateDoc(doc(db, COLLECTIONS.CASES, caseId), {
     likes: isLiked ? arrayRemove(userId) : arrayUnion(userId),
   });
-  // 좋아요 추가 시 업로더에게 보상 (본인 케이스 제외)
-  if (!isLiked && uploaderUserId && uploaderUserId !== userId) {
-    awardLikeReward(uploaderUserId, userId, caseId).catch(console.error);
-  }
 }
 
 /* ─────────────── CREATOR SUBSCRIPTIONS (무료 채널 구독) ─────────────── */
