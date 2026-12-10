@@ -6,7 +6,8 @@ import { Film, Gift, ArrowUpRight, Plus } from 'lucide-react';
 import VideoCard from '@/components/VideoCard';
 import VideoPlayer from '@/components/VideoPlayer';
 import LoginPromptModal from '@/components/LoginPromptModal';
-import { getCases } from '@/lib/firebaseService';
+import LandingV3Popup, { V3_POPUP_DISMISS_KEY } from '@/components/LandingV3Popup';
+import { getCases, getCaseById } from '@/lib/firebaseService';
 import { useAuth } from '@/lib/AuthContext';
 import type { CaseVideo } from '@/types';
 import { useTranslations } from 'next-intl';
@@ -21,6 +22,7 @@ export default function HomePage() {
   const [loadingCases, setLoadingCases] = useState(true);
   const [selectedVideo, setSelectedVideo] = useState<CaseVideo | null>(null);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
+  const [showV3Popup, setShowV3Popup] = useState(false);
   const t = useTranslations('HomePage');
   const [mounted, setMounted] = useState(false);
 
@@ -42,6 +44,35 @@ export default function HomePage() {
     setMounted(true);
   }, []);
 
+  // 비로그인 첫 방문자(24시간 내 닫지 않은 경우) 또는 ?popup=v3 테스트 시 V3 에디토리얼 팝업 노출
+  useEffect(() => {
+    if (!mounted || authLoading) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('popup') === 'v3') {
+        setShowV3Popup(true);
+        return;
+      }
+      if (user) {
+        setShowV3Popup(false);
+        return;
+      }
+      const dismissUntil = Number(localStorage.getItem(V3_POPUP_DISMISS_KEY) || '0');
+      if (!dismissUntil || Date.now() > dismissUntil) {
+        setShowV3Popup(true);
+      }
+    } catch {
+      if (!user) setShowV3Popup(true);
+    }
+  }, [mounted, authLoading, user]);
+
+  const handleDismissV3Today = () => {
+    try {
+      localStorage.setItem(V3_POPUP_DISMISS_KEY, String(Date.now() + 24 * 60 * 60 * 1000));
+    } catch {}
+    setShowV3Popup(false);
+  };
+
   useEffect(() => {
     if (!mounted) return;
     loadCases(activeCategory);
@@ -59,12 +90,63 @@ export default function HomePage() {
     }
   };
 
+  const syncCaseQuery = (caseId: string | null) => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (caseId) {
+      url.searchParams.set('case', caseId);
+    } else {
+      url.searchParams.delete('case');
+    }
+    const next = `${url.pathname}${url.search}${url.hash}`;
+    if (caseId) {
+      window.history.pushState({ caseId }, '', next);
+    } else {
+      window.history.replaceState(null, '', next);
+    }
+  };
+
+  useEffect(() => {
+    if (!mounted || authLoading) return;
+    const openFromUrl = async () => {
+      const caseId = new URLSearchParams(window.location.search).get('case');
+      if (!caseId) {
+        setSelectedVideo(null);
+        return;
+      }
+      if (!user) {
+        setShowLoginPrompt(true);
+        return;
+      }
+      const existing = cases.find((c) => c.id === caseId);
+      if (existing) {
+        setSelectedVideo(existing);
+        return;
+      }
+      try {
+        const fetched = await getCaseById(caseId);
+        if (fetched) setSelectedVideo(fetched);
+      } catch (e) {
+        console.error(e);
+      }
+    };
+    openFromUrl();
+    window.addEventListener('popstate', openFromUrl);
+    return () => window.removeEventListener('popstate', openFromUrl);
+  }, [mounted, authLoading, user, cases]);
+
   const handleVideoClick = (video: CaseVideo) => {
     if (!user) {
       setShowLoginPrompt(true);
     } else {
       setSelectedVideo(video);
+      syncCaseQuery(video.id);
     }
+  };
+
+  const handleCloseVideo = () => {
+    setSelectedVideo(null);
+    syncCaseQuery(null);
   };
 
   if (!mounted || authLoading) {
@@ -114,11 +196,11 @@ export default function HomePage() {
 
       {/* Sticky Category Filter Bar */}
       <div className="bg-[#FCFAF6]/92 backdrop-blur-md sticky top-0 z-30 border-b border-slate-900/10">
-        <div className="px-4 sm:px-6 py-2.5">
+        <div className="relative px-4 sm:px-6 py-2.5">
           <div
             role="tablist"
             aria-label="임상 과목 필터"
-            className="flex items-center gap-2 overflow-x-auto scrollbar-hide"
+            className="flex items-center gap-2 overflow-x-auto scrollbar-hide pr-8 md:pr-0"
           >
             {CATEGORIES.map((cat) => {
               const isActive = activeCategory === cat;
@@ -145,6 +227,10 @@ export default function HomePage() {
               );
             })}
           </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#FCFAF6] via-[#FCFAF6]/85 to-transparent md:hidden"
+          />
         </div>
       </div>
 
@@ -199,11 +285,18 @@ export default function HomePage() {
       </main>
 
       {selectedVideo && (
-        <VideoPlayer video={selectedVideo} onClose={() => setSelectedVideo(null)} />
+        <VideoPlayer video={selectedVideo} onClose={handleCloseVideo} />
       )}
 
       {showLoginPrompt && (
         <LoginPromptModal onClose={() => setShowLoginPrompt(false)} />
+      )}
+
+      {showV3Popup && (
+        <LandingV3Popup
+          onClose={() => setShowV3Popup(false)}
+          onDismissToday={handleDismissV3Today}
+        />
       )}
     </div>
   );
