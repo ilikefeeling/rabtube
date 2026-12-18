@@ -701,7 +701,7 @@
           </div>
           <div class="ledger-row">
             <span class="ledger-label">작품으로 박제한 오늘의 수술</span>
-            <span class="ledger-val accent-teal">평생 저작권료</span>
+            <span class="ledger-val accent-teal">평생 저작권 수익</span>
           </div>
         </div>
       </section>
@@ -778,7 +778,7 @@
         <p class="scene-kicker brass">선점의 법칙</p>
         <h2 class="scene-title-ko">유튜브 1세대를<br />놓치셨습니까?</h2>
         <p class="scene-sub" style="color:var(--ink); font-weight:800;">
-          이번엔 관객으로 남지 말고<br /><span class="accent-teal">1세대 아티스트로 저작권료를 받으세요.</span>
+          이번엔 관객으로 남지 말고<br /><span class="accent-teal">1세대 아티스트로 저작권 수익을 받으세요.</span>
         </p>
       </section>
 
@@ -838,7 +838,7 @@
         { tone: 'tone-4', audio: 'audio/promo-v3/v3_4.m4a', voiceDelay: 0.0, dur: 6.6, text: '랩튜브에선 전 세계 치과의사 1,000명만 봐도, 200만 원에서 584만 원입니다.' },
         { tone: 'tone-5', audio: 'audio/promo-v3/v3_5.m4a', voiceDelay: 0.0, dur: 7.8, text: 'AI 안경 쓰고 평소처럼 진료하세요. 브라우저에서 3분이면 얼굴 블러까지 끝납니다.' },
         { tone: 'tone-6', audio: 'audio/promo-v3/v3_6.m4a', voiceDelay: 0.0, dur: 7.2, text: '100% 면허 인증 폐쇄망. RAB 보유 치과의사만 결제하고 시청할 수 있습니다.' },
-        { tone: 'tone-7', audio: 'audio/promo-v3/v3_7.m4a', voiceDelay: 0.0, dur: 6.2, text: '유튜브 1세대를 놓치셨습니까? 이번엔 관객 말고 아티스트로 저작권료를 받으세요.' },
+        { tone: 'tone-7', audio: 'audio/promo-v3/v3_7.m4a', voiceDelay: 0.0, dur: 7.4, text: '유튜브 1세대를 놓치셨습니까? 이번엔 관객 말고 아티스트로 저작권 수익을 받으세요.' },
         { tone: 'tone-8', audio: 'audio/promo-v3/v3_8.m4a', voiceDelay: 0.0, dur: 6.2, text: '지금 AI 안경 무료 임대 지원하고, 랩튜브 1세대 자리를 선점하세요.' },
       ];
 
@@ -872,7 +872,7 @@
         if (audioUnlocked) return;
         audioUnlocked = true;
         try {
-          audio.src = SCENES[0].audio + '?v=qwen3_7';
+          audio.src = SCENES[0].audio + '?v=qwen3_8';
           audio.muted = true;
           const p = audio.play();
           if (p && typeof p.then === 'function') {
@@ -959,7 +959,7 @@
         fills.forEach((f, k) => { f.style.width = k < idx ? '100%' : '0%'; });
 
         audio.pause();
-        audio.src = sc.audio + '?v=qwen3_7';
+        audio.src = sc.audio + '?v=qwen3_8';
         audio.currentTime = 0;
         audio.muted = muted;
         audio.load();
