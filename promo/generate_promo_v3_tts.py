@@ -28,7 +28,7 @@ if hasattr(sys.stdout, "reconfigure"):
 MODEL_NAME = "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
 FFMPEG = r"C:\Users\PC2301.HOME-OFFICE\AppData\Local\CapCut\Apps\9.4.0.4015\ffmpeg.exe"
 OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "public", "audio", "promo-v3"))
-REF_V3_2_M4A = os.path.join(OUT_DIR, "v3_2.m4a")
+REF_V3_2_M4A = os.path.abspath(os.path.join(os.path.dirname(__file__), "ref_page2_gold.m4a"))
 FALLBACK_REF_AUDIO = r"D:\c-바탕화면\fromthenewworld_jarvis\aiasent.wav"
 DEFAULT_SEED = int(os.environ.get("TTS_SEED", "2026"))
 TARGET_LUFS = -18.6  # 2페이지(v3_2.m4a) 실측 표준 음량
@@ -36,7 +36,7 @@ TARGET_LUFS = -18.6  # 2페이지(v3_2.m4a) 실측 표준 음량
 # (파일명, Qwen3-TTS 한국어 발음 최적화 문장)
 CLIPS = [
     ("v3_1", "원장님, 체어옆 고임금일용직, 언제까지 하실 겁니까아?"),
-    ("v3_2", "손이 멈추면 돈도 멈추는 노동. 매일 허공에 날리는 수술 노하우, 이제 작품으로 박제하세요."),
+    ("v3_2", "손이 멈추면 돈도 멈추는 노동. 매일 허공에 날리는 수술 노하우, 이제 작품으로 등록하세요."),
     ("v3_3", "유튜버는 천 뷰에 삼천 원 법니다. 칫꽈 수술 영상은 노란딱지로 영 원이죠."),
     ("v3_4", "랩튜브에선 전 세계 칫꽈의사 천 명만 봐도, 이백만 원에서 오백팔십만 원입니다."),
     ("v3_5", "에이아이 안경 쓰고 평소처럼 진료하세요. 브라우저에서 삼 분이면 얼굴 블러까지 끝납니다."),
