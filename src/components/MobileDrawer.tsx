@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useUIStore } from '@/store/uiStore';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -14,17 +16,25 @@ import {
   Users,
   BookOpen,
   ArrowDownToLine,
+  Coins,
+  Globe,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import RabBadge from '@/components/RabBadge';
+import { useTranslations, useLocale } from 'next-intl';
 
 export default function MobileDrawer() {
   const { isDrawerOpen, setIsDrawerOpen, setIsUploaderGuideOpen } = useUIStore();
   const pathname = usePathname();
   const normalizedPath = pathname.replace(/^\/[a-zA-Z]{2}/, '') || '/';
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const t = useTranslations('Sidebar');
+  const locale = useLocale();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     setIsDrawerOpen(false);
@@ -44,6 +54,7 @@ export default function MobileDrawer() {
     { href: '/about', icon: Info, label: t('about') },
     { href: '/marketplace', icon: ShoppingBag, label: t('marketplace') },
     { href: '/my', icon: LayoutDashboard, label: t('my_cases') },
+    { href: '/points', icon: Coins, label: locale === 'en' ? 'RAB Wallet' : 'RAB 지갑 · 정산' },
     { href: '/billing', icon: CreditCard, label: t('billing') },
   ];
 
@@ -57,12 +68,12 @@ export default function MobileDrawer() {
         ]
       : [];
 
-  if (!isDrawerOpen) return null;
+  if (!mounted || !isDrawerOpen) return null;
 
-  return (
+  return createPortal(
     <>
       <div
-        className="fixed inset-0 bg-[#0B1F3A]/45 backdrop-blur-[2px] z-50"
+        className="fixed inset-0 bg-[#0F172A]/45 backdrop-blur-[2px] z-[100]"
         onClick={() => setIsDrawerOpen(false)}
         aria-hidden="true"
       />
@@ -71,19 +82,19 @@ export default function MobileDrawer() {
         role="dialog"
         aria-modal="true"
         aria-label="모바일 탐색 메뉴"
-        className="fixed top-0 left-0 bottom-0 w-64 bg-white z-50 shadow-2xl flex flex-col overscroll-contain"
+        className="fixed top-0 left-0 bottom-0 h-[100dvh] w-72 max-w-[82vw] bg-[#FCFAF6] z-[101] shadow-2xl border-r border-slate-900/10 flex flex-col overscroll-contain"
       >
-        <div className="h-14 flex items-center px-4 border-b border-[#E5EAF0] justify-between shrink-0">
+        <div className="h-14 flex items-center px-4 border-b border-slate-900/10 justify-between shrink-0">
           <Link
             href="/"
             onClick={() => setIsDrawerOpen(false)}
             className="flex items-center gap-2"
           >
-            <div className="w-7 h-7 bg-[#0B1F3A] rounded-lg flex items-center justify-center relative">
+            <div className="w-7 h-7 bg-gradient-to-br from-[#0F766E] to-[#0D9488] rounded-lg flex items-center justify-center relative shadow-sm">
               <span className="text-white font-extrabold text-[15px] leading-none">R</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-teal-400 absolute -top-0.5 -right-0.5 ring-2 ring-white" />
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-300 absolute -top-0.5 -right-0.5 ring-2 ring-[#FCFAF6]" />
             </div>
-            <span className="font-extrabold text-[18px] tracking-[-0.03em] text-[#0B1F3A]">
+            <span className="font-extrabold text-[18px] tracking-[-0.03em] text-[#0F172A]">
               RabTube
             </span>
           </Link>
@@ -91,11 +102,27 @@ export default function MobileDrawer() {
             type="button"
             aria-label="메뉴 닫기"
             onClick={() => setIsDrawerOpen(false)}
-            className="w-9 h-9 inline-flex items-center justify-center hover:bg-slate-100 rounded-xl transition-colors text-slate-500 cursor-pointer"
+            className="w-9 h-9 inline-flex items-center justify-center hover:bg-slate-900/5 rounded-xl transition-colors text-slate-600 cursor-pointer"
           >
             <X size={18} aria-hidden="true" />
           </button>
         </div>
+
+        {user && (
+          <div className="px-4 py-3 border-b border-slate-900/10 bg-white/70 flex items-center justify-between gap-2 shrink-0">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#0F172A] truncate">
+                {profile?.name ? `${profile.name} 원장` : user.email}
+              </p>
+              {profile?.hospital && (
+                <p className="text-[11px] text-slate-500 truncate">{profile.hospital}</p>
+              )}
+            </div>
+            <div onClick={() => setIsDrawerOpen(false)}>
+              <RabBadge />
+            </div>
+          </div>
+        )}
 
         <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-0.5">
           {navItems.map((item) => {
@@ -107,11 +134,12 @@ export default function MobileDrawer() {
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => setIsDrawerOpen(false)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors relative ${
                   isActive
-                    ? 'bg-[#EEF3F8] font-bold text-[#0B1F3A]'
-                    : 'hover:bg-[#F7F9FB] text-[#516178] hover:text-[#0B1F3A] font-medium'
+                    ? 'bg-teal-700/10 font-bold text-[#0F172A]'
+                    : 'hover:bg-slate-900/5 text-[#334155] hover:text-[#0F172A] font-medium'
                 }`}
               >
                 <Icon
@@ -128,14 +156,14 @@ export default function MobileDrawer() {
             );
           })}
 
-          <div className="pt-3 mt-3 border-t border-[#CBD5E1]">
+          <div className="pt-3 mt-3 border-t border-slate-900/10">
             <button
               type="button"
               onClick={() => {
                 setIsDrawerOpen(false);
                 setIsUploaderGuideOpen(true);
               }}
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border-2 border-[#94A3B8] bg-[#F8FAFC] hover:border-[#0B1F3A] hover:bg-white text-[#0B1F3A] font-bold transition-colors cursor-pointer"
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-teal-700/30 bg-white hover:border-teal-700 text-[#0F172A] font-bold transition-colors cursor-pointer shadow-sm"
             >
               <BookOpen size={18} className="text-teal-700 shrink-0" aria-hidden="true" />
               <span className="text-[13.5px] tracking-[-0.01em]">업로더 가이드</span>
@@ -144,7 +172,7 @@ export default function MobileDrawer() {
 
           {adminItems.length > 0 && (
             <>
-              <div className="my-4 border-t border-[#E5EAF0]" />
+              <div className="my-4 border-t border-slate-900/10" />
               <div className="px-3.5 pb-1.5 pt-0.5">
                 <span className="text-[11px] font-semibold text-slate-400 tracking-wide">
                   관리자 메뉴
@@ -157,11 +185,12 @@ export default function MobileDrawer() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={() => setIsDrawerOpen(false)}
                     aria-current={isActive ? 'page' : undefined}
                     className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors relative ${
                       isActive
                         ? 'bg-rose-50 font-bold text-rose-700'
-                        : 'hover:bg-[#F7F9FB] text-[#516178] hover:text-[#0B1F3A] font-medium'
+                        : 'hover:bg-slate-900/5 text-[#334155] hover:text-[#0F172A] font-medium'
                     }`}
                   >
                     <Icon
@@ -180,7 +209,28 @@ export default function MobileDrawer() {
             </>
           )}
         </nav>
+
+        <div className="px-4 py-3 border-t border-slate-900/10 flex items-center justify-between gap-2 shrink-0 pb-[calc(12px+env(safe-area-inset-bottom,0px))]">
+          <span className="text-[11px] text-slate-400 font-medium">© 2026 RabTube</span>
+          <div className="inline-flex items-center gap-1.5">
+            <Globe size={13} className="text-slate-400" aria-hidden="true" />
+            <select
+              value={locale}
+              aria-label="언어 선택"
+              onChange={(e) => {
+                const newLocale = e.target.value;
+                const currentPath = pathname.replace(/^\/(ko|en)/, '') || '/';
+                window.location.href = `/${newLocale}${currentPath === '/' ? '' : currentPath}`;
+              }}
+              className="text-xs font-semibold bg-white text-[#334155] border border-slate-900/15 rounded-lg px-2 py-1 cursor-pointer"
+            >
+              <option value="ko">KR</option>
+              <option value="en">EN</option>
+            </select>
+          </div>
+        </div>
       </aside>
-    </>
+    </>,
+    document.body
   );
 }

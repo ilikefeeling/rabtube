@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import Header from '@/components/Header';
 import Sidebar from '@/components/Sidebar';
+import MobileBottomNav from '@/components/MobileBottomNav';
 import Footer from '@/components/Footer';
 import UploaderGuideModal from '@/components/UploaderGuideModal';
 import { useUIStore } from '@/store/uiStore';
@@ -44,9 +45,9 @@ export default function ClientAppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="h-screen bg-[#EDF2F7] flex flex-col">
+    <div className="h-screen h-[100dvh] bg-[#EDF2F7] flex flex-col">
       <Header />
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden min-h-0">
         {mounted && isDesktopSidebarOpen && <Sidebar />}
         <main className="flex-1 w-full relative min-w-0 overflow-y-auto flex flex-col">
           <div className="flex-1 flex flex-col">
@@ -55,6 +56,7 @@ export default function ClientAppLayout({ children }: { children: React.ReactNod
           <Footer />
         </main>
       </div>
+      {!isAuthPage && <MobileBottomNav />}
       <UploaderGuideModal />
     </div>
   );

@@ -12,6 +12,7 @@ import {
   Search,
   Menu,
   Coins,
+  X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import RabBadge from '@/components/RabBadge';
@@ -25,8 +26,10 @@ export default function Header() {
   const { user, profile, signOut } = useAuth();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
   const { setIsDrawerOpen, toggleDesktopSidebar } = useUIStore();
   const pathname = usePathname();
 
@@ -41,9 +44,16 @@ export default function Header() {
   const submitSearch = () => {
     const q = searchValue.trim();
     if (q) {
+      setMobileSearchOpen(false);
       router.push(`/search?q=${encodeURIComponent(q)}`);
     }
   };
+
+  useEffect(() => {
+    if (mobileSearchOpen) {
+      mobileSearchInputRef.current?.focus();
+    }
+  }, [mobileSearchOpen]);
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -70,7 +80,8 @@ export default function Header() {
   const initials = profile?.name?.slice(0, 1) ?? '?';
 
   return (
-    <header className="bg-[#FCFAF6]/90 backdrop-blur-md sticky top-0 z-40 border-b border-slate-900/10 h-14 flex items-center justify-between px-3 sm:px-5 gap-3">
+    <>
+      <header className="bg-[#FCFAF6]/90 backdrop-blur-md sticky top-0 z-40 border-b border-slate-900/10 h-14 shrink-0 flex items-center justify-between px-3 sm:px-5 gap-3">
       {/* Left: Sidebar Toggle & Brand */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
         <button
@@ -122,6 +133,15 @@ export default function Header() {
 
       {/* Right: Actions */}
       <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 justify-end">
+        <button
+          type="button"
+          onClick={() => setMobileSearchOpen((prev) => !prev)}
+          aria-label="검색"
+          aria-expanded={mobileSearchOpen}
+          className="md:hidden w-9 h-9 inline-flex items-center justify-center hover:bg-slate-900/5 rounded-xl transition-colors text-[#0F172A] cursor-pointer"
+        >
+          <Search size={18} strokeWidth={2} aria-hidden="true" />
+        </button>
         <select
           value={locale}
           aria-label="언어 선택"
@@ -243,7 +263,49 @@ export default function Header() {
           </>
         )}
       </div>
+      </header>
+      {/* Mobile Expandable Search Bar (outside backdrop-blur header so fixed positioning works cleanly) */}
+      {mobileSearchOpen && (
+        <div className="md:hidden fixed inset-x-0 top-14 z-50 bg-[#FCFAF6]/95 backdrop-blur-md border-b border-slate-900/10 px-3 py-2.5 shadow-sm">
+          <div className="flex items-center gap-2">
+            <div className="flex flex-1 items-center border border-slate-900/15 rounded-full overflow-hidden bg-white focus-within:border-teal-700 focus-within:ring-2 focus-within:ring-teal-700/15 transition-colors">
+              <div className="pl-3 pr-1.5 text-slate-400" aria-hidden="true">
+                <Search size={15} />
+              </div>
+              <input
+                ref={mobileSearchInputRef}
+                type="search"
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+                placeholder={t('search_ph')}
+                aria-label={t('search_ph')}
+                className="w-full bg-transparent border-none focus:outline-none py-2 text-[13.5px] text-[#0F172A] placeholder:text-slate-400"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') submitSearch();
+                  if (e.key === 'Escape') setMobileSearchOpen(false);
+                }}
+              />
+              <button
+                type="button"
+                onClick={submitSearch}
+                aria-label="검색 실행"
+                className="px-3.5 py-2 bg-[#F4F0E8]/80 border-l border-slate-900/10 text-slate-600 cursor-pointer"
+              >
+                <Search size={15} aria-hidden="true" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen(false)}
+              aria-label="검색 닫기"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-full hover:bg-slate-900/5 text-slate-500 shrink-0 cursor-pointer"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
       <MobileDrawer />
-    </header>
+    </>
   );
 }
