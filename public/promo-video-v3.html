@@ -262,7 +262,7 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 84px 28px 154px;
+      padding: 84px 28px 176px;
       opacity: 0;
       visibility: hidden;
       transform: translateY(12px);
@@ -504,10 +504,30 @@
     .cta-primary.teal { background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%); box-shadow: 0 12px 26px rgba(15, 118, 110, 0.28); }
     .cta-primary.teal:hover { filter: brightness(1.06); }
 
-    /* Scene 8 Luxury Pulse Glow + Shimmer Sweep CTA */
+    /* Scene 8 High-Visibility Spotlight CTA (Pulse Glow + Shimmer + Live Beacon + Arrow) */
     .cta-spotlight {
+      padding: 18px 20px;
+      font-size: 16.5px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      gap: 10px;
       overflow: hidden;
       isolation: isolate;
+      border: 1.5px solid rgba(255, 255, 255, 0.36);
+      background: linear-gradient(135deg, #0B5E57 0%, #0F766E 45%, #14B8A6 100%);
+    }
+    .cta-beacon {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #FDE047;
+      box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.85);
+      flex-shrink: 0;
+    }
+    .cta-arrow {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
     }
     .cta-spotlight::after {
       content: "";
@@ -515,34 +535,61 @@
       inset: 0;
       background: linear-gradient(
         112deg,
-        transparent 22%,
-        rgba(255, 255, 255, 0.34) 48%,
-        rgba(255, 255, 255, 0.08) 56%,
-        transparent 74%
+        transparent 18%,
+        rgba(255, 255, 255, 0.58) 48%,
+        rgba(255, 255, 255, 0.14) 58%,
+        transparent 76%
       );
-      transform: translateX(-130%);
+      transform: translateX(-135%);
       pointer-events: none;
     }
     .scene.active .cta-spotlight {
-      animation: ctaPulseGlow 2.1s ease-in-out infinite;
+      animation: ctaPulseGlow 1.55s ease-in-out infinite;
     }
     .scene.active .cta-spotlight::after {
-      animation: ctaShimmer 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.4s infinite;
+      animation: ctaShimmer 1.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s infinite;
+    }
+    .scene.active .cta-beacon {
+      animation: ctaBeacon 1.2s ease-out infinite;
+    }
+    .scene.active .cta-arrow {
+      animation: ctaArrowNudge 1.2s ease-in-out infinite;
     }
     @keyframes ctaPulseGlow {
       0%, 100% {
         transform: scale(1);
-        box-shadow: 0 12px 26px rgba(15, 118, 110, 0.28), 0 0 0 0 rgba(13, 148, 136, 0.42);
+        filter: brightness(1);
+        box-shadow: 0 12px 28px rgba(15, 118, 110, 0.34), 0 0 0 0 rgba(20, 184, 166, 0.62);
       }
       50% {
-        transform: scale(1.022);
-        box-shadow: 0 16px 34px rgba(15, 118, 110, 0.42), 0 0 0 9px rgba(13, 148, 136, 0);
+        transform: scale(1.035);
+        filter: brightness(1.1);
+        box-shadow: 0 18px 38px rgba(15, 118, 110, 0.48), 0 0 0 15px rgba(20, 184, 166, 0);
       }
     }
     @keyframes ctaShimmer {
-      0%   { transform: translateX(-130%); }
-      55%  { transform: translateX(135%); }
-      100% { transform: translateX(135%); }
+      0%   { transform: translateX(-135%); }
+      52%  { transform: translateX(140%); }
+      100% { transform: translateX(140%); }
+    }
+    @keyframes ctaBeacon {
+      0%   { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.9); }
+      75%  { box-shadow: 0 0 0 8px rgba(253, 224, 71, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0); }
+    }
+    @keyframes ctaArrowNudge {
+      0%, 100% { transform: translateX(0); }
+      50%      { transform: translateX(5px); }
+    }
+    @keyframes ctaSoftBlink {
+      0%, 100% {
+        filter: brightness(1);
+        box-shadow: 0 12px 26px rgba(15, 118, 110, 0.34), 0 0 0 3px rgba(20, 184, 166, 0.32);
+      }
+      50% {
+        filter: brightness(1.14);
+        box-shadow: 0 14px 32px rgba(15, 118, 110, 0.48), 0 0 0 6px rgba(20, 184, 166, 0.48);
+      }
     }
 
     .cta-exit-row {
@@ -584,11 +631,13 @@
       backdrop-filter: blur(14px);
     }
     .subtitle {
-      font-size: 13.5px;
-      line-height: 1.5;
-      font-weight: 700;
+      font-size: clamp(16.5px, 4.4vw, 18.5px);
+      line-height: 1.45;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      word-break: keep-all;
       color: var(--ink);
-      min-height: 40px;
+      min-height: 54px;
     }
     .dock-links {
       margin-top: 10px;
@@ -684,9 +733,9 @@
       .scene.active .s1-sub { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
       .scene.active .s1-rule { animation: none !important; transition: none !important; width: 112px !important; }
       .voice-eq.speaking span { animation: none !important; }
-      .scene.active .cta-spotlight,
-      .scene.active .cta-spotlight::after { animation: none !important; }
-      .cta-spotlight { box-shadow: 0 12px 26px rgba(15, 118, 110, 0.32), 0 0 0 3px rgba(13, 148, 136, 0.28) !important; }
+      .scene.active .cta-spotlight::after,
+      .scene.active .cta-arrow { animation: none !important; }
+      .scene.active .cta-spotlight { animation: ctaSoftBlink 1.7s ease-in-out infinite !important; }
     }
   </style>
 </head>
@@ -837,7 +886,11 @@
         <p class="scene-sub" style="font-size:13px; margin-bottom:22px;">
           회원가입 · 업로드 10건 이상(유료 5건 포함) · 누적 30분 이상
         </p>
-        <a href="landing-v3.html#waitlist" class="cta-primary scene-cta cta-spotlight" style="margin-top:0;">창립 아티스트 · AI 안경 지원하기</a>
+        <a href="landing-v3.html#waitlist" class="cta-primary scene-cta cta-spotlight" style="margin-top:0;">
+          <span class="cta-beacon" aria-hidden="true"></span>
+          <span>창립 아티스트 · AI 안경 지원하기</span>
+          <span class="cta-arrow" aria-hidden="true"><i data-lucide="arrow-right" width="18" height="18"></i></span>
+        </a>
         <div class="cta-exit-row">
           <a href="/ko" class="cta-exit-btn">RabTube 홈으로</a>
           <a href="landing-v3.html" class="cta-exit-btn">5장 요약 페이지</a>
