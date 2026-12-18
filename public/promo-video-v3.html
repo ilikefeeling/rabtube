@@ -504,6 +504,47 @@
     .cta-primary.teal { background: linear-gradient(135deg, #0F766E 0%, #0D9488 100%); box-shadow: 0 12px 26px rgba(15, 118, 110, 0.28); }
     .cta-primary.teal:hover { filter: brightness(1.06); }
 
+    /* Scene 8 Luxury Pulse Glow + Shimmer Sweep CTA */
+    .cta-spotlight {
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .cta-spotlight::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        112deg,
+        transparent 22%,
+        rgba(255, 255, 255, 0.34) 48%,
+        rgba(255, 255, 255, 0.08) 56%,
+        transparent 74%
+      );
+      transform: translateX(-130%);
+      pointer-events: none;
+    }
+    .scene.active .cta-spotlight {
+      animation: ctaPulseGlow 2.1s ease-in-out infinite;
+    }
+    .scene.active .cta-spotlight::after {
+      animation: ctaShimmer 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.4s infinite;
+    }
+    @keyframes ctaPulseGlow {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 12px 26px rgba(15, 118, 110, 0.28), 0 0 0 0 rgba(13, 148, 136, 0.42);
+      }
+      50% {
+        transform: scale(1.022);
+        box-shadow: 0 16px 34px rgba(15, 118, 110, 0.42), 0 0 0 9px rgba(13, 148, 136, 0);
+      }
+    }
+    @keyframes ctaShimmer {
+      0%   { transform: translateX(-130%); }
+      55%  { transform: translateX(135%); }
+      100% { transform: translateX(135%); }
+    }
+
     .cta-exit-row {
       position: relative;
       z-index: 32;
@@ -643,6 +684,9 @@
       .scene.active .s1-sub { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
       .scene.active .s1-rule { animation: none !important; transition: none !important; width: 112px !important; }
       .voice-eq.speaking span { animation: none !important; }
+      .scene.active .cta-spotlight,
+      .scene.active .cta-spotlight::after { animation: none !important; }
+      .cta-spotlight { box-shadow: 0 12px 26px rgba(15, 118, 110, 0.32), 0 0 0 3px rgba(13, 148, 136, 0.28) !important; }
     }
   </style>
 </head>
@@ -793,7 +837,7 @@
         <p class="scene-sub" style="font-size:13px; margin-bottom:22px;">
           회원가입 · 업로드 10건 이상(유료 5건 포함) · 누적 30분 이상
         </p>
-        <a href="landing-v3.html#waitlist" class="cta-primary scene-cta" style="margin-top:0;">창립 아티스트 · AI 안경 지원하기</a>
+        <a href="landing-v3.html#waitlist" class="cta-primary scene-cta cta-spotlight" style="margin-top:0;">창립 아티스트 · AI 안경 지원하기</a>
         <div class="cta-exit-row">
           <a href="/ko" class="cta-exit-btn">RabTube 홈으로</a>
           <a href="landing-v3.html" class="cta-exit-btn">5장 요약 페이지</a>
@@ -831,9 +875,9 @@
     document.addEventListener('DOMContentLoaded', () => {
       if (window.lucide) lucide.createIcons();
 
-      const AUDIO_VER = '?v=qwen3_16';
+      const AUDIO_VER = '?v=qwen3_17';
       const SCENES = [
-        { tone: 'tone-1', audio: 'audio/promo-v3/v3_1.m4a', voiceDelay: 0.0, dur: 5.3, text: '원장님, 체어 옆 고임금 일용직, 언제까지 하실 겁니까?' },
+        { tone: 'tone-1', audio: 'audio/promo-v3/v3_1.m4a', voiceDelay: 0.0, dur: 5.2, text: '원장님, 체어 옆 고임금 일용직, 언제까지 하실 겁니까?' },
         { tone: 'tone-2', audio: 'audio/promo-v3/v3_2.m4a', voiceDelay: 0.0, dur: 9.0, text: '손이 멈추면 돈도 멈추는 노동. 매일 허공에 날리는 수술 노하우, 이제 작품으로 박제하세요.' },
         { tone: 'tone-3', audio: 'audio/promo-v3/v3_3.m4a', voiceDelay: 0.0, dur: 6.9, text: '유튜버는 1,000뷰에 3,000원 법니다. 치과 수술 영상은 노란딱지로 0원이죠.' },
         { tone: 'tone-4', audio: 'audio/promo-v3/v3_4.m4a', voiceDelay: 0.0, dur: 6.8, text: '랩튜브에선 전 세계 치과의사 1,000명만 봐도, 200만 원에서 584만 원입니다.' },
