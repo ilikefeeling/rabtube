@@ -264,14 +264,17 @@
       justify-content: center;
       padding: 84px 28px 154px;
       opacity: 0;
+      visibility: hidden;
       transform: translateY(12px);
       pointer-events: none;
-      transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.45s;
     }
     .scene.active {
       opacity: 1;
+      visibility: visible;
       transform: translateY(0);
       pointer-events: auto;
+      transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
     }
 
     /* Editorial Chapter Watermark Numeral */
@@ -632,7 +635,13 @@
     .start-curtain:hover .play-ring { transform: scale(1.06); background: var(--teal); }
 
     @media (prefers-reduced-motion: reduce) {
-      .scene, .s1-line-1, .s1-line-2, .s1-rule, .s1-sub { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+      .scene { transition: none !important; transform: none !important; }
+      .scene.active { opacity: 1 !important; visibility: visible !important; }
+      .scene:not(.active) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+      .scene.active .s1-line-1,
+      .scene.active .s1-line-2,
+      .scene.active .s1-sub { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+      .scene.active .s1-rule { animation: none !important; transition: none !important; width: 112px !important; }
       .voice-eq.speaking span { animation: none !important; }
     }
   </style>
