@@ -19,3 +19,6 @@ Disallow: /en/dashboard
 Disallow: /ko/edit
 Disallow: /en/edit
 
+Sitemap: https://www.rabtube.com/sitemap.xml
+
+

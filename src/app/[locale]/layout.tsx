@@ -19,12 +19,16 @@ const dmSerif = DM_Serif_Display({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://www.rabtube.com'),
   title: '랩튜브 | 잠자는 임상 영상이 원장님의 새로운 수익으로',
   description: '하드디스크에 쌓인 치과 임상 영상, 동영상 올리고 전세계 치과의사 대상으로 수익화하세요. 전국의 치과의사들과 노하우를 나누며 새로운 가치를 창출합니다.',
+  alternates: {
+    canonical: 'https://www.rabtube.com/ko',
+  },
   openGraph: {
     title: '랩튜브 | 잠자는 임상 영상이 원장님의 새로운 수익으로',
     description: '하드디스크에 쌓인 치과 임상 영상, 동영상 올리고 전세계 치과의사 대상으로 수익화하세요. 전국의 치과의사들과 노하우를 나누며 새로운 가치를 창출합니다.',
-    url: 'https://www.rabtube.com',
+    url: 'https://www.rabtube.com/ko',
     siteName: 'Rabtube (랩튜브)',
     images: [
       {
@@ -74,6 +78,22 @@ export default async function RootLayout({
           as="style"
           crossOrigin="anonymous"
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'SoftwareApplication',
+              name: '랩튜브 | 잠자는 임상 영상이 원장님의 새로운 수익으로',
+              url: 'https://www.rabtube.com/ko',
+              description:
+                '하드디스크에 쌓인 치과 임상 영상, 동영상 올리고 전세계 치과의사 대상으로 수익화하세요. 전국의 치과의사들과 노하우를 나누며 새로운 가치를 창출합니다.',
+              applicationCategory: 'Media',
+              operatingSystem: 'Web',
+              image: 'https://www.rabtube.com/images/og-image-dental.png',
+            }),
+          }}
         />
       </head>
       <body suppressHydrationWarning className={`${dmSans.variable} ${dmSerif.variable} font-sans bg-[#EDF2F7] text-[#0B1F3A] antialiased selection:bg-teal-100 selection:text-teal-950`}>
