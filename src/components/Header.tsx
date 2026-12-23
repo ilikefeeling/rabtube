@@ -11,11 +11,10 @@ import {
   ShoppingBag,
   Search,
   Menu,
-  Coins,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import RabBadge from '@/components/RabBadge';
 import MobileDrawer from '@/components/MobileDrawer';
 import { useUIStore } from '@/store/uiStore';
 import { useTranslations, useLocale } from 'next-intl';
@@ -158,9 +157,6 @@ export default function Header() {
 
         {user ? (
           <>
-            <div className="hidden sm:block">
-              <RabBadge />
-            </div>
             <Link
               href="/upload"
               className="btn-primary inline-flex items-center gap-1.5 !rounded-full text-xs sm:text-[13px] !px-3.5 !py-2"
@@ -204,12 +200,20 @@ export default function Header() {
                     <span>{t('my_cases')}</span>
                   </Link>
                   <Link
-                    href="/points"
+                    href="/settlements"
                     onClick={() => setIsOpen(false)}
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
                   >
-                    <Coins size={14} className="text-amber-600" aria-hidden="true" />
-                    <span>{t('points')}</span>
+                    <Wallet size={14} className="text-teal-700" aria-hidden="true" />
+                    <span>{locale === 'en' ? 'Settlements (70%)' : '정산 관리 (70%)'}</span>
+                  </Link>
+                  <Link
+                    href="/billing"
+                    onClick={() => setIsOpen(false)}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
+                  >
+                    <CreditCard size={14} className="text-slate-400" aria-hidden="true" />
+                    <span>{locale === 'en' ? 'Payments' : '결제 내역'}</span>
                   </Link>
                   <Link
                     href="/marketplace"
@@ -219,16 +223,6 @@ export default function Header() {
                     <ShoppingBag size={14} className="text-slate-400" aria-hidden="true" />
                     <span>마켓플레이스</span>
                   </Link>
-                  {profile?.role === 'admin' && (
-                    <Link
-                      href="/billing"
-                      onClick={() => setIsOpen(false)}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
-                    >
-                      <CreditCard size={14} className="text-slate-400" aria-hidden="true" />
-                      <span>RAB 충전</span>
-                    </Link>
-                  )}
                   <div className="my-1 border-t border-[#F1F5F9]" />
                   <button
                     type="button"

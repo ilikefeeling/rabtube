@@ -1,30 +1,29 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/AuthContext';
-import { usePoints } from '@/hooks/usePoints';
 import Link from 'next/link';
-import { purchaseProduct } from '@/lib/marketplaceService';
+import { useLocale } from 'next-intl';
+import { useAuth } from '@/lib/AuthContext';
+import { formatKrw, getProductPriceKrw } from '@/lib/settlementService';
 
 export default function ProductDetailPage({ params }: { params: { id: string } }) {
-  const router = useRouter();
+  const locale = useLocale();
   const { user, profile } = useAuth();
-  const { balance } = usePoints();
-  
+
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
-  
+
   const [quantity, setQuantity] = useState(1);
   const [shippingAddress, setShippingAddress] = useState('');
   const [memo, setMemo] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [purchasing, setPurchasing] = useState(false);
 
   useEffect(() => {
     fetch(`/api/marketplace/products/${params.id}`)
-      .then(res => res.json())
-      .then(resData => {
+      .then((res) => res.json())
+      .then((resData) => {
         setData(resData);
         setIsLoading(false);
       })
@@ -40,30 +39,51 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
     }
   }, [profile]);
 
-  if (isLoading) return <div className="p-8 text-center">불러오는 중...</div>;
-  if (error || !data?.success) return <div className="p-8 text-center text-red-500">상품을 불러올 수 없습니다.</div>;
-  
+  if (isLoading) return <div className="p-8 text-center text-sm text-slate-500">불러오는 중...</div>;
+  if (error || !data?.success) {
+    return <div className="p-8 text-center text-rose-600 font-semibold">상품을 불러올 수 없습니다.</div>;
+  }
+
   const product = data;
-  const totalRab = (product.priceRab || 0) * quantity;
-  const hasEnoughRab = (balance?.balance || 0) >= totalRab;
+  const unitPriceKrw = getProductPriceKrw({ priceKrw: product.priceKrw ?? product.priceCash, priceRab: product.priceRab });
+  const totalKrw = unitPriceKrw * quantity;
 
   const handlePurchase = async () => {
     if (!user) return alert('로그인이 필요합니다.');
-    if (!shippingAddress) return alert('배송지 주소를 입력해주세요.');
+    if (!shippingAddress.trim()) return alert('배송지 주소를 입력해 주세요.');
     if (product.stock < quantity) return alert('재고가 부족합니다.');
-    if (!hasEnoughRab) return alert('RAB 잔액이 부족합니다.');
-    
-    if (!confirm(`총 ${totalRab.toLocaleString()} RAB를 결제하시겠습니까?`)) return;
+    if (!agreed) return alert('구매 및 환불 정책에 동의해 주세요.');
 
     setPurchasing(true);
     try {
-      await purchaseProduct(user.uid, product.id, quantity, shippingAddress, memo);
-      alert('결제가 완료되었습니다. 주문 내역에서 확인하세요.');
-      router.push('/my?tab=orders');
-    } catch (error: any) {
-      console.error(error);
-      alert(error.message || '결제 중 오류가 발생했습니다.');
-    } finally {
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/payments/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          itemType: 'product',
+          itemId: product.id,
+          quantity,
+          shippingAddress: shippingAddress.trim(),
+          memo: memo.trim(),
+          locale,
+          withdrawalRestrictionAgreed: true,
+        }),
+      });
+      const resJson = await res.json();
+      if (!res.ok || resJson.error) {
+        throw new Error(resJson.error || '결제 요청 중 오류가 발생했습니다.');
+      }
+      if (resJson.checkoutUrl) {
+        window.location.href = resJson.checkoutUrl;
+        return;
+      }
+      throw new Error('결제창 URL을 받지 못했습니다.');
+    } catch (err: any) {
+      alert(err?.message || '결제 중 오류가 발생했습니다.');
       setPurchasing(false);
     }
   };
@@ -71,102 +91,132 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <Link href="/marketplace" className="text-sm text-gray-500 hover:text-gray-900">&larr; 마켓플레이스로 돌아가기</Link>
+        <Link href={`/${locale}/marketplace`} className="text-sm text-slate-500 hover:text-slate-900">
+          &larr; 마켓플레이스로 돌아가기
+        </Link>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-2">
-          {/* 상품 이미지 영역 */}
-          <div className="bg-gray-100 min-h-[400px] flex items-center justify-center">
+          <div className="bg-slate-100 min-h-[360px] flex items-center justify-center">
             {product.imageUrl ? (
               <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
             ) : (
-              <span className="text-gray-400">이미지 준비 중</span>
+              <span className="text-slate-400 text-sm">이미지 준비 중</span>
             )}
           </div>
-          
-          {/* 상품 정보 및 결제 폼 */}
-          <div className="p-8 flex flex-col">
+
+          <div className="p-7 flex flex-col">
             <div className="mb-2">
-              <span className="inline-block px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded font-medium mr-2">{product.category}</span>
-              <span className="text-sm text-primary-600 font-bold">{product.brand}</span>
+              <span className="inline-block px-2 py-1 bg-slate-100 text-slate-600 text-xs rounded font-semibold mr-2">
+                {product.category}
+              </span>
+              <span className="text-sm text-teal-700 font-bold">{product.brand}</span>
             </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">{product.name}</h1>
-            
-            <div className="flex items-baseline gap-4 mb-6 pb-6 border-b border-gray-100">
-              <span className="text-3xl font-bold text-primary-600">{product.priceRab?.toLocaleString()} RAB</span>
-              <span className="text-gray-500 line-through">₩{product.priceCash?.toLocaleString()}</span>
+            <h1 className="text-2xl font-extrabold text-[#0F172A] mb-2">{product.name}</h1>
+
+            <div className="flex items-baseline gap-3 mb-6 pb-5 border-b border-slate-100">
+              <span className="text-3xl font-black text-teal-700 tabular-nums">
+                {formatKrw(unitPriceKrw)}
+              </span>
+              <span className="text-xs text-slate-400 font-semibold">VAT 포함 · 원화 직접결제</span>
             </div>
-            
-            <div className="text-sm text-gray-600 mb-8 whitespace-pre-wrap flex-grow">
+
+            <div className="text-sm text-slate-600 mb-6 whitespace-pre-wrap flex-grow leading-relaxed">
               {product.description || '상세 설명이 없습니다.'}
             </div>
 
-            {/* 결제/주문 폼 */}
-            <div className="bg-gray-50 p-5 rounded-lg space-y-4 border border-gray-100">
+            <div className="bg-[#FBF8F3] p-5 rounded-xl space-y-4 border border-slate-900/10">
               <div className="flex justify-between items-center">
-                <span className="font-medium text-gray-700">구매 수량</span>
+                <span className="text-sm font-bold text-slate-700">구매 수량</span>
                 <div className="flex items-center gap-3">
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="w-8 h-8 rounded-full bg-white border flex items-center justify-center hover:bg-gray-50"
-                  >-</button>
-                  <span className="w-8 text-center font-bold">{quantity}</span>
-                  <button 
+                    className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-50 cursor-pointer"
+                  >
+                    -
+                  </button>
+                  <span className="w-8 text-center font-bold tabular-nums">{quantity}</span>
+                  <button
+                    type="button"
                     onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
-                    className="w-8 h-8 rounded-full bg-white border flex items-center justify-center hover:bg-gray-50"
-                  >+</button>
+                    className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-50 cursor-pointer"
+                  >
+                    +
+                  </button>
                 </div>
               </div>
-              <div className="text-right text-xs text-gray-500">남은 재고: {product.stock}{product.unit}</div>
-              
+              <div className="text-right text-xs text-slate-500">
+                남은 재고: {product.stock}
+                {product.unit}
+              </div>
+
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">배송지 주소</label>
-                <input 
-                  type="text" 
+                <label className="block text-xs font-bold text-slate-700 mb-1">배송지 주소</label>
+                <input
+                  type="text"
                   value={shippingAddress}
-                  onChange={e => setShippingAddress(e.target.value)}
-                  placeholder="병원 주소를 입력해주세요"
-                  className="w-full text-sm border-gray-300 rounded-md"
+                  onChange={(e) => setShippingAddress(e.target.value)}
+                  placeholder="치과 병원 주소를 입력해 주세요"
+                  className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">배송 메모</label>
-                <input 
-                  type="text" 
+                <label className="block text-xs font-bold text-slate-700 mb-1">배송 메모</label>
+                <input
+                  type="text"
                   value={memo}
-                  onChange={e => setMemo(e.target.value)}
-                  placeholder="배송 전 연락주세요"
-                  className="w-full text-sm border-gray-300 rounded-md"
+                  onChange={(e) => setMemo(e.target.value)}
+                  placeholder="배송 전 연락 요청 등"
+                  className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white"
                 />
               </div>
-              
-              <div className="pt-4 border-t border-gray-200 mt-4">
+
+              <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                  className="mt-0.5 accent-teal-700"
+                />
+                <span>
+                  <Link href={`/${locale}/terms`} target="_blank" className="underline text-teal-700 font-semibold">
+                    이용약관
+                  </Link>{' '}
+                  및 치과 기자재 교환·환불 규정에 동의합니다.
+                </span>
+              </label>
+
+              <div className="pt-4 border-t border-slate-200">
                 <div className="flex justify-between items-end mb-4">
-                  <span className="text-gray-600">총 결제 RAB</span>
-                  <span className="text-2xl font-bold text-primary-600">{totalRab.toLocaleString()} RAB</span>
+                  <span className="text-sm font-semibold text-slate-600">총 결제 금액</span>
+                  <span className="text-2xl font-black text-teal-700 tabular-nums">
+                    {formatKrw(totalKrw)}
+                  </span>
                 </div>
-                
+
                 {user ? (
-                  <button 
+                  <button
+                    type="button"
                     onClick={handlePurchase}
-                    disabled={purchasing || !hasEnoughRab || product.stock < quantity}
-                    className="w-full py-3 bg-primary-600 text-white rounded-lg font-bold text-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={purchasing || !agreed || product.stock < quantity}
+                    className="w-full py-3.5 bg-gradient-to-r from-[#0F766E] to-[#0D9488] text-white rounded-xl font-bold text-base hover:brightness-105 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    {purchasing ? '결제 처리 중...' : 
-                     !hasEnoughRab ? 'RAB 잔액 부족' : 
-                     product.stock < quantity ? '재고 부족' : 'RAB로 구매하기'}
+                    {purchasing
+                      ? '안전 결제창으로 이동 중...'
+                      : product.stock < quantity
+                      ? '재고 부족'
+                      : `${formatKrw(totalKrw)} 원화 결제하기`}
                   </button>
                 ) : (
-                  <button disabled className="w-full py-3 bg-gray-300 text-gray-600 rounded-lg font-bold text-lg cursor-not-allowed">
-                    로그인 후 구매 가능합니다
-                  </button>
-                )}
-                {user && (
-                  <div className="text-center mt-2 text-xs text-gray-500">
-                    보유 RAB: <span className="font-bold">{balance?.balance?.toLocaleString() || 0} RAB</span>
-                  </div>
+                  <Link
+                    href={`/${locale}/auth/login`}
+                    className="block text-center w-full py-3.5 bg-slate-200 text-slate-700 rounded-xl font-bold text-sm"
+                  >
+                    로그인 후 원화 결제 가능합니다
+                  </Link>
                 )}
               </div>
             </div>

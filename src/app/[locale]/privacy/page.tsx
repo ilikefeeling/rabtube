@@ -28,7 +28,7 @@ export default function PrivacyPage() {
               {isKo ? 'RabTube 개인정보처리방침' : 'RabTube Privacy Policy'}
             </h1>
             <p className="text-xs text-slate-500 mt-2">
-              {isKo ? '시행일: [시행일 입력 예정] · 최종 수정: 2026-12-10' : 'Effective Date: [TBD] · Last Updated: 2026-12-10'}
+              {isKo ? '시행일: [시행일 입력 예정] · 최종 수정: 2026-12-24' : 'Effective Date: [TBD] · Last Updated: 2026-12-24'}
             </p>
           </header>
 
@@ -37,9 +37,9 @@ export default function PrivacyPage() {
               <section className="space-y-2">
                 <h2 className="text-base font-bold text-[#0F172A]">1. 수집하는 개인정보 항목</h2>
                 <ul className="list-disc pl-5 space-y-1">
-                  <li><strong>회원가입 및 면허 인증</strong>: 소셜 로그인(카카오) 식별자, 성명, 이메일, 병원/소속명, 치과의사 면허번호 및 면허증 사본(승인 즉시 파기)</li>
-                  <li><strong>1세대 아티스트 사전등록 및 AI 안경 임대 지원</strong>: 참여 유형, 성함, 병원/소속, 이메일, 휴대폰 번호</li>
-                  <li><strong>결제 및 정산</strong>: Stripe 결제 식별자, RAB 충전·사용·정산 내역(카드번호 등 결제 민감정보는 회사가 직접 저장하지 않음)</li>
+                  <li><strong>회원가입 및 면허 인증</strong>: 소셜 로그인(카카오) 식별자, 성명, 이메일, 병원/소속명, 치과의사 면허번호 및 면허증 사본(주민등록번호 뒷자리 마스킹 제출 · 승인 즉시 자동 파기)</li>
+                  <li><strong>창립 아티스트 사전등록 및 AI 안경 임대 지원</strong>: 참여 유형, 성함, 병원/소속, 이메일, 휴대폰 번호</li>
+                  <li><strong>원화 결제 및 70% 정산</strong>: PG 결제 거래 식별자, 영수증 URL, 정산 계좌 정보 및 세무 구분(사업자등록번호 또는 3.3% 원천징수 정보) — 카드번호 등 결제 민감정보는 회사가 직접 저장하지 않음</li>
                 </ul>
               </section>
 
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
                 <h2 className="text-base font-bold text-[#0F172A]">2. 개인정보의 수집 및 이용 목적</h2>
                 <ul className="list-disc pl-5 space-y-1">
                   <li>치과의사 면허 확인을 통한 폐쇄형 플랫폼 정회원 자격 심사 및 동적 워터마크 제공</li>
-                  <li>임상 영상 업로드·시청·수익 정산 및 RAB 충전·마켓플레이스 서비스 제공</li>
+                  <li>임상 영상 업로드·원화 건당 결제·70% 원화 정산 및 마켓플레이스 서비스 제공</li>
                   <li>1세대 아티스트 오픈 초대, AI 안경 무료 임대 안내 및 고객 문의 응대</li>
                 </ul>
               </section>
@@ -64,7 +64,7 @@ export default function PrivacyPage() {
               <section className="space-y-2">
                 <h2 className="text-base font-bold text-[#0F172A]">4. 개인정보 처리 위탁 및 국외 이전</h2>
                 <p>
-                  회사는 원활한 서비스 제공을 위해 클라우드 인프라(Firebase/Google Cloud, Cloudflare R2 등) 및 결제 대행(Stripe) 업무를 위탁할 수 있으며, 관계 법령에 따라 안전하게 관리합니다.
+                  회사는 원활한 서비스 제공을 위해 클라우드 인프라(Firebase/Google Cloud, Cloudflare R2 등) 및 결제 대행(토스페이먼츠/포트원/Stripe 등 PG사) 업무를 위탁할 수 있으며, 관계 법령에 따라 안전하게 관리합니다.
                 </p>
               </section>
 

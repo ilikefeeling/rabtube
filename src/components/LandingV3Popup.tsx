@@ -58,9 +58,9 @@ export default function LandingV3Popup({ onClose, onDismissToday }: LandingV3Pop
               <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold bg-[#0F766E]/90 px-2.5 py-1 rounded-full">
                   <Glasses size={12} aria-hidden="true" />
-                  <span>1세대 아티스트 · AI 안경 무료 임대</span>
+                  <span>창립 아티스트 · AI 안경 무료 임대</span>
                 </span>
-                <span className="text-[11px] font-bold text-white/90">업로드 0 RAB</span>
+                <span className="text-[11px] font-bold text-white/90">업로드 ₩0</span>
               </div>
             </div>
           </div>
@@ -87,18 +87,16 @@ export default function LandingV3Popup({ onClose, onDismissToday }: LandingV3Pop
             </p>
           </div>
 
-          {/* Compact YouTube vs RabTube Comparison */}
+          {/* Compact Transparent KRW 70:30 Settlement Example */}
           <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-slate-900/10 px-4 py-3 shadow-sm flex items-center justify-between gap-2 tabular-nums">
             <div>
-              <p className="text-[11px] font-semibold text-[#64748B]">유튜버 1,000뷰 (수술 ₩0)</p>
-              <p className="text-base font-black text-slate-400 line-through decoration-[#C81E1E]">
-                ₩3,000
-              </p>
+              <p className="text-[11px] font-semibold text-[#64748B]">건당 단가 ₩22,000 × 100명</p>
+              <p className="text-sm font-bold text-slate-600">순매출 ₩1,927,400</p>
             </div>
             <span className="text-lg font-black text-[#0F766E]" aria-hidden="true">→</span>
             <div className="text-right">
-              <p className="text-[11px] font-bold text-[#0F766E]">RabTube 1,000뷰 (최대 1,950배)</p>
-              <p className="text-lg sm:text-xl font-black text-[#0F766E]">₩5,844,720</p>
+              <p className="text-[11px] font-bold text-[#0F766E]">크리에이터 70% 원화 정산</p>
+              <p className="text-lg sm:text-xl font-black text-[#0F766E]">₩1,349,180</p>
             </div>
           </div>
 

@@ -16,11 +16,10 @@ import {
   Users,
   BookOpen,
   ArrowDownToLine,
-  Coins,
+  Wallet,
   Globe,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import RabBadge from '@/components/RabBadge';
 import { useTranslations, useLocale } from 'next-intl';
 
 export default function MobileDrawer() {
@@ -54,7 +53,7 @@ export default function MobileDrawer() {
     { href: '/about', icon: Info, label: t('about') },
     { href: '/marketplace', icon: ShoppingBag, label: t('marketplace') },
     { href: '/my', icon: LayoutDashboard, label: t('my_cases') },
-    { href: '/points', icon: Coins, label: locale === 'en' ? 'RAB Wallet' : 'RAB 지갑 · 정산' },
+    { href: '/settlements', icon: Wallet, label: locale === 'en' ? 'Settlements (70%)' : '정산 관리 (70%)' },
     { href: '/billing', icon: CreditCard, label: t('billing') },
   ];
 
@@ -109,18 +108,13 @@ export default function MobileDrawer() {
         </div>
 
         {user && (
-          <div className="px-4 py-3 border-b border-slate-900/10 bg-white/70 flex items-center justify-between gap-2 shrink-0">
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-[#0F172A] truncate">
-                {profile?.name ? `${profile.name} 원장` : user.email}
-              </p>
-              {profile?.hospital && (
-                <p className="text-[11px] text-slate-500 truncate">{profile.hospital}</p>
-              )}
-            </div>
-            <div onClick={() => setIsDrawerOpen(false)}>
-              <RabBadge />
-            </div>
+          <div className="px-4 py-3 border-b border-slate-900/10 bg-white/70 shrink-0">
+            <p className="text-xs font-bold text-[#0F172A] truncate">
+              {profile?.name ? `${profile.name} 원장` : user.email}
+            </p>
+            {profile?.hospital && (
+              <p className="text-[11px] text-slate-500 truncate">{profile.hospital}</p>
+            )}
           </div>
         )}
 

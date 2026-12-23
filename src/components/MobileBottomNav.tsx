@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, ShoppingBag, Upload, LayoutDashboard, CreditCard } from 'lucide-react';
+import { Home, ShoppingBag, Upload, LayoutDashboard, Wallet } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useLocale } from 'next-intl';
 
@@ -23,7 +23,7 @@ export default function MobileBottomNav() {
       isUpload: true,
     },
     { href: '/my', icon: LayoutDashboard, label: isEn ? 'Studio' : '스튜디오', isUpload: false },
-    { href: '/billing', icon: CreditCard, label: isEn ? 'RAB' : '충전', isUpload: false },
+    { href: '/settlements', icon: Wallet, label: isEn ? 'Payout' : '정산', isUpload: false },
   ];
 
   return (

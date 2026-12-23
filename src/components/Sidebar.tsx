@@ -12,6 +12,7 @@ import {
   Users,
   BookOpen,
   ArrowDownToLine,
+  Wallet,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useUIStore } from '@/store/uiStore';
@@ -29,6 +30,7 @@ export default function Sidebar() {
     { href: '/about', icon: Info, label: t('about') },
     { href: '/marketplace', icon: ShoppingBag, label: t('marketplace') },
     { href: '/my', icon: LayoutDashboard, label: t('my_cases') },
+    { href: '/settlements', icon: Wallet, label: '정산 관리' },
     { href: '/billing', icon: CreditCard, label: t('billing') },
   ];
 

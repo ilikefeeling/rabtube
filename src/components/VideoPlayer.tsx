@@ -28,10 +28,11 @@ import {
   getCreatorSubscriptionState,
   toggleCreatorSubscription,
 } from '@/lib/firebaseService';
-import { processViewPayment } from '@/lib/pointService';
 import { resolvePlayableVideoUrl } from '@/lib/videoStorageProvider';
 import { formatTimeSec } from '@/lib/videoGate';
 import { parseVtt, getActiveCueText } from '@/lib/vttUtils';
+import { formatKrw, getCasePriceKrw } from '@/lib/settlementService';
+import PurchaseModal from '@/components/PurchaseModal';
 import type { CaseVideo } from '@/types';
 
 const CAT_STYLES: Record<string, string> = {
@@ -87,6 +88,9 @@ export default function VideoPlayer({ video, onClose }: Props) {
 
   const [isLoading, setIsLoading] = useState(true);
   const [videoError, setVideoError] = useState<string | null>(null);
+  const [requiresPayment, setRequiresPayment] = useState(false);
+  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
+  const [paywallPriceKrw, setPaywallPriceKrw] = useState<number>(() => getCasePriceKrw(video));
   const [resolvedSrc, setResolvedSrc] = useState<string>('');
   const [wmPosIdx, setWmPosIdx] = useState(0);
 
@@ -134,14 +138,15 @@ export default function VideoPlayer({ video, onClose }: Props) {
     setResolvedSrc('');
     setIsLoading(true);
     setVideoError(null);
+    setRequiresPayment(false);
     (async () => {
       try {
         const idToken = await user?.getIdToken().catch(() => undefined);
-        const effectivePrice = Math.min(10000, Math.max(10, Math.round(Number(video.price || 0))));
+        const effectivePriceKrw = getCasePriceKrw(video);
+        if (active) setPaywallPriceKrw(effectivePriceKrw);
 
-        // 모든 임상 영상은 RAB 보유·승인 치과의사 전용 (본인 제외 최소 10 RAB 과금, 재시청 무료)
         if (!user) {
-          throw new Error(`RAB 보유 치과의사 로그인 후 시청할 수 있습니다. (최소 ${effectivePrice} RAB)`);
+          throw new Error(`치과의사 면허 승인 로그인 후 시청할 수 있습니다. (${formatKrw(effectivePriceKrw)})`);
         }
         if (user.uid !== video.userId) {
           if (!idToken) {
@@ -153,11 +158,19 @@ export default function VideoPlayer({ video, onClose }: Props) {
               'Content-Type': 'application/json',
               Authorization: `Bearer ${idToken}`,
             },
-            body: JSON.stringify({ caseId: video.id, expectedPrice: effectivePrice }),
+            body: JSON.stringify({ caseId: video.id }),
           });
           const unlockData = await unlockRes.json().catch(() => ({}));
+          if (unlockRes.status === 402 && unlockData.requiresPayment) {
+            if (active) {
+              setPaywallPriceKrw(Number(unlockData.priceKrw || effectivePriceKrw));
+              setRequiresPayment(true);
+              setIsLoading(false);
+            }
+            return;
+          }
           if (!unlockRes.ok) {
-            throw new Error(unlockData.error || '영상 시청 결제에 실패했습니다.');
+            throw new Error(unlockData.error || '영상 열람권 확인에 실패했습니다.');
           }
         }
 
@@ -473,11 +486,31 @@ export default function VideoPlayer({ video, onClose }: Props) {
               />
             )}
 
-            {videoError ? (
+            {requiresPayment ? (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#0F172A]/85 backdrop-blur-sm text-white p-6 text-center">
+                <p className="text-xs font-bold uppercase tracking-widest text-teal-300 mb-2">
+                  유료 임상 케이스 · 원화 건당 결제
+                </p>
+                <p className="text-lg font-extrabold max-w-md line-clamp-2">{video.title}</p>
+                <p className="text-3xl font-black text-teal-300 tabular-nums mt-3">
+                  {formatKrw(paywallPriceKrw)}
+                </p>
+                <p className="text-xs text-slate-300 mt-1.5">
+                  VAT 포함 · 1회 결제 후 영구 재시청 가능
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowCheckoutModal(true)}
+                  className="mt-5 px-6 py-3 rounded-xl bg-gradient-to-r from-[#0F766E] to-[#0D9488] hover:brightness-110 text-white font-bold text-sm shadow-lg cursor-pointer transition-all"
+                >
+                  {formatKrw(paywallPriceKrw)} 결제하고 바로 시청하기
+                </button>
+              </div>
+            ) : videoError ? (
               <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#0d2137] text-white p-6 text-center">
                 <AlertCircle size={32} className="text-red-400 mb-3" />
                 <p className="font-medium">{t('err_load_title')}</p>
-                <p className="text-sm text-slate-400 mt-1">{t('err_load_desc')}</p>
+                <p className="text-sm text-slate-300 mt-1">{videoError}</p>
               </div>
             ) : resolvedSrc ? (
               <>
@@ -950,6 +983,16 @@ export default function VideoPlayer({ video, onClose }: Props) {
           </div>
         </div>
       </div>
+
+      {showCheckoutModal && (
+        <PurchaseModal
+          itemType="video"
+          itemId={video.id}
+          itemTitle={video.title}
+          priceKrw={paywallPriceKrw}
+          onClose={() => setShowCheckoutModal(false)}
+        />
+      )}
     </div>
   );
 }

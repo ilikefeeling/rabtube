@@ -112,7 +112,8 @@ export interface CaseVideo {
   views: number;
   completions?: number; // 80% 이상 시청 완료 횟수
   likes: string[]; // array of userIds
-  price: number; // 업로더가 설정한 열람 가격 (RAB)
+  price: number; // @deprecated 레거시 호환용 (신규 원화 단가는 priceKrw 사용)
+  priceKrw?: number; // 업로더가 설정한 원화(KRW) 건당 시청 단가 (₩1,000 ~ ₩200,000)
   clinical?: ClinicalMetadata;
   consentAgreed?: boolean;
   createdAt: Date;
@@ -292,7 +293,7 @@ export const DENTAL_CATEGORIES: { id: DentalCategory; label: string }[] = [
 
 
 
-// RAB 포인트 정책 상수
+// @deprecated 레거시 RAB 포인트 정책 상수 (원화 직접결제 전환 완료 후 제거 예정)
 export const RAB_POLICY = {
   SIGNUP_BONUS: 50,
   UPLOAD_BASE: 10,
@@ -308,3 +309,91 @@ export const RAB_POLICY = {
   NEW_USER_MONTHS: 3,       // 신규 회원 기간 (절반 지급)
   NEW_USER_RATE: 0.5,       // 신규 회원 보상 비율
 } as const;
+
+/* ── 원화(KRW) 건당 직접결제 & 크리에이터 70:30 정산 모델 ── */
+
+export const KRW_POLICY = {
+  MIN_CASE_PRICE_KRW: 1000,          // 최소 유료 시청 단가 (₩1,000)
+  MAX_CASE_PRICE_KRW: 200000,        // 최대 유료 시청 단가 (₩200,000)
+  DEFAULT_CASE_PRICE_KRW: 10000,     // 기본 권장 단가 (₩10,000)
+  VAT_DIVISOR: 11,                   // VAT 포함 금액에서 부가세(10%) 분리: gross / 11
+  DEFAULT_PG_FEE_RATE: 0.033,        // 국내 PG 표준 수수료율 3.3%
+  CREATOR_SHARE_RATE: 0.70,          // 순매출 대비 크리에이터 정산 70%
+  PLATFORM_SHARE_RATE: 0.30,         // 순매출 대비 운영자 수수료 30%
+  PERSONAL_WITHHOLDING_RATE: 0.033,  // 개인(미사업자) 사업소득 원천징수 3.3%
+  MIN_SETTLEMENT_KRW: 10000,         // 최소 정산 신청 금액 (₩10,000)
+} as const;
+
+export type PaymentProvider = 'toss' | 'portone' | 'stripe';
+export type KrwPaymentStatus = 'pending' | 'paid' | 'refunded' | 'cancelled';
+export type KrwPaymentItemType = 'video' | 'product';
+export type SettlementTaxType = 'business_invoice' | 'personal_3_3';
+export type SettlementStatus = 'pending' | 'approved' | 'paid' | 'rejected';
+
+export interface KrwSettlementBreakdown {
+  grossKrw: number;          // 총 결제금액 (VAT 포함)
+  vatKrw: number;            // 부가세 (10%)
+  pgFeeKrw: number;          // PG 수수료 (~3.3%)
+  netSalesKrw: number;       // 순매출 (총액 - VAT - PG수수료)
+  creatorGrossKrw: number;   // 크리에이터 70% 정산액 (세전)
+  platformFeeKrw: number;    // 운영자 30% 수수료
+  taxType: SettlementTaxType;
+  withholdingTaxKrw: number; // 개인 3.3% 원천징수액 (사업자는 0)
+  creatorPayoutKrw: number;  // 크리에이터 실지급액
+}
+
+export interface KrwPaymentRecord {
+  id: string;
+  userId: string;
+  creatorId?: string | null;
+  itemType: KrwPaymentItemType;
+  itemId: string;
+  itemTitle: string;
+  quantity?: number;
+  grossKrw: number;
+  vatKrw: number;
+  pgFeeKrw: number;
+  netSalesKrw: number;
+  creatorShareKrw: number;
+  platformShareKrw: number;
+  currency: 'KRW';
+  provider: PaymentProvider;
+  providerTxId?: string | null;
+  method?: string | null;
+  status: KrwPaymentStatus;
+  receiptUrl?: string | null;
+  refundedAt?: Date | null;
+  withdrawalRestrictionAgreedAt: Date;
+  settlementId?: string | null;
+  shippingAddress?: string | null;
+  memo?: string | null;
+  createdAt: Date;
+  paidAt?: Date | null;
+}
+
+export interface KrwSettlementRecord {
+  id: string;
+  creatorId: string;
+  creatorName?: string;
+  creatorEmail?: string;
+  period: string;            // 예: '2026-12'
+  paymentIds: string[];
+  paymentCount: number;
+  grossTotalKrw: number;
+  vatTotalKrw: number;
+  pgFeeTotalKrw: number;
+  netSalesTotalKrw: number;
+  platformFeeKrw: number;    // 운영자 30%
+  creatorGrossKrw: number;   // 크리에이터 70%
+  taxType: SettlementTaxType;
+  withholdingTaxKrw: number;
+  creatorPayoutKrw: number;  // 실지급액
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  businessNumber?: string;   // 사업자 세금계산서 발행 시
+  status: SettlementStatus;
+  adminNote?: string;
+  createdAt: Date;
+  paidAt?: Date | null;
+}

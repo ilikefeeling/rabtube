@@ -47,16 +47,20 @@ service cloud.firestore {
         || (request.auth != null && (resource.data.userId == request.auth.uid || isAdmin()));
       allow create: if request.auth != null && isApproved()
         && request.resource.data.userId == request.auth.uid
+        && (!request.resource.data.keys().hasAny(['priceKrw'])
+            || (request.resource.data.priceKrw is number && request.resource.data.priceKrw >= 1000 && request.resource.data.priceKrw <= 200000))
         && (!request.resource.data.keys().hasAny(['price'])
-            || (request.resource.data.price is number && request.resource.data.price >= 10 && request.resource.data.price <= 10000))
+            || (request.resource.data.price is number && request.resource.data.price >= 0 && request.resource.data.price <= 200000))
         && (request.resource.data.get('storageProvider', '') != 'r2'
             || request.resource.data.get('storageKey', '').matches('^videos/' + request.auth.uid + '/[^.\\\\].*$'));
       allow update: if request.auth != null && (
         (
           resource.data.userId == request.auth.uid
           && request.resource.data.userId == resource.data.userId
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['priceKrw'])
+              || (request.resource.data.priceKrw is number && request.resource.data.priceKrw >= 1000 && request.resource.data.priceKrw <= 200000))
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['price'])
-              || (request.resource.data.price is number && request.resource.data.price >= 10 && request.resource.data.price <= 10000))
+              || (request.resource.data.price is number && request.resource.data.price >= 0 && request.resource.data.price <= 200000))
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['storageKey', 'storageProvider'])
               || request.resource.data.get('storageProvider', '') != 'r2'
               || request.resource.data.get('storageKey', '').matches('^videos/' + request.auth.uid + '/[^.\\\\].*$'))
@@ -78,18 +82,16 @@ service cloud.firestore {
         && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
-    // ── RAB 잔액 (서버 Admin SDK · 관리자 전용 쓰기) ──
+    // ── @deprecated 구 RAB 원장 컬렉션 (읽기 전용 보관 · 신규 쓰기 전면 차단) ──
     match /rab_balances/{userId} {
       allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
-      allow write: if request.auth != null && isAdmin();
+      allow write: if false;
     }
 
-    // ── RAB 트랜잭션 (서버 Admin SDK · 관리자 전용 쓰기) ──
     match /rab_transactions/{txId} {
       allow read: if request.auth != null
         && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create, update: if request.auth != null && isAdmin();
-      allow delete: if false;
+      allow write: if false;
     }
 
     // ── 유료 영상 열람권 (서버 /api/video/unlock 전용) ──
@@ -118,27 +120,38 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ── 구독 정보 ────────────────────────────────
+    // ── @deprecated 구독 정보 (월 구독 폐지 · 읽기 전용) ──
     match /subscriptions/{userId} {
       allow read:  if request.auth != null && (request.auth.uid == userId || isAdmin());
-      allow write: if false; // 서버(webhook/API)만 쓰기
+      allow write: if false;
     }
 
-    // ── 결제 내역 ─────────────────────────────────
+    // ── 원화(KRW) 건당 결제 내역 (구매자·크리에이터·관리자 읽기, 서버 Admin SDK 전용 쓰기) ──
     match /payments/{paymentId} {
-      allow read: if request.auth != null
-        && resource.data.userId == request.auth.uid;
-      allow write: if false; // 서버만 쓰기
+      allow read: if request.auth != null && (
+        resource.data.userId == request.auth.uid
+        || resource.data.creatorId == request.auth.uid
+        || isAdmin()
+      );
+      allow write: if false;
     }
 
-    // ── RAB 환전 신청 (생성: 서버 /api/points/cashout 전용) ──
-    match /rab_cashouts/{cashoutId} {
+    // ── 원화(KRW) 크리에이터 정산 내역 (본인·관리자 읽기, 생성 서버 전용, 상태 변경 관리자 전용) ──
+    match /settlements/{settlementId} {
       allow read: if request.auth != null && (
-        resource.data.userId == request.auth.uid || isAdmin()
+        resource.data.creatorId == request.auth.uid || isAdmin()
       );
       allow create: if false;
       allow update: if request.auth != null && isAdmin();
       allow delete: if false;
+    }
+
+    // ── @deprecated 구 RAB 환전 신청 (읽기 전용 보관) ──
+    match /rab_cashouts/{cashoutId} {
+      allow read: if request.auth != null && (
+        resource.data.userId == request.auth.uid || isAdmin()
+      );
+      allow write: if false;
     }
 
     // ── Settings ──────────────────────────────────

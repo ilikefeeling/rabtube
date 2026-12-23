@@ -257,6 +257,18 @@ export default function VerifyPage() {
 
             <hr className="my-6 border-slate-200" />
 
+            <div className="rounded-xl bg-teal-50/80 border border-teal-700/20 p-4 text-xs text-slate-700 space-y-1.5 leading-relaxed">
+              <p className="font-extrabold text-teal-900">
+                치과의사 면허증 업로드 개인정보 보호 안내
+              </p>
+              <p>
+                • 업로드 전 <strong>주민등록번호 뒷자리 7자리는 반드시 가려서(마스킹)</strong> 제출해 주세요.
+              </p>
+              <p>
+                • 제출하신 면허증 사본 원본은 <strong>치과의사 면허 승인 완료 즉시 서버에서 자동 파기</strong>되며 보관하지 않습니다.
+              </p>
+            </div>
+
             <div>
               <label className="text-[11px] font-medium text-slate-500 uppercase tracking-wide block mb-1.5">면허증 사본 첨부</label>
               <div className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:bg-slate-50 transition-colors relative">

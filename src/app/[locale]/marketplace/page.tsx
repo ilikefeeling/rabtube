@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { formatKrw, getProductPriceKrw } from '@/lib/settlementService';
 import Link from 'next/link';
 import { DENTAL_CATEGORIES, DentalCategory } from '@/types';
 import { useAuth } from '@/lib/AuthContext';
@@ -121,8 +122,10 @@ export default function MarketplacePage() {
                   <div className="text-xs text-primary-600 font-medium mb-1">{p.brand}</div>
                   <h3 className="font-semibold text-gray-900 line-clamp-2 mb-2">{p.name}</h3>
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-lg text-primary-600">{p.priceRab?.toLocaleString()} RAB</span>
-                    <span className="text-sm text-gray-500 line-through">₩{p.priceCash?.toLocaleString()}</span>
+                    <span className="font-bold text-lg text-teal-700 tabular-nums">
+                      {formatKrw(getProductPriceKrw({ priceKrw: p.priceKrw ?? p.priceCash, priceRab: p.priceRab }))}
+                    </span>
+                    <span className="text-xs text-slate-400 font-semibold">VAT 포함</span>
                   </div>
                 </div>
               </Link>

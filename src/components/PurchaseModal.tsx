@@ -1,148 +1,163 @@
 'use client';
 
 import { useState } from 'react';
-import { X, Coins } from 'lucide-react';
+import Link from 'next/link';
+import { X, CreditCard, ShieldCheck } from 'lucide-react';
+import { useLocale } from 'next-intl';
 import { useAuth } from '@/lib/AuthContext';
-import { calculateBilling, MIN_RAB, MAX_RAB } from '@/lib/billingService';
+import { formatKrw } from '@/lib/settlementService';
 
 interface Props {
+  itemType?: 'video' | 'product';
+  itemId?: string;
+  itemTitle?: string;
+  priceKrw?: number;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess?: () => void;
 }
 
-export default function PurchaseModal({ onClose, onSuccess }: Props) {
+export default function PurchaseModal({
+  itemType = 'video',
+  itemId = '',
+  itemTitle = '치과 임상 영상 열람권',
+  priceKrw = 10000,
+  onClose,
+}: Props) {
   const { user } = useAuth();
-  const [rabAmount, setRabAmount] = useState<number>(MIN_RAB);
+  const locale = useLocale();
+  const [agreed, setAgreed] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  // 실시간 과금 계산
-  const billing = calculateBilling(rabAmount);
-
-  const handlePurchase = async () => {
-    if (!user) return;
-    if (rabAmount < MIN_RAB || rabAmount > MAX_RAB) {
-      alert(`구매 수량은 최소 ${MIN_RAB.toLocaleString()} RAB 부터 최대 ${MAX_RAB.toLocaleString()} RAB 까지 가능합니다.`);
+  const handleCheckout = async () => {
+    if (!user || !itemId) return;
+    if (!agreed) {
+      setErrorMsg('청약철회(환불) 제한 안내에 동의해 주세요.');
       return;
     }
 
     setIsProcessing(true);
+    setErrorMsg('');
     try {
       const idToken = await user.getIdToken();
-      const res = await fetch('/api/stripe/rab-purchase', {
+      const res = await fetch('/api/payments/checkout', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${idToken}`,
         },
         body: JSON.stringify({
-          rabAmount: Math.round(rabAmount),
-          email: user.email || '',
+          itemType,
+          itemId,
+          locale,
+          withdrawalRestrictionAgreed: true,
         }),
       });
-
       const data = await res.json();
-      
       if (!res.ok || data.error) {
-        throw new Error(data.error || '결제 요청 실패');
+        throw new Error(data.error || '결제 요청에 실패했습니다.');
       }
-
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        throw new Error('결제 세션 URL이 전달되지 않았습니다.');
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
       }
+      throw new Error('결제창 URL을 받지 못했습니다. PG 설정을 확인해 주세요.');
     } catch (e: any) {
-      console.error('[Stripe Purchase Click Error]', e);
-      alert(`결제 요청 중 오류가 발생했습니다: ${e.message}`);
+      setErrorMsg(e?.message || '결제 요청 중 오류가 발생했습니다.');
       setIsProcessing(false);
     }
   };
 
-  const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = Number(e.target.value);
-    setRabAmount(val);
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let val = Number(e.target.value);
-    if (isNaN(val)) return;
-    setRabAmount(val);
-  };
-
-  const handleInputBlur = () => {
-    if (rabAmount < MIN_RAB) setRabAmount(MIN_RAB);
-    if (rabAmount > MAX_RAB) setRabAmount(MAX_RAB);
-  };
-
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl animate-fade-in" onClick={e => e.stopPropagation()}>
+    <div
+      className="fixed inset-0 bg-[#0F172A]/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-200"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-sm font-medium text-slate-800 flex items-center gap-2">
-            <Coins size={16} className="text-amber-500" />
-            RAB 충전하기
+          <h2 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+            <CreditCard size={16} className="text-teal-700" />
+            원화(KRW) 건당 결제
           </h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="닫기"
+            className="text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+          >
             <X size={18} />
           </button>
         </div>
 
-        <div className="p-5">
-          <label className="block text-xs font-medium text-slate-500 mb-2">충전할 RAB 수량 (최소 {MIN_RAB.toLocaleString()} RAB / $10)</label>
-          
-          <div className="relative mb-4">
-            <input
-              type="number"
-              min={MIN_RAB}
-              max={MAX_RAB}
-              value={rabAmount}
-              onChange={handleInputChange}
-              onBlur={handleInputBlur}
-              disabled={isProcessing}
-              className="input-field w-full pr-12 text-lg font-bold text-center"
-            />
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">
-              RAB
-            </span>
-          </div>
-
-          <div className="mb-6 px-1">
-            <input
-              type="range"
-              min={MIN_RAB}
-              max={MAX_RAB}
-              step={10}
-              value={rabAmount}
-              onChange={handleSliderChange}
-              disabled={isProcessing}
-              className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-teal-500"
-            />
-            <div className="flex justify-between mt-2 text-[10px] text-slate-400 font-medium">
-              <span>{MIN_RAB.toLocaleString()} RAB</span>
-              <span>{MAX_RAB.toLocaleString()} RAB</span>
+        <div className="p-5 space-y-4">
+          <div className="rounded-xl bg-[#FBF8F3] border border-slate-900/10 p-4">
+            <p className="text-xs font-semibold text-slate-500 mb-1">결제 항목</p>
+            <p className="text-sm font-bold text-[#0F172A] line-clamp-2">{itemTitle}</p>
+            <div className="mt-3 pt-3 border-t border-slate-900/10 flex items-baseline justify-between">
+              <span className="text-xs font-semibold text-slate-500">총 결제 금액 (VAT 포함)</span>
+              <span className="text-2xl font-black text-teal-700 tabular-nums">
+                {formatKrw(priceKrw)}
+              </span>
             </div>
           </div>
 
-          <div className="bg-amber-50 border border-amber-100/60 rounded-xl p-4 mb-6 text-center">
-            <p className="text-[11px] text-amber-600 font-medium mb-1">총 결제 금액 (USD)</p>
-            <p className="text-3xl font-bold text-amber-700">${billing.price.toFixed(2)}</p>
-            <p className="text-[10px] text-amber-500 mt-1.5 font-medium">
-              1 RAB = $0.01988 USD 고정 환율 적용 (충전 할인 없음)
-            </p>
+          <div className="rounded-xl bg-teal-50/70 border border-teal-700/15 p-3.5 text-xs text-slate-600 leading-relaxed flex items-start gap-2.5">
+            <ShieldCheck size={16} className="text-teal-700 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold text-[#0F172A]">최초 1회 결제 후 영구 재시청 가능</p>
+              <p className="mt-0.5">
+                결제액에서 부가세·PG 수수료를 제외한 순매출의 <strong>70%</strong>가 업로더 치과의사에게 원화로 정산됩니다.
+              </p>
+            </div>
           </div>
 
+          <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer select-none p-3 rounded-xl border border-slate-200 hover:border-teal-600/40 transition-colors">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => {
+                setAgreed(e.target.checked);
+                if (e.target.checked) setErrorMsg('');
+              }}
+              className="mt-0.5 accent-teal-700 w-4 h-4 shrink-0"
+            />
+            <span className="leading-relaxed">
+              <strong className="text-[#0F172A]">[필수] 디지털 콘텐츠 청약철회(환불) 제한 동의</strong>
+              <br />
+              전자상거래법 제17조에 따라 영상 열람(시청 개시) 이후에는 환불이 제한됨을 확인하였으며,{' '}
+              <Link href={`/${locale}/terms`} target="_blank" className="underline text-teal-700 font-semibold">
+                이용약관
+              </Link>{' '}
+              및{' '}
+              <Link href={`/${locale}/settlement-policy`} target="_blank" className="underline text-teal-700 font-semibold">
+                결제·정산 정책
+              </Link>
+              에 동의합니다.
+            </span>
+          </label>
+
+          {errorMsg && (
+            <p className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+              {errorMsg}
+            </p>
+          )}
+
           <button
-            onClick={handlePurchase}
-            disabled={isProcessing || rabAmount < MIN_RAB}
-            className="w-full bg-teal-600 hover:bg-teal-700 text-white font-medium text-sm py-3 rounded-xl disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5"
+            type="button"
+            onClick={handleCheckout}
+            disabled={isProcessing || !agreed || !itemId}
+            className="w-full bg-gradient-to-r from-[#0F766E] to-[#0D9488] hover:brightness-105 text-white font-bold text-sm py-3.5 rounded-xl disabled:opacity-45 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-teal-900/15"
           >
             {isProcessing ? (
               <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Stripe 안전 결제창으로 이동 중...
+                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                안전 결제창으로 이동 중...
               </>
             ) : (
-              `$${billing.price.toFixed(2)} USD 결제하기`
+              `${formatKrw(priceKrw)} 원화 결제하기`
             )}
           </button>
         </div>
@@ -150,4 +165,3 @@ export default function PurchaseModal({ onClose, onSuccess }: Props) {
     </div>
   );
 }
-

@@ -59,8 +59,8 @@ export default function Footer() {
           <div>
             <div className="fcol-t">{t('foot_c2_t')}</div>
             <ul className="flinks">
-              <li><Link href={`/${locale}/about#policy`}>{t('foot_c2_l1')}</Link></li>
-              <li><Link href={`/${locale}/about#compare`}>{t('foot_c2_l2')}</Link></li>
+              <li><Link href={`/${locale}/settlement-policy`}>결제·70:30 정산 정책</Link></li>
+              <li><Link href={`/${locale}/consent-guide`}>환자 비식별화 가이드</Link></li>
               <li><Link href={`/${locale}/about#calculator`}>{t('foot_c2_l4')}</Link></li>
             </ul>
           </div>
@@ -76,7 +76,7 @@ export default function Footer() {
         </div>
         <div className="foot-bot">
           <div className="fcopy">{t('foot_copy')}</div>
-          <div className="frab">{t('foot_rab')}</div>
+          <div className="frab">KRW DIRECT · 70:30 SETTLEMENT</div>
         </div>
       </footer>
     </div>

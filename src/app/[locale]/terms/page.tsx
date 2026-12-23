@@ -28,7 +28,7 @@ export default function TermsPage() {
               {isKo ? 'RabTube 이용약관' : 'RabTube Terms of Service'}
             </h1>
             <p className="text-xs text-slate-500 mt-2">
-              {isKo ? '시행일: [시행일 입력 예정] · 최종 수정: 2026-12-10' : 'Effective Date: [TBD] · Last Updated: 2026-12-10'}
+              {isKo ? '시행일: [시행일 입력 예정] · 최종 수정: 2026-12-24' : 'Effective Date: [TBD] · Last Updated: 2026-12-24'}
             </p>
           </header>
 
@@ -45,8 +45,8 @@ export default function TermsPage() {
                 <h2 className="text-base font-bold text-[#0F172A]">제2조 (용어의 정의)</h2>
                 <ul className="list-disc pl-5 space-y-1">
                   <li>&ldquo;회원&rdquo;이란 본 약관에 동의하고 회원가입 및 치과의사 면허 인증 절차를 완료하여 서비스를 이용하는 자를 말합니다.</li>
-                  <li>&ldquo;크리에이터(업로더)&rdquo;란 임상 케이스 영상을 업로드하고 시청 가격(RAB)을 설정하여 수익을 정산받는 회원을 말합니다.</li>
-                  <li>&ldquo;RAB&rdquo;란 서비스 내에서 임상 영상 시청, 마켓플레이스 이용 등 지정된 용도로 사용되는 플랫폼 포인트를 말합니다.</li>
+                  <li>&ldquo;크리에이터(업로더)&rdquo;란 임상 케이스 영상을 업로드하고 원화(KRW) 건당 시청 단가를 설정하여 수익을 정산받는 회원을 말합니다.</li>
+                  <li>&ldquo;원화 건당 결제&rdquo;란 별도 선불 충전이나 월 구독 없이 회원이 선택한 임상 영상 또는 마켓플레이스 상품을 원화(KRW)로 직접 결제하는 방식을 말합니다.</li>
                 </ul>
               </section>
 
@@ -67,11 +67,12 @@ export default function TermsPage() {
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-[#0F172A]">제5조 (RAB 충전, 정산 및 환불)</h2>
+                <h2 className="text-base font-bold text-[#0F172A]">제5조 (원화 건당 결제, 70:30 정산 및 청약철회 제한)</h2>
                 <ul className="list-disc pl-5 space-y-1">
-                  <li>유료 영상 시청 시 시청료의 70%는 크리에이터의 출금 가능 잔액으로 정산되며, 30%는 플랫폼 운영·결제·인프라 수수료로 귀속됩니다.</li>
-                  <li>RAB 충전 결제는 외부 결제대행사(Stripe 등)를 통해 처리됩니다.</li>
-                  <li>청약철회 및 환불 기준: [대표님 확정 예정 — 예: 미사용 충전 RAB의 결제일로부터 7일 이내 청약철회 및 사용분 공제 기준]</li>
+                  <li>서비스는 선불 포인트·토큰·월 구독을 운영하지 않으며, 모든 유료 영상 및 마켓플레이스 상품은 결제대행사(PG)를 통해 원화(KRW)로 건당 직접 결제됩니다.</li>
+                  <li>유료 영상 판매 금액(VAT 포함)에서 부가가치세(10%)와 PG 수수료(약 3.3%)를 차감한 <strong>순매출의 70%</strong>는 크리에이터에게 원화로 정산되며, <strong>30%</strong>는 플랫폼 운영·인프라 수수료로 귀속됩니다.</li>
+                  <li>정산 시 사업자(개원의·법인)는 세금계산서를 발행하며, 개인(미사업자)은 사업소득 3.3% 원천징수 후 지급합니다.</li>
+                  <li>전자상거래법 제17조에 따라 디지털 콘텐츠(임상 영상)는 결제 후 열람(재생) 개시 시 청약철회 및 환불이 제한됩니다. 미열람 건은 결제일로부터 7일 이내 전액 환불이 가능합니다.</li>
                 </ul>
               </section>
 
@@ -111,9 +112,9 @@ export default function TermsPage() {
                 </p>
               </section>
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-[#0F172A]">4. RAB Top-Ups, 70% Creator Share &amp; Refunds</h2>
+                <h2 className="text-base font-bold text-[#0F172A]">4. Direct KRW Payments, 70:30 Net Sales Settlement &amp; Refunds</h2>
                 <p>
-                  Creators receive 70% of each paid view as withdrawable earnings. RAB top-ups are processed via Stripe. Refund policy details: [Final refund terms TBD].
+                  RabTube operates on direct pay-per-case KRW checkout without prepaid tokens or monthly subscriptions. Creators receive 70% of net sales (after VAT and PG processing fees) in KRW, and the platform retains 30%. Refunds for digital videos are restricted once playback begins under applicable e-commerce law; unwatched purchases may be refunded within 7 days.
                 </p>
               </section>
               <section className="space-y-2 pt-4 border-t border-slate-900/10 text-xs text-slate-500">

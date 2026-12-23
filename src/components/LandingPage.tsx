@@ -6,14 +6,12 @@ import Image from 'next/image';
 import { ArrowUpRight, ChevronDown, Volume2, Glasses, Wand2, ShieldCheck } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/AuthContext';
-
-const KRW_PER_RAB = 0.01988 * 1400;
-const YT_KRW_PER_VIEW = 3;
+import { calculateKrwSettlement, formatKrw } from '@/lib/settlementService';
 
 const PRESETS = {
-  light:  { c: 4,  v: 30,  p: 100 },
-  pro:    { c: 10, v: 80,  p: 100 },
-  master: { c: 20, v: 150, p: 200 },
+  light:  { c: 4,  v: 20, p: 10000 },
+  pro:    { c: 10, v: 40, p: 20000 },
+  master: { c: 15, v: 80, p: 30000 },
 } as const;
 
 type PresetKey = keyof typeof PRESETS;
@@ -27,24 +25,22 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [preset, setPreset] = useState<PresetKey | null>('pro');
 
-  // Unified Revenue Simulator State (100% aligned with landing-v3.html — 70% view share, 0 upload fee)
+  // 원화(KRW) 건당 결제 · 순매출 70:30 투명 정산 시뮬레이터
   const [uploads, setUploads] = useState(10);
-  const [views, setViews] = useState(80);
-  const [casePrice, setCasePrice] = useState(100);
+  const [views, setViews] = useState(40);
+  const [casePriceKrw, setCasePriceKrw] = useState(20000);
 
   const totalViews = uploads * views;
-  const monthlyRab = totalViews * Math.floor(Math.max(10, casePrice) * 0.7);
-  const monthlyKrw = Math.round(monthlyRab * KRW_PER_RAB);
+  const grossMonthlyKrw = totalViews * casePriceKrw;
+  const breakdown = calculateKrwSettlement(grossMonthlyKrw);
+  const monthlyKrw = breakdown.creatorGrossKrw;
   const annualKrw = monthlyKrw * 12;
-  const approxUsd = monthlyRab * 0.01988;
-  const ytKrw = Math.max(1, totalViews * YT_KRW_PER_VIEW);
-  const ytMult = Math.max(1, Math.round(monthlyKrw / ytKrw));
 
   const applyPreset = (key: PresetKey) => {
     setPreset(key);
     setUploads(PRESETS[key].c);
     setViews(PRESETS[key].v);
-    setCasePrice(PRESETS[key].p);
+    setCasePriceKrw(PRESETS[key].p);
   };
 
   const faqs = [
@@ -72,7 +68,7 @@ export default function LandingPage() {
         {
           icon: ShieldCheck,
           title: '100% 치과의사 면허 폐쇄망 · 승인 즉시 사본 파기',
-          body: '면허 인증 치과의사만 참여하며 정회원 승인 즉시 면허증 사본 파일은 자동 파기됩니다. RAB 보유 치과의사 전용 시청(최소 10 RAB~10,000 RAB) · 동적 면허번호 워터마크 · 창작자 수익 70% 현금 출금을 지원합니다.',
+          body: '면허 인증 치과의사만 참여하며 정회원 승인 즉시 면허증 사본 파일은 자동 파기됩니다. 원화(KRW) 건당 직접 결제(₩1,000~₩200,000) · 동적 면허번호 워터마크 · 순매출 70% 원화 정산을 지원합니다.',
         },
       ]
     : [
@@ -90,7 +86,7 @@ export default function LandingPage() {
         {
           icon: ShieldCheck,
           title: '100% Licensed Dentist Closed Network & Auto License Purge',
-          body: 'License scans are automatically purged upon approval. Playback is restricted to RAB-holding dentists (10–10,000 RAB) with dynamic license watermarks and 70% withdrawable creator earnings.',
+          body: 'License scans are automatically purged upon approval. Pay-per-case KRW checkout (₩1,000–₩200,000) with dynamic license watermarks and 70% net-sales creator settlement in KRW.',
         },
       ];
 
@@ -175,7 +171,7 @@ export default function LandingPage() {
                 <div className="px-4">
                   <p className="text-[11px] text-[#64748B]">{isKo ? '업로드 · 구독' : 'Fees'}</p>
                   <p className="text-sm font-bold text-[#0F172A] mt-0.5">
-                    {isKo ? '0 RAB · 월정액 없음' : '0 RAB · No Sub'}
+                    {isKo ? '₩0 · 월 구독 없음' : '₩0 · No Subscription'}
                   </p>
                 </div>
                 <div className="pl-4">
@@ -271,10 +267,10 @@ export default function LandingPage() {
 
             <div className="md:col-span-7 bg-white/90 backdrop-blur-md border-[1.5px] border-teal-700/35 rounded-2xl p-7 shadow-[0_20px_48px_rgba(15,118,110,0.13)]">
               <p className="text-xs font-bold text-[#0F766E]">
-                {isKo ? 'RabTube 치과의사 아티스트 (1,000회 · 70% 정산)' : 'RabTube Dentist Artist (1,000 views · 70% share)'}
+                {isKo ? 'RabTube 건당 원화 결제 예시 (단가 ₩22,000 × 100명 · 순매출 70%)' : 'RabTube Pay-Per-Case Example (₩22,000 × 100 · 70% Net Sales)'}
               </p>
               <p className="text-4xl sm:text-5xl font-black text-[#0F766E] tracking-[-0.035em] mt-3 tabular-nums">
-                ₩5,844,720
+                ₩1,349,180
               </p>
               <div className="mt-5 h-2 rounded-full bg-slate-900/10 overflow-hidden">
                 <div
@@ -285,13 +281,13 @@ export default function LandingPage() {
               <p className="text-xs sm:text-sm text-[#334155] mt-3">
                 {isKo ? (
                   <>
-                    표준 100 RAB 케이스도 1,000회 = <strong className="text-[#0F172A]">₩1,948,240</strong> (유튜브 대비 최대{' '}
-                    <strong className="text-[#0F766E]">1,950배</strong>)
+                    총 결제 ₩2,200,000 − 부가세·PG수수료 = <strong className="text-[#0F172A]">순매출 ₩1,927,400</strong> → 크리에이터{' '}
+                    <strong className="text-[#0F766E]">70%</strong> · 운영자 30%
                   </>
                 ) : (
                   <>
-                    Even a standard 100 RAB case yields <strong className="text-[#0F172A]">₩1,948,240</strong> per 1,000 views (up to{' '}
-                    <strong className="text-[#0F766E]">1,950×</strong> YouTube)
+                    Gross ₩2,200,000 − VAT &amp; PG fee = <strong className="text-[#0F172A]">Net ₩1,927,400</strong> → Creator{' '}
+                    <strong className="text-[#0F766E]">70%</strong> · Platform 30%
                   </>
                 )}
               </p>
@@ -318,9 +314,9 @@ export default function LandingPage() {
           {/* 1-Tap Presets */}
           <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-white/70 backdrop-blur-md border border-slate-900/10 shadow-sm mb-6">
             {([
-              { key: 'light',  labelKo: '가볍게',      subKo: '4편 · 월 30회',   labelEn: 'Starter', subEn: '4 cases · 30/mo' },
-              { key: 'pro',    labelKo: '본격 아티스트', subKo: '10편 · 월 80회',  labelEn: 'Artist',  subEn: '10 cases · 80/mo' },
-              { key: 'master', labelKo: '글로벌 마스터', subKo: '20편 · 월 150회', labelEn: 'Master',  subEn: '20 cases · 150/mo' },
+              { key: 'light',  labelKo: '보수적 예시', subKo: '4편 · 월 20회 · ₩1만', labelEn: 'Conservative', subEn: '4 cases · 20/mo' },
+              { key: 'pro',    labelKo: '중립적 예시', subKo: '10편 · 월 40회 · ₩2만', labelEn: 'Neutral',      subEn: '10 cases · 40/mo' },
+              { key: 'master', labelKo: '적극적 예시', subKo: '15편 · 월 80회 · ₩3만', labelEn: 'Active',       subEn: '15 cases · 80/mo' },
             ] as const).map((item) => {
               const active = preset === item.key;
               return (
@@ -355,38 +351,38 @@ export default function LandingPage() {
                 className="inline-block px-3 py-1 rounded-full text-xs font-extrabold text-white tabular-nums"
                 style={{ background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)' }}
               >
-                {isKo ? `유튜브 대비 ${ytMult.toLocaleString()}배 수익` : `${ytMult.toLocaleString()}× YouTube RPM`}
+                {isKo ? '순매출 기준 70% : 30% 원화 정산' : '70% Creator : 30% Platform (Net Sales)'}
               </span>
               <div>
                 <p className="text-xs font-bold text-[#475569]">
-                  {isKo ? 'RabTube 월 예상 정산 (업로더 70% · 출금 가능)' : 'Monthly Creator Earnings (70% Withdrawable)'}
+                  {isKo ? '월 예상 크리에이터 정산액 (세전 70%)' : 'Estimated Monthly Creator Payout (70% Pre-Tax)'}
                 </p>
                 <p className="text-4xl sm:text-5xl font-black text-[#0F172A] tracking-[-0.035em] mt-1 tabular-nums">
-                  ₩{monthlyKrw.toLocaleString('ko-KR')}
+                  {formatKrw(monthlyKrw)}
                 </p>
                 <p className="text-sm sm:text-base font-extrabold text-[#0F766E] mt-1.5 tabular-nums">
-                  {isKo ? `연간 ₩${annualKrw.toLocaleString('ko-KR')}` : `Annual ₩${annualKrw.toLocaleString('ko-KR')}`}
-                  <span className="text-xs font-semibold text-[#64748B] ml-2">
-                    ({monthlyRab.toLocaleString()} RAB · ≈ ${approxUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/mo)
-                  </span>
+                  {isKo ? `연간 예상 ${formatKrw(annualKrw)}` : `Annual est. ${formatKrw(annualKrw)}`}
                 </p>
               </div>
-              <div className="border-t border-slate-900/10 pt-4 text-xs sm:text-sm text-[#475569] space-y-1">
+              <div className="border-t border-slate-900/10 pt-4 text-xs sm:text-sm text-[#475569] space-y-1 tabular-nums">
                 <p>
-                  {isKo ? '월 총 조회수 ' : 'Monthly views: '}
-                  <strong className="text-[#0F172A] tabular-nums">{totalViews.toLocaleString()}회</strong>
-                  {' · '}
-                  {isKo ? '유튜브 예상: ' : 'YouTube est.: '}
-                  <strong className="text-[#C81E1E] line-through tabular-nums">₩{ytKrw.toLocaleString()}</strong>
+                  {isKo ? '월 총 결제액 ' : 'Gross monthly: '}
+                  <strong className="text-[#0F172A]">{formatKrw(breakdown.grossKrw)}</strong>
+                  {' − VAT '}
+                  {formatKrw(breakdown.vatKrw)}
+                  {' − PG(3.3%) '}
+                  {formatKrw(breakdown.pgFeeKrw)}
+                  {' = '}
+                  <strong className="text-[#0F766E]">순매출 {formatKrw(breakdown.netSalesKrw)}</strong>
                 </p>
                 <p>
                   {isKo ? (
                     <>
-                      업로드 수수료 <strong className="text-[#0F172A]">0 RAB 무료</strong> · 충전 할인 0% 정가
+                      업로드 수수료 <strong className="text-[#0F172A]">₩0 무료</strong> · 월 구독 없음 · 원화 건당 직접결제
                     </>
                   ) : (
                     <>
-                      Upload fee <strong className="text-[#0F172A]">0 RAB Free</strong> · 0% top-up discount
+                      Upload fee <strong className="text-[#0F172A]">₩0 Free</strong> · No monthly subscription · Direct KRW
                     </>
                   )}
                 </p>
@@ -435,18 +431,18 @@ export default function LandingPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="calc-price" className="font-semibold text-[#334155]">
-                    {isKo ? '시청 단가 (최소 10 RAB)' : 'Price per View (Min 10 RAB)'}
+                    {isKo ? '건당 결제 단가 (원화 VAT 포함)' : 'Price per Case (KRW, VAT incl.)'}
                   </label>
-                  <span className="font-bold text-[#0F172A] tabular-nums">{casePrice.toLocaleString()} RAB</span>
+                  <span className="font-bold text-[#0F172A] tabular-nums">{formatKrw(casePriceKrw)}</span>
                 </div>
                 <input
                   id="calc-price"
                   type="range"
-                  min={10}
-                  max={1000}
-                  step={10}
-                  value={casePrice}
-                  onChange={(e) => { setPreset(null); setCasePrice(Number(e.target.value)); }}
+                  min={5000}
+                  max={50000}
+                  step={5000}
+                  value={casePriceKrw}
+                  onChange={(e) => { setPreset(null); setCasePriceKrw(Number(e.target.value)); }}
                   className="w-full accent-teal-700 cursor-pointer"
                 />
               </div>

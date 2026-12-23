@@ -1,10 +1,11 @@
 'use client';
 
-import { Coins, Film, Heart, Play } from 'lucide-react';
+import { Film, Heart, Play } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ko, enUS } from 'date-fns/locale';
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
+import { formatKrw, getCasePriceKrw } from '@/lib/settlementService';
 import type { CaseVideo } from '@/types';
 
 const CAT_STYLES: Record<string, string> = {
@@ -42,7 +43,7 @@ export default function VideoCard({ video, onClick }: Props) {
   const catStyle = CAT_STYLES[video.category] ?? 'bg-white/95 text-slate-700 border-slate-200';
   const bgColor = BG_COLORS[video.id.charCodeAt(0) % BG_COLORS.length];
   const likeCount = video.likes?.length ?? 0;
-  const price = Math.max(10, Number(video.price) || 0);
+  const priceKrw = getCasePriceKrw(video);
 
   const fmtDuration = (s: number) => {
     const total = Math.floor(s);
@@ -132,11 +133,10 @@ export default function VideoCard({ video, onClick }: Props) {
           {CAT_KEYS[video.category] ? tHome(CAT_KEYS[video.category]) : video.category}
         </span>
 
-        {/* Price badge (top-right) */}
-        {price > 0 ? (
-          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0B1F3A]/85 backdrop-blur-sm border border-amber-300/35 text-amber-300 text-[11px] font-bold tabular-nums">
-            <Coins size={11} aria-hidden="true" />
-            <span>{price.toLocaleString()} RAB</span>
+        {/* Price badge (top-right, KRW) */}
+        {priceKrw > 0 ? (
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#0B1F3A]/85 backdrop-blur-sm border border-teal-300/35 text-teal-200 text-[11px] font-bold tabular-nums">
+            <span>{formatKrw(priceKrw)}</span>
           </span>
         ) : (
           <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-white/90 backdrop-blur-sm border border-slate-200/80 text-teal-800 text-[11px] font-bold">
