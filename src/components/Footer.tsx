@@ -59,8 +59,8 @@ export default function Footer() {
           <div>
             <div className="fcol-t">{t('foot_c2_t')}</div>
             <ul className="flinks">
-              <li><Link href={`/${locale}/settlement-policy`}>결제·70:30 정산 정책</Link></li>
-              <li><Link href={`/${locale}/consent-guide`}>환자 비식별화 가이드</Link></li>
+              <li><Link href={`/${locale}/settlement-policy`}>{locale === 'en' ? '70:30 Settlement Policy' : '결제·70:30 정산 정책'}</Link></li>
+              <li><Link href={`/${locale}/consent-guide`}>{locale === 'en' ? 'Patient De-ID Guide' : '환자 비식별화 가이드'}</Link></li>
               <li><Link href={`/${locale}/about#calculator`}>{t('foot_c2_l4')}</Link></li>
             </ul>
           </div>

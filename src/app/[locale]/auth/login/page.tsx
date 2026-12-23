@@ -139,7 +139,7 @@ function LoginContent() {
                     <span className="w-5 h-5 rounded-md bg-white border border-[#CBD5E1] text-[#516178] font-bold text-[11px] inline-flex items-center justify-center shrink-0">
                       3
                     </span>
-                    <span>임상 영상 무료 업로드 (0 RAB) · 건별 수익 정산</span>
+                    <span>임상 영상 무료 업로드 (₩0) · 순매출 70% 원화 정산</span>
                   </li>
                 </ol>
               </div>

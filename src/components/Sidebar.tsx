@@ -16,13 +16,14 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useUIStore } from '@/store/uiStore';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 export default function Sidebar() {
   const pathname = usePathname();
   const normalizedPath = pathname.replace(/^\/[a-zA-Z]{2}/, '') || '/';
   const { profile } = useAuth();
   const { setIsUploaderGuideOpen } = useUIStore();
+  const locale = useLocale();
   const t = useTranslations('Sidebar');
 
   const navItems = [
@@ -30,7 +31,7 @@ export default function Sidebar() {
     { href: '/about', icon: Info, label: t('about') },
     { href: '/marketplace', icon: ShoppingBag, label: t('marketplace') },
     { href: '/my', icon: LayoutDashboard, label: t('my_cases') },
-    { href: '/settlements', icon: Wallet, label: '정산 관리' },
+    { href: '/settlements', icon: Wallet, label: locale === 'en' ? 'Settlements (70%)' : '정산 관리' },
     { href: '/billing', icon: CreditCard, label: t('billing') },
   ];
 
@@ -39,7 +40,7 @@ export default function Sidebar() {
     profile?.role === 'admin' && isAdminRoute
       ? [
           { href: '/admin/users', icon: Users, label: '회원 승인' },
-          { href: '/admin/cashout', icon: ArrowDownToLine, label: '출금·환전 관리' },
+          { href: '/admin/cashout', icon: ArrowDownToLine, label: '원화 정산 관리' },
           { href: '/admin', icon: Settings, label: t('admin_home') },
         ]
       : [];
