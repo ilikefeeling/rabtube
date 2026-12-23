@@ -87,16 +87,16 @@ export default function LandingV3Popup({ onClose, onDismissToday }: LandingV3Pop
             </p>
           </div>
 
-          {/* Compact Transparent KRW 70:30 Settlement Example */}
+          {/* Value Shift Banner: Chair-side ₩0 → Lifetime 70% KRW Settlement */}
           <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-slate-900/10 px-4 py-3 shadow-sm flex items-center justify-between gap-2 tabular-nums">
             <div>
-              <p className="text-[11px] font-semibold text-[#64748B]">건당 단가 ₩22,000 × 100명</p>
-              <p className="text-sm font-bold text-slate-600">순매출 ₩1,927,400</p>
+              <p className="text-[11px] font-semibold text-[#64748B]">진료가 멈추면</p>
+              <p className="text-base sm:text-lg font-extrabold text-[#C81E1E]">₩0</p>
             </div>
             <span className="text-lg font-black text-[#0F766E]" aria-hidden="true">→</span>
             <div className="text-right">
-              <p className="text-[11px] font-bold text-[#0F766E]">크리에이터 70% 원화 정산</p>
-              <p className="text-lg sm:text-xl font-black text-[#0F766E]">₩1,349,180</p>
+              <p className="text-[11px] font-bold text-[#0F766E]">임상 작품 등록 시</p>
+              <p className="text-base sm:text-lg font-black text-[#0F766E]">순매출 70% 원화 정산</p>
             </div>
           </div>
 
