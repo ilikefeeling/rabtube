@@ -87,16 +87,16 @@ export default function LandingV3Popup({ onClose, onDismissToday }: LandingV3Pop
             </p>
           </div>
 
-          {/* Value Shift Banner: Chair-side ₩0 → Lifetime 70% KRW Settlement */}
-          <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-slate-900/10 px-4 py-3 shadow-sm flex items-center justify-between gap-2 tabular-nums">
+          {/* Value Shift Banner: Single-Visit Care → Lifetime Copyright Revenue */}
+          <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-slate-900/10 px-4 py-3 shadow-sm flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold text-[#64748B]">진료가 멈추면</p>
-              <p className="text-base sm:text-lg font-extrabold text-[#C81E1E]">₩0</p>
+              <p className="text-[11px] font-semibold text-[#64748B]">수술만 하고 끝내면</p>
+              <p className="text-sm sm:text-base font-extrabold text-slate-600">1회 진료로 종료</p>
             </div>
-            <span className="text-lg font-black text-[#0F766E]" aria-hidden="true">→</span>
+            <span className="text-lg font-black text-[#0F766E] shrink-0" aria-hidden="true">→</span>
             <div className="text-right">
-              <p className="text-[11px] font-bold text-[#0F766E]">임상 작품 등록 시</p>
-              <p className="text-base sm:text-lg font-black text-[#0F766E]">순매출 70% 원화 정산</p>
+              <p className="text-[11px] font-bold text-[#0F766E]">수술 영상 등록 시</p>
+              <p className="text-sm sm:text-base font-black text-[#0F766E]">평생 저작권 수익</p>
             </div>
           </div>
 
