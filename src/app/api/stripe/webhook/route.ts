@@ -7,7 +7,8 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { fulfillKrwPayment } from '@/lib/paymentFulfillment';
+import { adminDb } from '@/lib/firebaseAdmin';
+import { fulfillKrwPayment, OutOfStockFulfillmentError } from '@/lib/paymentFulfillment';
 
 export async function POST(req: NextRequest) {
   const secretKey = (process.env.STRIPE_SECRET_KEY || '').trim();
@@ -50,13 +51,33 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        await fulfillKrwPayment({
-          orderId: meta.orderId,
-          providerTxId: piId || session.id,
-          method: '신용/체크카드',
-          receiptUrl,
-          paidAmountKrw: Number(session.amount_total ?? 0),
-        });
+        try {
+          await fulfillKrwPayment({
+            orderId: meta.orderId,
+            providerTxId: piId || session.id,
+            method: '신용/체크카드',
+            receiptUrl,
+            paidAmountKrw: Number(session.amount_total ?? 0),
+          });
+        } catch (fulfillErr: any) {
+          if (fulfillErr instanceof OutOfStockFulfillmentError && piId) {
+            let refunded = false;
+            try {
+              await stripe.refunds.create({ payment_intent: piId });
+              refunded = true;
+            } catch (refundErr) {
+              console.error('[Webhook] 재고 소진 자동 환불 실패:', refundErr);
+            }
+            await adminDb.collection('payments').doc(meta.orderId).update({
+              status: refunded ? 'refunded' : 'cancelled',
+              refundedAt: refunded ? new Date() : null,
+              memo: `${fulfillErr.message} (${refunded ? 'Webhook 자동 환불 완료' : '환불 확인 필요'})`,
+              updatedAt: new Date(),
+            }).catch(() => {});
+          } else {
+            throw fulfillErr;
+          }
+        }
       }
     }
 

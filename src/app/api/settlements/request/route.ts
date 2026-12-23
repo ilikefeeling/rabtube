@@ -37,7 +37,13 @@ export async function POST(req: NextRequest) {
     }
 
     const userSnap = await adminDb.collection('users').doc(creatorId).get();
-    const userData = userSnap.exists ? userSnap.data()! : {};
+    const userData = userSnap.exists ? userSnap.data()! : null;
+    if (!userData || (userData.status !== 'approved' && userData.role !== 'admin')) {
+      return NextResponse.json(
+        { error: '승인된 정회원 치과의사만 원화 정산을 신청할 수 있습니다.' },
+        { status: 403 }
+      );
+    }
 
     const unpaidSnap = await adminDb
       .collection('payments')
@@ -45,7 +51,10 @@ export async function POST(req: NextRequest) {
       .where('status', '==', 'paid')
       .get();
 
-    const eligibleDocs = unpaidSnap.docs.filter((d) => !d.data().settlementId && Number(d.data().creatorShareKrw || 0) > 0);
+    // Firestore 트랜잭션 쓰기 상한(500건) 준수를 위해 1회 최대 450건씩 분할 정산
+    const eligibleDocs = unpaidSnap.docs
+      .filter((d) => !d.data().settlementId && Number(d.data().creatorShareKrw || 0) > 0)
+      .slice(0, 450);
     if (eligibleDocs.length === 0) {
       return NextResponse.json({ error: '정산 가능한 미지급 매출 내역이 없습니다.' }, { status: 400 });
     }

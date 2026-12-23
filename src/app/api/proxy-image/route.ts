@@ -22,6 +22,23 @@ function isAllowedImageUrl(raw: string): URL | null {
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== 'https:') return null;
+
+    const bucket = (process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || '').trim();
+
+    // 멀티테넌트 Firebase/GCS 호스트는 RabTube 버킷 경로로 엄격히 고정
+    if (parsed.hostname === 'firebasestorage.googleapis.com') {
+      if (bucket && !parsed.pathname.startsWith(`/v0/b/${bucket}/o/`)) {
+        return null;
+      }
+      return parsed;
+    }
+    if (parsed.hostname === 'storage.googleapis.com') {
+      if (bucket && !parsed.pathname.startsWith(`/${bucket}/`)) {
+        return null;
+      }
+      return parsed;
+    }
+
     const r2Host = process.env.R2_PUBLIC_BASE_URL
       ? new URL(process.env.R2_PUBLIC_BASE_URL).hostname
       : null;
@@ -32,6 +49,36 @@ function isAllowedImageUrl(raw: string): URL | null {
   } catch {
     return null;
   }
+}
+
+async function readStreamWithLimit(body: ReadableStream<Uint8Array>, maxBytes: number): Promise<Uint8Array | null> {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
 }
 
 export async function GET(request: Request) {
@@ -48,7 +95,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    const res = await fetch(targetUrl.toString(), { redirect: 'error' });
+    const res = await fetch(targetUrl.toString(), {
+      redirect: 'error',
+      signal: AbortSignal.timeout(10_000),
+    });
     if (!res.ok) {
       return new NextResponse(`Failed to fetch image: ${res.statusText}`, { status: res.status });
     }
@@ -64,17 +114,22 @@ export async function GET(request: Request) {
       return new NextResponse('Image too large', { status: 413 });
     }
 
-    const buf = await res.arrayBuffer();
-    if (buf.byteLength > MAX_IMAGE_BYTES) {
+    if (!res.body) {
+      return new NextResponse('Empty image response', { status: 502 });
+    }
+
+    // 스트리밍 바이트 상한 검증으로 Content-Length 없는 대용량 응답 OOM 차단
+    const bytes = await readStreamWithLimit(res.body, MAX_IMAGE_BYTES);
+    if (!bytes) {
       return new NextResponse('Image too large', { status: 413 });
     }
 
-    return new NextResponse(buf, {
+    return new NextResponse(Buffer.from(bytes), {
       headers: {
         'Content-Type': baseMime,
         'Content-Security-Policy': "default-src 'none'; sandbox",
         'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'public, max-age=86400',
+        'Cache-Control': 'private, max-age=3600',
       },
     });
   } catch {

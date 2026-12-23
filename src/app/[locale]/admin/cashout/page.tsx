@@ -19,9 +19,6 @@ import {
   orderBy,
   limit,
   getDocs,
-  doc,
-  updateDoc,
-  serverTimestamp,
   Timestamp,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -142,12 +139,17 @@ export default function AdminSettlementsPage() {
     }
     setProcessing(req.id);
     try {
-      await updateDoc(doc(db, 'settlements', req.id), {
-        status: 'paid',
-        paidAt: serverTimestamp(),
-        processedBy: user.uid,
-        updatedAt: serverTimestamp(),
+      const idToken = await user.getIdToken();
+      const res = await fetch(`/api/admin/settlements/${encodeURIComponent(req.id)}/decision`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ action: 'paid' }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || '지급 완료 처리 실패');
       showToast('success', `${req.accountHolder}님 원화 정산 지급 완료 처리되었습니다.`);
       await fetchRequests();
       setSelected(null);
@@ -166,13 +168,21 @@ export default function AdminSettlementsPage() {
     }
     setProcessing(req.id);
     try {
-      await updateDoc(doc(db, 'settlements', req.id), {
-        status: 'rejected',
-        adminNote: rejectReason.trim(),
-        processedBy: user.uid,
-        updatedAt: serverTimestamp(),
+      const idToken = await user.getIdToken();
+      const res = await fetch(`/api/admin/settlements/${encodeURIComponent(req.id)}/decision`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ action: 'rejected', adminNote: rejectReason.trim() }),
       });
-      showToast('success', `${req.accountHolder}님 정산 신청이 반려 처리되었습니다.`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || '반려 처리 실패');
+      showToast(
+        'success',
+        `${req.accountHolder}님 정산 신청이 반려되었으며 연결된 결제 ${data.releasedPayments ?? 0}건이 재신청 가능 상태로 복원되었습니다.`
+      );
       await fetchRequests();
       setSelected(null);
       setRejectReason('');

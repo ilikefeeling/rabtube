@@ -22,13 +22,13 @@ service firebase.storage {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
-    // 면허증 업로드: 본인 폴더에만 업로드 (이미지 또는 PDF)
+    // 면허증 업로드: 본인 폴더에만 업로드 (래스터 이미지 또는 PDF 전용 — SVG 차단)
     match /licenses/{userId}/{fileName} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if request.auth != null
         && request.auth.uid == userId
         && request.resource.size < 10 * 1024 * 1024  // 10MB 제한
-        && request.resource.contentType.matches('(image/.*|application/pdf)');
+        && request.resource.contentType.matches('(image/(jpeg|jpg|png|webp)|application/pdf)');
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
 import { getActivePaymentGateway } from '@/lib/paymentGateway';
-import { fulfillKrwPayment } from '@/lib/paymentFulfillment';
+import { fulfillKrwPayment, OutOfStockFulfillmentError } from '@/lib/paymentFulfillment';
 import type { PaymentProvider } from '@/types';
 
 export async function POST(req: NextRequest) {
@@ -68,18 +68,49 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '결제가 아직 완료되지 않았습니다.' }, { status: 402 });
     }
 
-    const result = await fulfillKrwPayment({
-      orderId,
-      providerTxId: verified.providerTxId,
-      method: verified.method,
-      receiptUrl: verified.receiptUrl,
-      paidAmountKrw: verified.paidAmountKrw,
-    });
+    try {
+      const result = await fulfillKrwPayment({
+        orderId,
+        providerTxId: verified.providerTxId,
+        method: verified.method,
+        receiptUrl: verified.receiptUrl,
+        paidAmountKrw: verified.paidAmountKrw,
+      });
 
-    return NextResponse.json({
-      confirmed: true,
-      ...result,
-    });
+      return NextResponse.json({
+        confirmed: true,
+        ...result,
+      });
+    } catch (fulfillErr: any) {
+      if (fulfillErr instanceof OutOfStockFulfillmentError) {
+        let refunded = false;
+        try {
+          await gateway.cancelPayment({
+            providerTxId: verified.providerTxId,
+            reason: fulfillErr.message,
+          });
+          refunded = true;
+        } catch (cancelErr) {
+          console.error('[/api/payments/confirm] 재고 소진 자동 환불 실패:', cancelErr);
+        }
+        await adminDb.collection('payments').doc(orderId).update({
+          status: refunded ? 'refunded' : 'cancelled',
+          refundedAt: refunded ? new Date() : null,
+          memo: `${fulfillErr.message} (${refunded ? '자동 환불 완료' : '환불 확인 필요'})`,
+          updatedAt: new Date(),
+        }).catch(() => {});
+        return NextResponse.json(
+          {
+            error: refunded
+              ? `${fulfillErr.message} 결제가 자동으로 취소(환불)되었습니다.`
+              : `${fulfillErr.message} 자동 환불 처리 확인이 필요합니다. 고객센터로 문의해 주세요.`,
+            refunded,
+          },
+          { status: 409 }
+        );
+      }
+      throw fulfillErr;
+    }
   } catch (err: any) {
     console.error('[/api/payments/confirm] 오류:', err);
     return NextResponse.json({ error: err?.message || '결제 승인 처리 실패' }, { status: 500 });

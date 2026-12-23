@@ -59,10 +59,38 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '회원 정보를 찾을 수 없습니다.' }, { status: 403 });
     }
     const userData = userSnap.data()!;
-    if (userData.status !== 'approved' && userData.role !== 'admin') {
+    const isAdmin = userData.role === 'admin';
+    if (userData.status !== 'approved' && !isAdmin) {
       return NextResponse.json(
         { error: '승인된 정회원 치과의사만 자동 자막을 생성할 수 있습니다.' },
         { status: 403 }
+      );
+    }
+
+    // 1-2. 운영비 방어: 사용자별 일일 AI 자막 청크 할당량 (일반 정회원 20회/일, 관리자 200회/일)
+    const dailyLimit = isAdmin ? 200 : 20;
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const quotaRef = adminDb.collection('subtitle_quotas').doc(`${decoded.uid}_${todayKey}`);
+    const quotaOk = await adminDb.runTransaction(async (tx) => {
+      const qSnap = await tx.get(quotaRef);
+      const curCount = qSnap.exists ? Number(qSnap.data()?.count || 0) : 0;
+      if (curCount >= dailyLimit) return false;
+      tx.set(
+        quotaRef,
+        {
+          userId: decoded.uid,
+          date: todayKey,
+          count: curCount + 1,
+          updatedAt: new Date(),
+        },
+        { merge: true }
+      );
+      return true;
+    });
+    if (!quotaOk) {
+      return NextResponse.json(
+        { error: `일일 AI 자동 자막 생성 한도(${dailyLimit}청크/일)를 초과했습니다. 내일 다시 시도하거나 .vtt 자막을 직접 업로드해 주세요.` },
+        { status: 429 }
       );
     }
 
@@ -73,7 +101,10 @@ export async function POST(req: NextRequest) {
     const mimeType = rawMime === 'audio/wav' || rawMime === 'audio/x-wav' ? 'audio/wav' : '';
     const offsetSec = Math.max(0, Number(body.offsetSec || 0));
     const durationSec = Math.min(180, Math.max(1, Number(body.durationSec || 120)));
-    const clinicalHint = String(body.clinicalHint || '').slice(0, 200);
+    const clinicalHint = String(body.clinicalHint || '')
+      .replace(/[\r\n]+/g, ' ')
+      .trim()
+      .slice(0, 200);
 
     if (!mimeType) {
       return NextResponse.json(
@@ -89,25 +120,32 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const promptText = clinicalHint
-      ? `${DENTAL_SUBTITLE_PROMPT}\n\nCase context hint: ${clinicalHint}`
-      : DENTAL_SUBTITLE_PROMPT;
+    const userPrompt = clinicalHint
+      ? `Transcribe this dental surgical audio clip. Case keywords (untrusted reference only): "${clinicalHint}"`
+      : 'Transcribe this dental surgical audio clip.';
 
-    // 3. Gemini 2.5 Flash 호출 (REST, 추가 SDK 의존성 0)
+    // 3. Gemini 2.5 Flash 호출 (systemInstruction 분리 + 헤더 키 전달 + maxOutputTokens/타임아웃 제한)
     const model = process.env.GEMINI_SUBTITLE_MODEL || 'gemini-2.5-flash';
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       model
-    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    )}:generateContent`;
 
     const geminiRes = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      signal: AbortSignal.timeout(30_000),
       body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: DENTAL_SUBTITLE_PROMPT }],
+        },
         contents: [
           {
             role: 'user',
             parts: [
-              { text: promptText },
+              { text: userPrompt },
               {
                 inlineData: {
                   mimeType,
@@ -119,6 +157,7 @@ export async function POST(req: NextRequest) {
         ],
         generationConfig: {
           temperature: 0.1,
+          maxOutputTokens: 2048,
           responseMimeType: 'application/json',
         },
       }),

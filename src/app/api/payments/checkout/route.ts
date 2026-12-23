@@ -68,6 +68,9 @@ export async function POST(req: NextRequest) {
       }
       const c = caseSnap.data()!;
       const isOwner = c.userId === userId;
+      if (c.visibility === '비공개' && !isOwner && !isAdmin) {
+        return NextResponse.json({ error: '비공개 영상은 결제할 수 없습니다.' }, { status: 403 });
+      }
       if (isOwner || isAdmin) {
         return NextResponse.json({ unlocked: true, freeAccess: true, grossKrw: 0 });
       }

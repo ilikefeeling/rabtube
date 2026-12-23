@@ -155,14 +155,17 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // ── 원화(KRW) 크리에이터 정산 내역 (본인·관리자 읽기, 생성 서버 전용, 상태 변경 관리자 전용) ──
+    // ── 원화(KRW) 크리에이터 정산 내역 (본인·관리자 읽기, 생성·상태 변경 모두 서버 Admin SDK 전용) ──
     match /settlements/{settlementId} {
       allow read: if request.auth != null && (
         resource.data.creatorId == request.auth.uid || isAdmin()
       );
-      allow create: if false;
-      allow update: if request.auth != null && isAdmin();
-      allow delete: if false;
+      allow write: if false;
+    }
+
+    // ── AI 자막 일일 사용자 할당량 카운터 (서버 Admin SDK 전용) ──
+    match /subtitle_quotas/{quotaId} {
+      allow read, write: if false;
     }
 
     // ── @deprecated 구 RAB 환전 신청 (읽기 전용 보관) ──

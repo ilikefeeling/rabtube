@@ -6,6 +6,36 @@ const SMTP_EMAIL = process.env.SMTP_EMAIL || '';
 const SMTP_PASSWORD = process.env.SMTP_PASSWORD || '';
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || '';
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeHeaderText(value: unknown): string {
+  return String(value ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, 120);
+}
+
+function getSafeStorageLicenseUrl(raw?: string): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:') return null;
+    if (
+      parsed.hostname !== 'firebasestorage.googleapis.com' &&
+      parsed.hostname !== 'storage.googleapis.com'
+    ) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 // Nodemailer 트랜스포터 설정
 const transporter = nodemailer.createTransport({
   service: 'gmail',
@@ -31,7 +61,9 @@ export const sendNewUserAdminAlert = async (
     return;
   }
 
-  const userIdentifier = displayName ? `${displayName} (${userEmail})` : (userEmail || uid);
+  const userIdentifier = sanitizeHeaderText(
+    displayName ? `${displayName} (${userEmail})` : (userEmail || uid)
+  );
   const now = new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
 
   const mailOptions = {
@@ -44,10 +76,10 @@ export const sendNewUserAdminAlert = async (
         <p>방금 Rabtube 플랫폼에 새로운 회원이 가입했습니다. 환영해 주세요!</p>
         <div style="background-color: #f8fafc; padding: 15px; border-radius: 8px; margin: 20px 0;">
           <ul style="list-style-type: none; padding: 0; margin: 0;">
-            <li style="margin-bottom: 8px;"><strong>가입자 이메일:</strong> ${userEmail || '이메일 없음'}</li>
-            <li style="margin-bottom: 8px;"><strong>표시 이름:</strong> ${displayName || '이름 없음'}</li>
-            <li style="margin-bottom: 8px;"><strong>유저 UID:</strong> ${uid}</li>
-            <li><strong>가입 일시:</strong> ${now} (KST)</li>
+            <li style="margin-bottom: 8px;"><strong>가입자 이메일:</strong> ${escapeHtml(userEmail || '이메일 없음')}</li>
+            <li style="margin-bottom: 8px;"><strong>표시 이름:</strong> ${escapeHtml(displayName || '이름 없음')}</li>
+            <li style="margin-bottom: 8px;"><strong>유저 UID:</strong> ${escapeHtml(uid)}</li>
+            <li><strong>가입 일시:</strong> ${escapeHtml(now)} (KST)</li>
           </ul>
         </div>
         <p style="font-size: 13px; color: #64748b;">본 메일은 Rabtube 시스템에서 자동으로 발송되었습니다.</p>
@@ -84,7 +116,10 @@ export const sendPendingReviewAdminAlert = async (info: PendingReviewUserInfo) =
     return;
   }
 
-  const userIdentifier = info.name ? `${info.name} (${info.email || info.uid})` : (info.email || info.uid);
+  const userIdentifier = sanitizeHeaderText(
+    info.name ? `${info.name} (${info.email || info.uid})` : (info.email || info.uid)
+  );
+  const safeLicenseUrl = getSafeStorageLicenseUrl(info.licenseUrl);
   const now = new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
 
   const mailOptions = {
@@ -99,15 +134,15 @@ export const sendPendingReviewAdminAlert = async (info: PendingReviewUserInfo) =
         <div style="background-color: #f8fafc; padding: 18px; border-radius: 8px; margin: 20px 0; border: 1px solid #edf2f7;">
           <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 15px; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">신청 회원 정보</h3>
           <ul style="list-style-type: none; padding: 0; margin: 0; font-size: 14px; color: #334155;">
-            <li style="margin-bottom: 8px;"><strong>성명:</strong> ${info.name || '미입력'}</li>
-            <li style="margin-bottom: 8px;"><strong>이메일:</strong> ${info.email || '미입력'}</li>
-            <li style="margin-bottom: 8px;"><strong>연락처:</strong> ${info.phoneNumber || '미입력'}</li>
-            <li style="margin-bottom: 8px;"><strong>소속 병원:</strong> ${info.hospital || '미입력'}</li>
-            <li style="margin-bottom: 8px;"><strong>지역:</strong> ${info.region || '미입력'}</li>
-            <li style="margin-bottom: 8px;"><strong>면허번호:</strong> ${info.licenseNumber || '미입력'}</li>
-            <li style="margin-bottom: 8px;"><strong>유저 UID:</strong> ${info.uid}</li>
-            <li style="margin-bottom: 8px;"><strong>신청 일시:</strong> ${now} (KST)</li>
-            ${info.licenseUrl ? `<li style="margin-top: 12px; padding-top: 8px; border-top: 1px dashed #cbd5e1;"><a href="${info.licenseUrl}" target="_blank" style="display: inline-block; color: #0d9488; text-decoration: underline; font-weight: bold;">📄 제출된 면허증 확인하기 &rarr;</a></li>` : ''}
+            <li style="margin-bottom: 8px;"><strong>성명:</strong> ${escapeHtml(info.name || '미입력')}</li>
+            <li style="margin-bottom: 8px;"><strong>이메일:</strong> ${escapeHtml(info.email || '미입력')}</li>
+            <li style="margin-bottom: 8px;"><strong>연락처:</strong> ${escapeHtml(info.phoneNumber || '미입력')}</li>
+            <li style="margin-bottom: 8px;"><strong>소속 병원:</strong> ${escapeHtml(info.hospital || '미입력')}</li>
+            <li style="margin-bottom: 8px;"><strong>지역:</strong> ${escapeHtml(info.region || '미입력')}</li>
+            <li style="margin-bottom: 8px;"><strong>면허번호:</strong> ${escapeHtml(info.licenseNumber || '미입력')}</li>
+            <li style="margin-bottom: 8px;"><strong>유저 UID:</strong> ${escapeHtml(info.uid)}</li>
+            <li style="margin-bottom: 8px;"><strong>신청 일시:</strong> ${escapeHtml(now)} (KST)</li>
+            ${safeLicenseUrl ? `<li style="margin-top: 12px; padding-top: 8px; border-top: 1px dashed #cbd5e1;"><a href="${escapeHtml(safeLicenseUrl)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; color: #0d9488; text-decoration: underline; font-weight: bold;">📄 제출된 면허증 확인하기 &rarr;</a></li>` : ''}
           </ul>
         </div>
 

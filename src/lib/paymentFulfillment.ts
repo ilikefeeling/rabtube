@@ -6,6 +6,14 @@
 
 import { adminDb } from './firebaseAdmin';
 
+export class OutOfStockFulfillmentError extends Error {
+  readonly code = 'OUT_OF_STOCK';
+  constructor(message: string) {
+    super(message);
+    this.name = 'OutOfStockFulfillmentError';
+  }
+}
+
 export interface FulfillPaymentInput {
   orderId: string;
   providerTxId: string;
@@ -85,13 +93,16 @@ export async function fulfillKrwPayment(input: FulfillPaymentInput): Promise<{
       const [productSnap, userSnap] = await Promise.all([tx.get(productRef), tx.get(userRef)]);
 
       if (!productSnap.exists) {
-        throw new Error('상품 정보를 찾을 수 없습니다.');
+        throw new OutOfStockFulfillmentError('상품 정보를 찾을 수 없습니다.');
       }
       const product = productSnap.data()!;
+      if (product.isActive === false) {
+        throw new OutOfStockFulfillmentError('현재 판매 중지된 상품입니다.');
+      }
       const quantity = Math.max(1, Number(pay.quantity || 1));
       const curStock = Number(product.stock || 0);
       if (curStock < quantity) {
-        throw new Error(`재고가 부족합니다. (남은 재고: ${curStock}개)`);
+        throw new OutOfStockFulfillmentError(`재고가 부족합니다. (남은 재고: ${curStock}개)`);
       }
 
       tx.update(productRef, {

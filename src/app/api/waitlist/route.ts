@@ -97,12 +97,9 @@ export async function POST(request: Request) {
       updatedAt: now,
     });
 
-    return NextResponse.json(
-      {
-        success: true,
-      },
-      { status: 201 }
-    );
+    return NextResponse.json({
+      success: true,
+    });
   } catch (error: any) {
     console.error('[POST /api/waitlist] Error:', error);
     return NextResponse.json(

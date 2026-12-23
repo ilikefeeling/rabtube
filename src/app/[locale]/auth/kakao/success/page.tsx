@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { signInWithCustomToken } from 'firebase/auth';
 import { AlertCircle } from 'lucide-react';
 import { auth, db } from '@/lib/firebase';
@@ -10,25 +10,21 @@ import { doc, getDoc } from 'firebase/firestore';
 
 function SuccessContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const legacyToken = searchParams.get('token');
   const [error, setError] = useState('');
 
   useEffect(() => {
     const completeLogin = async () => {
       try {
-        let token: string = legacyToken ?? '';
-        if (!token) {
-          const res = await fetch('/api/auth/kakao/token', {
-            method: 'POST',
-            credentials: 'same-origin',
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.token) {
-            throw new Error(data.error || '인증 토큰이 없습니다. 다시 시도해 주세요.');
-          }
-          token = String(data.token);
+        // 1회용 HttpOnly 쿠키 기반 서버 교환만 허용 (URL ?token= 파라미터 Login CSRF 차단)
+        const res = await fetch('/api/auth/kakao/token', {
+          method: 'POST',
+          credentials: 'same-origin',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.token) {
+          throw new Error(data.error || '인증 토큰이 없습니다. 다시 시도해 주세요.');
         }
+        const token = String(data.token);
 
         const userCredential = await signInWithCustomToken(auth, token);
         const user = userCredential.user;
@@ -54,7 +50,7 @@ function SuccessContent() {
     };
 
     completeLogin();
-  }, [legacyToken, router]);
+  }, [router]);
 
   return (
     <div className="min-h-screen bg-[#EDF2F7] flex items-center justify-center px-4">
