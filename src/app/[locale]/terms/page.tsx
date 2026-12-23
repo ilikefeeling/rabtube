@@ -1,0 +1,132 @@
+'use client';
+
+import Link from 'next/link';
+import { useLocale } from 'next-intl';
+import { ChevronLeft } from 'lucide-react';
+
+export default function TermsPage() {
+  const locale = useLocale();
+  const isKo = locale !== 'en';
+
+  return (
+    <div className="min-h-screen bg-[#F4F0E8] text-[#0F172A]">
+      <main className="max-w-3xl mx-auto px-5 sm:px-8 py-10 pb-16">
+        <Link
+          href={`/${locale}`}
+          className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 mb-6 transition-colors"
+        >
+          <ChevronLeft size={14} />
+          <span>{isKo ? '피드로 돌아가기' : 'Back to Feed'}</span>
+        </Link>
+
+        <article className="ceramic-surface rounded-2xl p-6 sm:p-10 space-y-8">
+          <header className="border-b border-slate-900/10 pb-6">
+            <p className="text-xs font-bold text-[#0F766E] tracking-wide mb-2">
+              {isKo ? '법적 고지' : 'Legal'}
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em]">
+              {isKo ? 'RabTube 이용약관' : 'RabTube Terms of Service'}
+            </h1>
+            <p className="text-xs text-slate-500 mt-2">
+              {isKo ? '시행일: [시행일 입력 예정] · 최종 수정: 2026-12-10' : 'Effective Date: [TBD] · Last Updated: 2026-12-10'}
+            </p>
+          </header>
+
+          {isKo ? (
+            <div className="space-y-6 text-sm text-[#334155] leading-[1.8]">
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-[#0F172A]">제1조 (목적)</h2>
+                <p>
+                  본 약관은 [상호/법인명 입력 예정](이하 &ldquo;회사&rdquo;)가 운영하는 치과의사 전용 임상 영상 아카이브 및 마켓플레이스 플랫폼 &ldquo;RabTube&rdquo;(이하 &ldquo;서비스&rdquo;)의 이용 조건, 절차 및 회사와 회원 간의 권리·의무와 책임 사항을 규정함을 목적으로 합니다.
+                </p>
+              </section>
+
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-[#0F172A]">제2조 (용어의 정의)</h2>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>&ldquo;회원&rdquo;이란 본 약관에 동의하고 회원가입 및 치과의사 면허 인증 절차를 완료하여 서비스를 이용하는 자를 말합니다.</li>
+                  <li>&ldquo;크리에이터(업로더)&rdquo;란 임상 케이스 영상을 업로드하고 시청 가격(RAB)을 설정하여 수익을 정산받는 회원을 말합니다.</li>
+                  <li>&ldquo;RAB&rdquo;란 서비스 내에서 임상 영상 시청, 마켓플레이스 이용 등 지정된 용도로 사용되는 플랫폼 포인트를 말합니다.</li>
+                </ul>
+              </section>
+
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-[#0F172A]">제3조 (회원가입 및 면허 인증)</h2>
+                <p>
+                  서비스는 면허를 보유한 치과의사 전용 폐쇄형 플랫폼입니다. 회원은 정확한 본인 정보와 치과의사 면허 정보를 제출하여야 하며, 허위 정보 제출 또는 타인의 면허 도용 시 즉시 이용이 제한될 수 있습니다. 정회원 승인 완료 시 제출된 면허증 사본 파일은 개인정보처리방침에 따라 즉시 자동 파기됩니다.
+                </p>
+              </section>
+
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-[#0F172A]">제4조 (영상 업로드, 저작권 및 환자 개인정보 보호)</h2>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>업로드되는 임상 영상의 저작권은 원 저작자(크리에이터)에게 귀속되며, 크리에이터는 서비스 내 스트리밍·미리보기·프로모션 노출에 필요한 비독점적 이용권을 회사에 부여합니다.</li>
+                  <li>크리에이터는 환자의 안면·성명·주민등록번호·차트번호 등 개인을 식별할 수 있는 정보를 반드시 비식별화(얼굴 블러 등) 처리한 뒤 게시해야 하며, 환자 동의 및 의료법 등 관련 법령 준수 책임을 집니다.</li>
+                  <li>회원은 서비스 내 영상을 무단 녹화, 캡처, 재배포하거나 동적 면허번호 워터마크를 훼손해서는 안 됩니다.</li>
+                </ul>
+              </section>
+
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-[#0F172A]">제5조 (RAB 충전, 정산 및 환불)</h2>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>유료 영상 시청 시 시청료의 70%는 크리에이터의 출금 가능 잔액으로 정산되며, 30%는 플랫폼 운영·결제·인프라 수수료로 귀속됩니다.</li>
+                  <li>RAB 충전 결제는 외부 결제대행사(Stripe 등)를 통해 처리됩니다.</li>
+                  <li>청약철회 및 환불 기준: [대표님 확정 예정 — 예: 미사용 충전 RAB의 결제일로부터 7일 이내 청약철회 및 사용분 공제 기준]</li>
+                </ul>
+              </section>
+
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-[#0F172A]">제6조 (서비스 이용 제한 및 면책)</h2>
+                <p>
+                  서비스에 게시된 임상 영상은 치과의사 간 학술·임상 참고 자료이며, 개별 환자에 대한 진단·치료 결과에 대한 법적 책임은 시술자에게 있습니다. 회사는 천재지변, 불가항력, 회원의 귀책사유로 인한 서비스 장애에 대해 책임을 지지 않습니다.
+                </p>
+              </section>
+
+              <section className="space-y-2 pt-4 border-t border-slate-900/10 text-xs text-slate-500">
+                <h2 className="text-sm font-bold text-[#0F172A]">사업자 정보</h2>
+                <p>상호(법인명): [상호/법인명 입력 예정] · 대표자: [대표자명 입력 예정]</p>
+                <p>사업자등록번호: [사업자등록번호 입력 예정] · 통신판매업신고번호: [통신판매업신고번호 입력 예정]</p>
+                <p>사업장 주소: [사업장 주소 입력 예정]</p>
+                <p>문의 이메일: support@rabtube.com · 고객센터: [전화번호 입력 예정]</p>
+              </section>
+            </div>
+          ) : (
+            <div className="space-y-6 text-sm text-[#334155] leading-[1.8]">
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-[#0F172A]">1. Purpose</h2>
+                <p>
+                  These Terms of Service govern the use of RabTube, a closed clinical dental video archive and marketplace operated by [Company Name TBD] (&ldquo;Company&rdquo;).
+                </p>
+              </section>
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-[#0F172A]">2. Eligibility &amp; License Verification</h2>
+                <p>
+                  Access is restricted to verified licensed dentists. Submitted license scan files are automatically purged upon full membership approval in accordance with our Privacy Policy.
+                </p>
+              </section>
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-[#0F172A]">3. Content, Patient Privacy &amp; Watermarking</h2>
+                <p>
+                  Creators retain copyright to their clinical videos and must de-identify all patient PII (including facial blur) prior to publication. Unauthorized recording, redistribution, or watermark removal is strictly prohibited.
+                </p>
+              </section>
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-[#0F172A]">4. RAB Top-Ups, 70% Creator Share &amp; Refunds</h2>
+                <p>
+                  Creators receive 70% of each paid view as withdrawable earnings. RAB top-ups are processed via Stripe. Refund policy details: [Final refund terms TBD].
+                </p>
+              </section>
+              <section className="space-y-2 pt-4 border-t border-slate-900/10 text-xs text-slate-500">
+                <h2 className="text-sm font-bold text-[#0F172A]">Business Information</h2>
+                <p>Company: [Company Name TBD] · CEO: [CEO Name TBD]</p>
+                <p>Business Registration No.: [TBD] · E-Commerce Registration No.: [TBD]</p>
+                <p>Address: [Business Address TBD] · Support: support@rabtube.com</p>
+              </section>
+            </div>
+          )}
+        </article>
+      </main>
+    </div>
+  );
+}
+

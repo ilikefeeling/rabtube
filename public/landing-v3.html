@@ -80,8 +80,10 @@
       font-size: 15px;
       font-weight: 900;
       letter-spacing: 0.1em;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .nav-film {
       display: inline-flex;
       align-items: center;
@@ -94,6 +96,7 @@
       text-decoration: none;
       font-size: 12px;
       font-weight: 700;
+      white-space: nowrap;
       transition: border-color 0.2s ease, background 0.2s ease;
     }
     .nav-film:hover { border-color: var(--ink); background: #FFFFFF; }
@@ -105,10 +108,19 @@
       text-decoration: none;
       font-size: 12px;
       font-weight: 800;
+      white-space: nowrap;
       box-shadow: 0 6px 16px rgba(15, 118, 110, 0.24);
       transition: filter 0.2s ease, transform 0.15s ease;
     }
     .nav-cta:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    @media (max-width: 520px) {
+      .topbar { padding: 0 14px; }
+      .brand { font-size: 14px; letter-spacing: 0.08em; }
+      .nav-actions { gap: 6px; }
+      .nav-film.nav-home-link { display: none; }
+      .nav-film { padding: 7px 10px; font-size: 11.5px; gap: 4px; }
+      .nav-cta { padding: 7px 12px; font-size: 11.5px; }
+    }
 
     /* Snap Frames — Curated Editorial Gallery Daylight Palettes */
     .frame {
@@ -535,6 +547,8 @@
       display: flex;
       align-items: center;
       gap: 14px;
+      word-break: keep-all;
+      overflow-wrap: break-word;
     }
     .glasses-callout img {
       width: 68px;
@@ -662,7 +676,7 @@
     <div class="topbar-inner">
       <a href="/ko" class="brand">RABTUBE</a>
       <div class="nav-actions">
-        <a href="/ko" class="nav-film">
+        <a href="/ko" class="nav-film nav-home-link">
           <i data-lucide="home" width="13" height="13"></i>
           <span>RabTube 홈</span>
         </a>
@@ -927,7 +941,10 @@
 
               <label class="check-row" style="color:var(--ink-soft);">
                 <input id="wl-agree" type="checkbox" />
-                <span>오픈 초대 및 임대 안내를 위한 개인정보 수집·이용에 동의합니다.</span>
+                <span>
+                  오픈 초대 및 임대 안내를 위한
+                  <a href="/ko/privacy" target="_blank" rel="noopener noreferrer" style="color:var(--teal); text-decoration:underline; font-weight:700;">개인정보 수집·이용</a>에 동의합니다.
+                </span>
               </label>
 
               <p id="wl-error" class="err-msg hidden" role="alert"></p>

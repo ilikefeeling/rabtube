@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import {
   ChevronLeft,
   ShoppingBag,
@@ -13,6 +13,8 @@ import { usePoints } from '@/hooks/usePoints';
 import { createRabPurchaseSession } from '@/lib/stripeService';
 
 const fmt = (n: number) => n.toLocaleString();
+const USD_PER_RAB = 0.01988;
+const KRW_PER_USD = 1400;
 
 /* RAB 구매 패키지 */
 const RAB_PACKAGES = [
@@ -38,6 +40,8 @@ function SearchParamsHandler({ onSuccess, onPurchase }: {
 
 export default function BillingPage() {
   const t = useTranslations('Billing');
+  const locale = useLocale();
+  const isKo = locale !== 'en';
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const { balance, refresh: refreshPoints } = usePoints();
@@ -132,6 +136,8 @@ export default function BillingPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-6">
               {RAB_PACKAGES.map(pkg => {
                 const isBusy = actionLoading === String(pkg.rab);
+                const usdPrice = pkg.rab * USD_PER_RAB;
+                const approxKrw = Math.round(usdPrice * KRW_PER_USD);
                 return (
                   <button
                     key={pkg.rab}
@@ -145,13 +151,20 @@ export default function BillingPage() {
                     }`}
                   >
                     <div className="w-full">
-                      <div className="flex items-baseline justify-between gap-2 mb-2">
-                        <span className="text-lg font-extrabold text-[#0F172A] tabular-nums">
-                          ${(pkg.rab * 0.01988).toFixed(2)}{' '}
-                          <span className="text-[10px] text-[#64748B] font-semibold">USD</span>
-                        </span>
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="tabular-nums">
+                          <span className="text-lg font-extrabold text-[#0F172A]">
+                            ${usdPrice.toFixed(2)}{' '}
+                            <span className="text-[10px] text-[#64748B] font-semibold">USD</span>
+                          </span>
+                          {isKo && (
+                            <p className="text-[11px] font-medium text-[#64748B] mt-0.5">
+                              약 ₩{approxKrw.toLocaleString('ko-KR')}
+                            </p>
+                          )}
+                        </div>
                         <span
-                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
                             pkg.highlight
                               ? 'bg-[#0F766E] text-white'
                               : 'bg-teal-50 text-[#0F766E] border border-teal-700/15'
@@ -179,6 +192,11 @@ export default function BillingPage() {
               <p>{t('notice_1')}</p>
               <p>{t('notice_2')}</p>
               <p>{t('notice_3')}</p>
+              {isKo && (
+                <p className="text-[#64748B]">
+                  • 원화(₩) 금액은 참고용 예상 환산액(1 USD ≈ ₩1,400 기준)이며 실제 결제 금액은 카드사 환율에 따라 달라질 수 있습니다
+                </p>
+              )}
             </div>
           </div>
         </div>

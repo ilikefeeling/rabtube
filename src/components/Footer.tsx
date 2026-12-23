@@ -1,9 +1,10 @@
 'use client';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 
 export default function Footer() {
   const t = useTranslations('Landing');
+  const locale = useLocale();
 
   return (
     <div className="app-footer-wrapper">
@@ -58,18 +59,17 @@ export default function Footer() {
           <div>
             <div className="fcol-t">{t('foot_c2_t')}</div>
             <ul className="flinks">
-              <li><Link href="/about">{t('foot_c2_l1')}</Link></li>
-              <li><Link href="/about">{t('foot_c2_l2')}</Link></li>
-              <li><Link href="/about">{t('foot_c2_l3')}</Link></li>
-              <li><Link href="/about">{t('foot_c2_l4')}</Link></li>
+              <li><Link href={`/${locale}/about#policy`}>{t('foot_c2_l1')}</Link></li>
+              <li><Link href={`/${locale}/about#compare`}>{t('foot_c2_l2')}</Link></li>
+              <li><Link href={`/${locale}/about#calculator`}>{t('foot_c2_l4')}</Link></li>
             </ul>
           </div>
           <div>
             <div className="fcol-t">{t('foot_c3_t')}</div>
             <ul className="flinks">
-              <li><Link href="/about">{t('foot_c3_l1')}</Link></li>
-              <li><Link href="#">{t('foot_c3_l2')}</Link></li>
-              <li><Link href="#">{t('foot_c3_l3')}</Link></li>
+              <li><Link href={`/${locale}/about`}>{t('foot_c3_l1')}</Link></li>
+              <li><Link href={`/${locale}/terms`}>{t('foot_c3_l2')}</Link></li>
+              <li><Link href={`/${locale}/privacy`}>{t('foot_c3_l3')}</Link></li>
               <li><a href="mailto:support@rabtube.com">{t('foot_c3_l4')}</a></li>
             </ul>
           </div>
