@@ -32,8 +32,7 @@ import {
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
 import { uploadCaseVideo, getCustomMaterials, getMyCases } from '@/lib/firebaseService';
-import { getBalance } from '@/lib/pointService';
-import { calculateUploadFeeRab } from '@/lib/billingService';
+import { calculateKrwSettlement, formatKrw } from '@/lib/settlementService';
 import { generateVideoThumbnails, dataURItoBlob, drawTextOnImage } from '@/lib/videoUtils';
 import {
   evaluateVideoGate,
@@ -55,7 +54,7 @@ import {
 } from '@/lib/draftService';
 import { resolveDraftVideoUrl } from '@/lib/videoStorageProvider';
 import { DIAGNOSIS_OPTIONS, TECHNIQUE_OPTIONS } from '@/lib/clinicalPresets';
-import { SYSTEMIC_CONDITIONS, RAB_EXCHANGE } from '@/types';
+import { SYSTEMIC_CONDITIONS, KRW_POLICY } from '@/types';
 import type {
   CaseCategory,
   Difficulty,
@@ -179,19 +178,8 @@ export default function UploadPage() {
   };
   const [difficulty, setDifficulty] = useState<Difficulty>('중급');
   const [visibility, setVisibility] = useState<Visibility>('회원전용');
-  const [price, setPrice] = useState<number>(50);
+  const [priceKrw, setPriceKrw] = useState<number>(KRW_POLICY.DEFAULT_CASE_PRICE_KRW);
   const [consentAgreed, setConsentAgreed] = useState(false);
-  const [userBalance, setUserBalance] = useState<number>(0);
-
-  useEffect(() => {
-    if (user) {
-      getBalance(user.uid)
-        .then((b) => {
-          if (b) setUserBalance(b.balance);
-        })
-        .catch(console.error);
-    }
-  }, [user]);
 
   // 치아 번호 선택형 관련 State
   const [isToothModalOpen, setIsToothModalOpen] = useState(false);
@@ -495,8 +483,8 @@ export default function UploadPage() {
       alert(`${t('policy_modal_title')}에 동의해 주세요.`);
       return;
     }
-    if (price < 10 || price > 10000) {
-      alert('열람 가격은 최소 10 RAB에서 10,000 RAB 사이여야 합니다.');
+    if (priceKrw < KRW_POLICY.MIN_CASE_PRICE_KRW || priceKrw > KRW_POLICY.MAX_CASE_PRICE_KRW) {
+      alert(`열람 가격은 최소 ${formatKrw(KRW_POLICY.MIN_CASE_PRICE_KRW)}에서 ${formatKrw(KRW_POLICY.MAX_CASE_PRICE_KRW)} 사이여야 합니다.`);
       return;
     }
 
@@ -506,14 +494,6 @@ export default function UploadPage() {
         `${submitGate.reasons.join('\n')}\n\n1단계 초간단 AI 수술 영상 편집기에서 구간 컷·배속·압축 후 업로드해 주세요.`
       );
       setStep(1);
-      return;
-    }
-
-    const uploadFee = calculateUploadFeeRab(price);
-    if (uploadFee > 0 && userBalance < uploadFee) {
-      alert(
-        `업로드 수수료(${uploadFee.toLocaleString()} RAB)를 결제하기 위한 잔액이 부족합니다.\n현재 잔액: ${userBalance.toLocaleString()} RAB\n\n먼저 포인트를 충전해 주세요.`
-      );
       return;
     }
 
@@ -595,7 +575,8 @@ export default function UploadPage() {
           tags: tags.split(',').map((item) => item.trim()).filter(Boolean),
           difficulty: difficulty as Difficulty,
           visibility: visibility as Visibility,
-          price,
+          price: priceKrw,
+          priceKrw,
           duration: Math.max(0, Math.round(videoDurationSec || 0)),
           chapters: chapters.length > 0 ? chapters : undefined,
           subtitles: cleanSubtitles,
@@ -661,7 +642,7 @@ export default function UploadPage() {
   const isUploading = progress.phase === 'uploading' || progress.phase === 'processing' || isSubmitting;
   const isDone = progress.phase === 'done';
   const isError = progress.phase === 'error';
-  const uploadFee = calculateUploadFeeRab(price);
+  const settlementPreview = useMemo(() => calculateKrwSettlement(priceKrw), [priceKrw]);
 
   // 대용량 영상 업로드 중 실수 이탈 방지 (P2-1)
   useEffect(() => {
@@ -700,7 +681,7 @@ export default function UploadPage() {
               로그인 후 영상을 업로드하세요
             </h1>
             <p className="text-xs sm:text-sm text-[#516178] leading-relaxed">
-              카카오 계정으로 3초 만에 시작할 수 있으며, 업로드 수수료는 0 RAB 무료입니다.
+              카카오 계정으로 3초 만에 시작할 수 있으며, 업로드 수수료는 ₩0 무료입니다.
             </p>
           </div>
           <div className="space-y-2.5 pt-1">
@@ -1926,16 +1907,16 @@ export default function UploadPage() {
           )}
 
           {/* --------------------------------------------------------------
-              STEP 3: Pricing (RAB) · Visibility · Legal Consent · Publish
+              STEP 3: Pricing (KRW) · Visibility · Legal Consent · Publish
           -------------------------------------------------------------- */}
           {step === 3 && file && (
             <div className="p-5 sm:p-8 max-w-3xl mx-auto space-y-6">
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-slate-900">
-                  시청 가격 및 공개 설정
+                  원화(KRW) 시청 가격 및 공개 설정
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  건별 시청 가격(RAB)과 공개 대상을 선택한 뒤 게시하세요.
+                  건당 시청 단가(VAT 포함)와 공개 대상을 선택한 뒤 게시하세요.
                 </p>
               </div>
 
@@ -1992,33 +1973,33 @@ export default function UploadPage() {
                 </div>
               </div>
 
-              {/* Price (RAB) Setting with Quick Presets & KRW Readout (P1-2) */}
+              {/* Price (KRW) Setting with Quick Presets & 70:30 Net-Sales Preview */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-[#334155]">
-                    {t('price_label')}
+                    {t('price_label')} (₩1,000 ~ ₩200,000 · VAT 포함)
                   </label>
-                  <span className="text-xs font-semibold text-[#516178] tabular-nums">
-                    내 보유 잔액: <strong className="text-[#0B1F3A]">{userBalance.toLocaleString()} RAB</strong>
+                  <span className="text-xs font-semibold text-teal-700">
+                    순매출의 70% 원화 정산
                   </span>
                 </div>
 
                 {/* 1-Click Price Presets */}
                 <div className="flex flex-wrap gap-1.5">
                   {[
-                    { label: '최소 (10 RAB)', val: 10 },
-                    { label: '100 RAB', val: 100 },
-                    { label: '300 RAB', val: 300 },
-                    { label: '500 RAB', val: 500 },
-                    { label: '1,000 RAB', val: 1000 },
+                    { label: '₩1,000', val: 1000 },
+                    { label: '₩5,000', val: 5000 },
+                    { label: '₩10,000', val: 10000 },
+                    { label: '₩22,000', val: 22000 },
+                    { label: '₩50,000', val: 50000 },
                   ].map((preset) => (
                     <button
                       key={preset.val}
                       type="button"
                       disabled={isUploading || isDone}
-                      onClick={() => setPrice(preset.val)}
+                      onClick={() => setPriceKrw(preset.val)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer tabular-nums ${
-                        price === preset.val
+                        priceKrw === preset.val
                           ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white'
                           : 'bg-white border-[#CBD5E1] text-[#334155] hover:border-[#0B1F3A]'
                       }`}
@@ -2031,70 +2012,70 @@ export default function UploadPage() {
                 <div className="flex items-center max-w-md">
                   <button
                     type="button"
-                    onClick={() => setPrice((p) => Math.max(10, p - 10))}
-                    disabled={isUploading || isDone || price <= 10}
+                    onClick={() => setPriceKrw((p) => Math.max(KRW_POLICY.MIN_CASE_PRICE_KRW, p - 1000))}
+                    disabled={isUploading || isDone || priceKrw <= KRW_POLICY.MIN_CASE_PRICE_KRW}
                     className="px-4 py-2.5 border border-[#CBD5E1] rounded-l-xl bg-[#F8FAFC] text-[#334155] font-semibold hover:bg-slate-100 disabled:opacity-50 transition-colors cursor-pointer"
                   >
-                    -10
+                    -1,000
                   </button>
                   <div className="relative flex-1">
                     <input
                       type="number"
-                      min="10"
-                      max="10000"
-                      step="10"
-                      value={price}
+                      min={KRW_POLICY.MIN_CASE_PRICE_KRW}
+                      max={KRW_POLICY.MAX_CASE_PRICE_KRW}
+                      step={1000}
+                      value={priceKrw}
                       onChange={(e) => {
                         let v = Number(e.target.value);
-                        if (v < 10) v = 10;
-                        if (v > 10000) v = 10000;
-                        setPrice(v);
+                        if (v < KRW_POLICY.MIN_CASE_PRICE_KRW) v = KRW_POLICY.MIN_CASE_PRICE_KRW;
+                        if (v > KRW_POLICY.MAX_CASE_PRICE_KRW) v = KRW_POLICY.MAX_CASE_PRICE_KRW;
+                        setPriceKrw(v);
                       }}
-                      className="input-field text-center rounded-none border-x-0 w-full pr-16 font-bold text-base tabular-nums"
+                      className="input-field text-center rounded-none border-x-0 w-full pr-14 font-bold text-base tabular-nums"
                       disabled={isUploading || isDone}
                     />
-                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full pointer-events-none">
-                      <Coins size={12} className="text-amber-600 shrink-0" aria-hidden="true" />
-                      <span className="text-[10px] font-extrabold text-amber-800 tracking-wider">
-                        RAB
+                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full pointer-events-none">
+                      <span className="text-[10px] font-extrabold text-teal-800 tracking-wider">
+                        KRW
                       </span>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setPrice((p) => Math.min(10000, p + 10))}
-                    disabled={isUploading || isDone || price >= 10000}
+                    onClick={() => setPriceKrw((p) => Math.min(KRW_POLICY.MAX_CASE_PRICE_KRW, p + 1000))}
+                    disabled={isUploading || isDone || priceKrw >= KRW_POLICY.MAX_CASE_PRICE_KRW}
                     className="px-4 py-2.5 border border-[#CBD5E1] rounded-r-xl bg-[#F8FAFC] text-[#334155] font-semibold hover:bg-slate-100 disabled:opacity-50 transition-colors cursor-pointer"
                   >
-                    +10
+                    +1,000
                   </button>
                 </div>
 
                 <div className="bg-[#F8FAFC] border-2 border-[#CBD5E1] rounded-xl p-4 space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#516178] font-medium">1회 시청 시 원화 참고치</span>
+                    <span className="text-[#516178] font-medium">1건 결제 시 순매출 (VAT·PG 3.3% 제외)</span>
                     <span className="font-bold text-[#0B1F3A] tabular-nums">
-                      {price === 0
-                        ? '무료 공개'
-                        : `약 ${Math.round(price * RAB_EXCHANGE.usdPerRab * 1400).toLocaleString()}원`}
+                      {formatKrw(settlementPreview.netSalesKrw)}
                     </span>
                   </div>
-                  {price > 0 && (
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#516178] font-medium">동료 10명 시청 시 예상 수익(70%)</span>
-                      <span className="font-bold text-teal-700 tabular-nums">
-                        +{Math.round(price * 10 * 0.7).toLocaleString()} RAB (약{' '}
-                        {Math.round(price * 10 * 0.7 * RAB_EXCHANGE.usdPerRab * 1400).toLocaleString()}원)
-                      </span>
-                    </div>
-                  )}
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#516178] font-medium">1건당 크리에이터 정산액 (순매출 70%)</span>
+                    <span className="font-bold text-teal-700 tabular-nums">
+                      +{formatKrw(settlementPreview.creatorGrossKrw)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#516178] font-medium">동료 10명 결제 시 예상 정산액</span>
+                    <span className="font-bold text-teal-700 tabular-nums">
+                      +{formatKrw(settlementPreview.creatorGrossKrw * 10)}
+                    </span>
+                  </div>
                   <div className="h-px bg-[#CBD5E1] my-1.5 w-full" />
                   <div className="flex justify-between items-center">
                     <span className="text-[#0B1F3A] font-extrabold text-sm">
                       {t('upload_fee')}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 font-extrabold text-sm tabular-nums">
-                      {uploadFee.toLocaleString()} RAB (무료)
+                      ₩0 (무료)
                     </span>
                   </div>
                 </div>
@@ -2632,7 +2613,7 @@ export default function UploadPage() {
                   제2조 (저작권 및 적법성 인증)
                 </p>
                 <p>
-                  업로더는 업로드하는 모든 임상 데이터의 정당한 소유권자이거나, 제3자 배포 및 유료 조회 서비스 제공(RAB 정산)에 대한 적법한 권한이 있음을 보증합니다. 타인의 지식재산권을 무단으로 침해하는 등의 행위로 발생하는 저작권 분쟁 및 민원은 업로더의 책임 하에 면책 없이 해결해야 합니다.
+                  업로더는 업로드하는 모든 임상 데이터의 정당한 소유권자이거나, 제3자 배포 및 유료 조회 서비스 제공(원화 정산)에 대한 적법한 권한이 있음을 보증합니다. 타인의 지식재산권을 무단으로 침해하는 등의 행위로 발생하는 저작권 분쟁 및 민원은 업로더의 책임 하에 면책 없이 해결해야 합니다.
                 </p>
               </div>
 
@@ -2650,7 +2631,7 @@ export default function UploadPage() {
                   제4조 (운영 권한 및 위반 제재)
                 </p>
                 <p>
-                  환자 개인정보 침해, 타인의 권리 침해, 또는 기타 불법적인 게시물임이 신고되거나 인지될 경우, 운영자는 사전 고지 없이 즉시 해당 게시물을 {t('vis_priv')} 또는 삭제 조치할 수 있으며, 이와 관련해 지급 예정이었던 모든 RAB 포인트 보상 및 정산은 전면 {t('btn_cancel')} 및 몰수될 수 있습니다.
+                  환자 개인정보 침해, 타인의 권리 침해, 또는 기타 불법적인 게시물임이 신고되거나 인지될 경우, 운영자는 사전 고지 없이 즉시 해당 게시물을 {t('vis_priv')} 또는 삭제 조치할 수 있으며, 이와 관련해 지급 예정이었던 모든 원화 정산은 전면 {t('btn_cancel')} 및 보류될 수 있습니다.
                 </p>
               </div>
             </div>

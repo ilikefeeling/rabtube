@@ -37,14 +37,14 @@ import { getMyCases, deleteCaseVideo, quickUpdateCase } from '@/lib/firebaseServ
 import { getMyVideoDrafts, deleteVideoDraft } from '@/lib/draftService';
 import { getAiGlassesPreset } from '@/lib/aiGlassesPresets';
 import { formatBytes } from '@/lib/videoGate';
-import { getBalance, getTransactions } from '@/lib/pointService';
+import { getMyCreatorSales, getMySettlements, formatKrw, getCasePriceKrw } from '@/lib/settlementService';
 import { useAuth } from '@/lib/AuthContext';
 import { useUIStore } from '@/store/uiStore';
 import type {
   CaseCategory,
   CaseVideo,
-  PointBalance,
-  PointTransaction,
+  KrwPaymentRecord,
+  KrwSettlementRecord,
   Visibility,
   VideoDraft,
 } from '@/types';
@@ -97,8 +97,8 @@ export default function MyCasesPage() {
   const [drafts, setDrafts] = useState<VideoDraft[]>([]);
   const [copiedQuickLink, setCopiedQuickLink] = useState(false);
   const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
-  const [balance, setBalance] = useState<PointBalance | null>(null);
-  const [transactions, setTransactions] = useState<PointTransaction[]>([]);
+  const [sales, setSales] = useState<KrwPaymentRecord[]>([]);
+  const [settlements, setSettlements] = useState<KrwSettlementRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedVideo, setSelectedVideo] = useState<CaseVideo | null>(null);
 
@@ -130,13 +130,13 @@ export default function MyCasesPage() {
     Promise.all([
       getMyCases(user.uid).catch(() => [] as CaseVideo[]),
       getMyVideoDrafts(user.uid).catch(() => [] as VideoDraft[]),
-      getBalance(user.uid).catch(() => null),
-      getTransactions(user.uid, 200).catch(() => [] as PointTransaction[]),
-    ]).then(([myCases, myDrafts, myBal, myTxs]) => {
+      getMyCreatorSales(user.uid, 200).catch(() => [] as KrwPaymentRecord[]),
+      getMySettlements(user.uid, 50).catch(() => [] as KrwSettlementRecord[]),
+    ]).then(([myCases, myDrafts, mySales, mySettlements]) => {
       setCases(myCases);
       setDrafts(myDrafts.filter((d) => d.status === 'pending_edit'));
-      setBalance(myBal);
-      setTransactions(myTxs);
+      setSales(mySales);
+      setSettlements(mySettlements);
       setLoading(false);
     });
   }, [user]);
@@ -164,31 +164,30 @@ export default function MyCasesPage() {
     }).catch(() => {});
   };
 
-  // Per-video real revenue & paid unlock count from VIEW_SHARE transactions
+  // Per-video real KRW creator share & paid unlock count from payments
   const revenueByCaseId = useMemo(() => {
-    const map: Record<string, { rab: number; purchases: number }> = {};
-    transactions.forEach((tx) => {
-      if (tx.type === 'VIEW_SHARE' && tx.relatedCaseId && tx.amount > 0) {
-        if (!map[tx.relatedCaseId]) {
-          map[tx.relatedCaseId] = { rab: 0, purchases: 0 };
+    const map: Record<string, { krw: number; purchases: number }> = {};
+    sales.forEach((p) => {
+      if (p.itemType === 'video' && p.itemId && p.creatorShareKrw > 0) {
+        if (!map[p.itemId]) {
+          map[p.itemId] = { krw: 0, purchases: 0 };
         }
-        map[tx.relatedCaseId].rab += tx.amount;
-        map[tx.relatedCaseId].purchases += 1;
+        map[p.itemId].krw += p.creatorShareKrw;
+        map[p.itemId].purchases += 1;
       }
     });
     return map;
-  }, [transactions]);
+  }, [sales]);
 
-  // Creator income transactions (VIEW_SHARE, UPLOAD_REWARD, UPLOAD_QUALITY_BONUS, LIKE_RECEIVED)
-  const incomeTransactions = useMemo(() => {
-    const incomeTypes = new Set([
-      'VIEW_SHARE',
-      'UPLOAD_REWARD',
-      'UPLOAD_QUALITY_BONUS',
-      'LIKE_RECEIVED',
-    ]);
-    return transactions.filter((tx) => incomeTypes.has(tx.type) && tx.amount > 0);
-  }, [transactions]);
+  const unsettledKrw = useMemo(
+    () => sales.filter((p) => !p.settlementId).reduce((acc, p) => acc + p.creatorShareKrw, 0),
+    [sales]
+  );
+
+  const settledPaidKrw = useMemo(
+    () => settlements.filter((s) => s.status === 'paid').reduce((acc, s) => acc + s.creatorPayoutKrw, 0),
+    [settlements]
+  );
 
   // Aggregate Studio Metrics
   const metrics = useMemo(() => {
@@ -199,14 +198,14 @@ export default function MyCasesPage() {
     const publicCount = cases.filter((v) => v.visibility !== '비공개').length;
     const privateCount = cases.filter((v) => v.visibility === '비공개').length;
 
-    let totalViewShareRab = 0;
+    let totalViewShareKrw = 0;
     let totalPaidUnlocks = 0;
     Object.values(revenueByCaseId).forEach((entry) => {
-      totalViewShareRab += entry.rab;
+      totalViewShareKrw += entry.krw;
       totalPaidUnlocks += entry.purchases;
     });
 
-    const paidCount = cases.filter((v) => Number(v.price || 0) > 0).length;
+    const paidCount = cases.filter((v) => getCasePriceKrw(v) > 0).length;
     const countPct = Math.min(100, Math.round((totalCount / GLASSES_TARGET_COUNT) * 100));
     const paidPct = Math.min(100, Math.round((paidCount / GLASSES_TARGET_PAID_COUNT) * 100));
     const durationPct = Math.min(100, Math.round((totalDurationSec / GLASSES_TARGET_SECONDS) * 100));
@@ -224,7 +223,7 @@ export default function MyCasesPage() {
       totalLikes,
       publicCount,
       privateCount,
-      totalViewShareRab,
+      totalViewShareKrw,
       totalPaidUnlocks,
       countPct,
       paidPct,
@@ -251,12 +250,12 @@ export default function MyCasesPage() {
 
     return [...list].sort((a, b) => {
       if (sortBy === 'revenue') {
-        const ra = revenueByCaseId[a.id]?.rab || 0;
-        const rb = revenueByCaseId[b.id]?.rab || 0;
+        const ra = revenueByCaseId[a.id]?.krw || 0;
+        const rb = revenueByCaseId[b.id]?.krw || 0;
         return rb - ra;
       }
       if (sortBy === 'views') return (b.views || 0) - (a.views || 0);
-      if (sortBy === 'price') return (b.price || 0) - (a.price || 0);
+      if (sortBy === 'price') return getCasePriceKrw(b) - getCasePriceKrw(a);
       const ta = a.createdAt instanceof Date ? a.createdAt.getTime() : 0;
       const tb = b.createdAt instanceof Date ? b.createdAt.getTime() : 0;
       return tb - ta;
@@ -352,16 +351,9 @@ export default function MyCasesPage() {
 
   const topEarningCases = useMemo(() => {
     return [...cases]
-      .sort((a, b) => (revenueByCaseId[b.id]?.rab || 0) - (revenueByCaseId[a.id]?.rab || 0))
+      .sort((a, b) => (revenueByCaseId[b.id]?.krw || 0) - (revenueByCaseId[a.id]?.krw || 0))
       .slice(0, 5);
   }, [cases, revenueByCaseId]);
-
-  const txLabelMap: Record<string, string> = {
-    VIEW_SHARE: '시청료 수익 배분',
-    UPLOAD_REWARD: '업로드 보상',
-    UPLOAD_QUALITY_BONUS: '품질 보너스',
-    LIKE_RECEIVED: '좋아요 보상',
-  };
 
   const renderVisibilityIcon = (vis: Visibility) => {
     if (vis === '전체공개') return <Globe size={13} className="text-teal-600 shrink-0" />;
@@ -396,11 +388,11 @@ export default function MyCasesPage() {
 
           <div className="flex items-center gap-2.5 shrink-0">
             <Link
-              href="/points"
+              href="/settlements"
               className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-[#DCE3EC] text-[#0B1F3A] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors tabular-nums"
             >
-              <Wallet size={15} className="text-amber-600" aria-hidden="true" />
-              <span>{(balance?.balance ?? 0).toLocaleString()} RAB</span>
+              <Wallet size={15} className="text-teal-700" aria-hidden="true" />
+              <span>정산 가능 {formatKrw(unsettledKrw)}</span>
             </Link>
             <Link
               href="/upload"
@@ -459,15 +451,14 @@ export default function MyCasesPage() {
 
           <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-4">
             <div className="flex items-center justify-between text-xs font-semibold text-[#516178] mb-2">
-              <span>누적 시청 수익</span>
-              <Coins size={15} className="text-amber-600" aria-hidden="true" />
+              <span>누적 정산 수익 (70%)</span>
+              <Coins size={15} className="text-teal-600" aria-hidden="true" />
             </div>
-            <p className="text-2xl font-extrabold text-amber-700 tabular-nums">
-              +{metrics.totalViewShareRab.toLocaleString()}
-              <span className="text-xs font-bold ml-1">RAB</span>
+            <p className="text-2xl font-extrabold text-teal-700 tabular-nums">
+              {formatKrw(metrics.totalViewShareKrw)}
             </p>
             <p className="text-[11px] text-slate-500 font-medium mt-1 tabular-nums">
-              유료 시청 {metrics.totalPaidUnlocks}건 · 정산 대기 {(balance?.pendingBalance ?? 0).toLocaleString()}
+              유료 결제 {metrics.totalPaidUnlocks}건 · 미정산 {formatKrw(unsettledKrw)}
             </p>
           </div>
         </div>
@@ -791,7 +782,8 @@ export default function MyCasesPage() {
                     </thead>
                     <tbody className="divide-y divide-[#CBD5E1]/70">
                       {filteredCases.map((v) => {
-                        const rev = revenueByCaseId[v.id] || { rab: 0, purchases: 0 };
+                        const rev = revenueByCaseId[v.id] || { krw: 0, purchases: 0 };
+                        const casePriceKrw = getCasePriceKrw(v);
                         const isChecked = selectedIds.includes(v.id);
                         const isRowBusy = updatingId === v.id;
 
@@ -890,12 +882,11 @@ export default function MyCasesPage() {
                               </div>
                             </td>
 
-                            {/* Price (RAB) */}
+                            {/* Price (KRW) */}
                             <td className="py-3.5 px-3 align-top pt-4">
-                              {v.price > 0 ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold tabular-nums">
-                                  <Coins size={12} className="text-amber-500" />
-                                  {v.price.toLocaleString()} RAB
+                              {casePriceKrw > 0 ? (
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold tabular-nums">
+                                  {formatKrw(casePriceKrw)}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
@@ -926,10 +917,10 @@ export default function MyCasesPage() {
                             <td className="py-3.5 px-3 align-top pt-4 text-right tabular-nums">
                               <p
                                 className={`text-xs font-extrabold ${
-                                  rev.rab > 0 ? 'text-teal-700' : 'text-slate-400'
+                                  rev.krw > 0 ? 'text-teal-700' : 'text-slate-400'
                                 }`}
                               >
-                                {rev.rab > 0 ? `+${rev.rab.toLocaleString()} RAB` : '0 RAB'}
+                                {rev.krw > 0 ? `+${formatKrw(rev.krw)}` : '₩0'}
                               </p>
                               <p className="text-[10px] text-slate-400 mt-0.5 inline-flex items-center gap-0.5 justify-end">
                                 <Heart size={10} className="text-rose-400" /> {v.likes?.length ?? 0}
@@ -967,7 +958,8 @@ export default function MyCasesPage() {
                 {/* Mobile Card List */}
                 <div className="md:hidden divide-y divide-slate-100">
                   {filteredCases.map((v) => {
-                    const rev = revenueByCaseId[v.id] || { rab: 0, purchases: 0 };
+                    const rev = revenueByCaseId[v.id] || { krw: 0, purchases: 0 };
+                    const casePriceKrw = getCasePriceKrw(v);
                     const isRowBusy = updatingId === v.id;
                     return (
                       <div key={v.id} className={`p-4 space-y-3 ${isRowBusy ? 'opacity-60' : ''}`}>
@@ -1002,11 +994,11 @@ export default function MyCasesPage() {
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 font-semibold">
                                 {v.category}
                               </span>
-                              <span>{v.price > 0 ? `${v.price} RAB` : '무료'}</span>
+                              <span>{casePriceKrw > 0 ? formatKrw(casePriceKrw) : '무료'}</span>
                               <span>·</span>
                               <span>조회 {v.views || 0}</span>
                               <span>·</span>
-                              <span className="font-bold text-teal-700">+{rev.rab} RAB</span>
+                              <span className="font-bold text-teal-700">+{formatKrw(rev.krw)}</span>
                             </div>
                           </div>
                         </div>
@@ -1055,43 +1047,42 @@ export default function MyCasesPage() {
         )}
 
         {/* ================================================================
-            TAB 2: REVENUE & SETTLEMENT (수익 · 정산)
+            TAB 2: REVENUE & SETTLEMENT (수익 · 원화 정산)
         ================================================================ */}
         {activeTab === 'revenue' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* Left: Balance & Top Earning Videos */}
+            {/* Left: KRW Settlement Summary & Top Earning Videos */}
             <div className="lg:col-span-5 space-y-5">
               <div className="bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold text-slate-900">내 RAB 수익 지갑</h2>
+                  <h2 className="text-sm font-bold text-slate-900">내 원화(KRW) 정산 현황</h2>
                   <Link
-                    href="/points"
+                    href="/settlements"
                     className="text-xs font-bold text-teal-600 hover:underline inline-flex items-center gap-1"
                   >
-                    출금·상세 내역 <ArrowUpRight size={13} />
+                    정산 신청 · 내역 <ArrowUpRight size={13} />
                   </Link>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl bg-teal-50/70 border border-teal-100 p-3.5">
-                    <p className="text-[11px] font-semibold text-teal-800">출금 가능 잔액</p>
+                    <p className="text-[11px] font-semibold text-teal-800">정산 신청 가능액 (70%)</p>
                     <p className="text-xl font-extrabold text-teal-900 mt-1 tabular-nums">
-                      {(balance?.balance ?? 0).toLocaleString()} <span className="text-xs">RAB</span>
+                      {formatKrw(unsettledKrw)}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-amber-50/70 border border-amber-100 p-3.5">
-                    <p className="text-[11px] font-semibold text-amber-800">정산 대기(Pending)</p>
-                    <p className="text-xl font-extrabold text-amber-900 mt-1 tabular-nums">
-                      {(balance?.pendingBalance ?? 0).toLocaleString()}{' '}
-                      <span className="text-xs">RAB</span>
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                    <p className="text-[11px] font-semibold text-slate-600">정산 지급 완료액</p>
+                    <p className="text-xl font-extrabold text-[#0B1F3A] mt-1 tabular-nums">
+                      {formatKrw(settledPaidKrw)}
                     </p>
                   </div>
                 </div>
 
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">누적 총 획득 RAB</span>
+                  <span className="text-slate-500">누적 크리에이터 정산 수익 (순매출 70%)</span>
                   <span className="font-extrabold text-slate-900 tabular-nums">
-                    {(balance?.totalEarned ?? 0).toLocaleString()} RAB
+                    {formatKrw(metrics.totalViewShareKrw)}
                   </span>
                 </div>
               </div>
@@ -1105,7 +1096,7 @@ export default function MyCasesPage() {
                 ) : (
                   <div className="space-y-2.5">
                     {topEarningCases.map((v, idx) => {
-                      const rev = revenueByCaseId[v.id] || { rab: 0, purchases: 0 };
+                      const rev = revenueByCaseId[v.id] || { krw: 0, purchases: 0 };
                       return (
                         <div
                           key={v.id}
@@ -1123,7 +1114,7 @@ export default function MyCasesPage() {
                             </div>
                           </div>
                           <span className="text-xs font-extrabold text-teal-700 shrink-0 tabular-nums">
-                            +{rev.rab.toLocaleString()} RAB
+                            +{formatKrw(rev.krw)}
                           </span>
                         </div>
                       );
@@ -1133,47 +1124,47 @@ export default function MyCasesPage() {
               </div>
             </div>
 
-            {/* Right: Recent Creator Income Transactions */}
+            {/* Right: Recent KRW Creator Sales */}
             <div className="lg:col-span-7 bg-white rounded-2xl border border-[#B8C4D4] shadow-[0_1px_3px_rgba(11,31,58,0.06)] p-5">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-bold text-slate-900">최근 크리에이터 수익 내역</h2>
-                <span className="text-[11px] text-slate-400">최근 {incomeTransactions.length}건</span>
+                <h2 className="text-sm font-bold text-slate-900">최근 원화 결제 정산 내역</h2>
+                <span className="text-[11px] text-slate-400">최근 {sales.length}건</span>
               </div>
 
-              {incomeTransactions.length === 0 ? (
+              {sales.length === 0 ? (
                 <div className="py-16 text-center space-y-2">
                   <Coins size={28} className="text-slate-300 mx-auto" />
                   <p className="text-sm font-semibold text-slate-600">
-                    아직 발생한 시청료·보상 내역이 없습니다
+                    아직 발생한 유료 결제 내역이 없습니다
                   </p>
                   <p className="text-xs text-slate-400">
-                    동료 치과의사가 원장님의 임상 영상을 시청할 때마다 실시간으로 RAB 수익이 적립됩니다.
+                    동료 치과의사가 원장님의 임상 영상을 결제할 때마다 순매출의 70%가 원화로 집계됩니다.
                   </p>
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100">
-                  {incomeTransactions.slice(0, 20).map((tx) => (
-                    <div key={tx.id} className="py-3 flex items-center justify-between gap-3">
+                  {sales.slice(0, 20).map((p) => (
+                    <div key={p.id} className="py-3 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[10px] font-bold">
-                            {txLabelMap[tx.type] || tx.type}
+                            영상 단건 결제
                           </span>
                           <span className="text-[11px] text-slate-400 inline-flex items-center gap-1">
-                            <Calendar size={10} /> {formatDateKr(tx.createdAt)}
+                            <Calendar size={10} /> {formatDateKr(p.createdAt)}
                           </span>
                         </div>
                         <p className="text-xs text-slate-700 font-medium truncate mt-1">
-                          {tx.description}
+                          {p.itemTitle} (결제 {formatKrw(p.grossKrw)})
                         </p>
                       </div>
                       <div className="text-right shrink-0">
                         <p className="text-sm font-extrabold text-teal-700 tabular-nums">
-                          +{tx.amount.toLocaleString()} RAB
+                          +{formatKrw(p.creatorShareKrw)}
                         </p>
-                        {tx.status === 'pending' && (
-                          <span className="text-[10px] font-semibold text-amber-600">정산 대기</span>
-                        )}
+                        <span className="text-[10px] font-semibold text-slate-400">
+                          {p.settlementId ? '정산 신청됨' : '정산 가능'}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -1253,7 +1244,7 @@ export default function MyCasesPage() {
                 <p className="text-xs text-[#64748B]">
                   {metrics.remainingPaidCount === 0
                     ? '유료 영상 기준을 충족했습니다.'
-                    : `유료 설정(1 RAB 이상) ${metrics.remainingPaidCount}건 추가 시 충족`}
+                    : `유료 설정(₩1,000 이상) ${metrics.remainingPaidCount}건 추가 시 충족`}
                 </p>
               </div>
 

@@ -5,7 +5,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { ko, enUS } from 'date-fns/locale';
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
-import { formatKrw, getCasePriceKrw } from '@/lib/settlementService';
+import { formatKrwWithUsdHint, getCasePriceKrw } from '@/lib/settlementService';
 import type { CaseVideo } from '@/types';
 
 const CAT_STYLES: Record<string, string> = {
@@ -133,14 +133,14 @@ export default function VideoCard({ video, onClick }: Props) {
           {CAT_KEYS[video.category] ? tHome(CAT_KEYS[video.category]) : video.category}
         </span>
 
-        {/* Price badge (top-right, KRW) */}
+        {/* Price badge (top-right, KRW + /en approx USD hint) */}
         {priceKrw > 0 ? (
           <span className="absolute top-2.5 right-2.5 inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#0B1F3A]/85 backdrop-blur-sm border border-teal-300/35 text-teal-200 text-[11px] font-bold tabular-nums">
-            <span>{formatKrw(priceKrw)}</span>
+            <span>{formatKrwWithUsdHint(priceKrw, locale)}</span>
           </span>
         ) : (
           <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-white/90 backdrop-blur-sm border border-slate-200/80 text-teal-800 text-[11px] font-bold">
-            무료
+            {locale === 'en' ? 'Free' : '무료'}
           </span>
         )}
 

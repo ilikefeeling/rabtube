@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useAuth } from '@/lib/AuthContext';
-import { formatKrw, getProductPriceKrw } from '@/lib/settlementService';
+import { formatApproxUsd, formatKrw, getProductPriceKrw } from '@/lib/settlementService';
 
 export default function ProductDetailPage({ params }: { params: { id: string } }) {
   const locale = useLocale();
@@ -115,11 +115,18 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
             </div>
             <h1 className="text-2xl font-extrabold text-[#0F172A] mb-2">{product.name}</h1>
 
-            <div className="flex items-baseline gap-3 mb-6 pb-5 border-b border-slate-100">
+            <div className="flex items-baseline flex-wrap gap-2.5 mb-6 pb-5 border-b border-slate-100">
               <span className="text-3xl font-black text-teal-700 tabular-nums">
                 {formatKrw(unitPriceKrw)}
               </span>
-              <span className="text-xs text-slate-400 font-semibold">VAT 포함 · 원화 직접결제</span>
+              {locale === 'en' && (
+                <span className="text-sm font-bold text-slate-500 tabular-nums">
+                  ({formatApproxUsd(unitPriceKrw)})
+                </span>
+              )}
+              <span className="text-xs text-slate-400 font-semibold">
+                {locale === 'en' ? 'VAT incl. · Direct KRW Checkout' : 'VAT 포함 · 원화 직접결제'}
+              </span>
             </div>
 
             <div className="text-sm text-slate-600 mb-6 whitespace-pre-wrap flex-grow leading-relaxed">

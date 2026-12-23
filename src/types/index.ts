@@ -322,6 +322,7 @@ export const KRW_POLICY = {
   PLATFORM_SHARE_RATE: 0.30,         // 순매출 대비 운영자 수수료 30%
   PERSONAL_WITHHOLDING_RATE: 0.033,  // 개인(미사업자) 사업소득 원천징수 3.3%
   MIN_SETTLEMENT_KRW: 10000,         // 최소 정산 신청 금액 (₩10,000)
+  APPROX_FX_KRW_PER_USD: 1400,       // /en 화면 참고 달러(USD) 표기용 기준 환율
 } as const;
 
 export type PaymentProvider = 'toss' | 'portone' | 'stripe';
@@ -357,6 +358,8 @@ export interface KrwPaymentRecord {
   creatorShareKrw: number;
   platformShareKrw: number;
   currency: 'KRW';
+  displayCurrency?: 'KRW' | 'USD';   // 향후 해외 결제 확장 대비 표기 통화
+  vatRate?: number;                  // 국내 VAT 0.10 / 향후 해외 영세율 0.00 확장 대비
   provider: PaymentProvider;
   providerTxId?: string | null;
   method?: string | null;

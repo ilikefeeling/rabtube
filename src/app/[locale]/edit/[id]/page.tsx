@@ -8,9 +8,10 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import { useAuth } from '@/lib/AuthContext';
 import { getCaseById, updateCaseVideo, getCustomMaterials } from '@/lib/firebaseService';
+import { getCasePriceKrw, formatKrw } from '@/lib/settlementService';
 import { generateVideoThumbnails, dataURItoBlob, drawTextOnImage } from '@/lib/videoUtils';
 import { DIAGNOSIS_OPTIONS, TECHNIQUE_OPTIONS, MATERIAL_PRESETS } from '@/lib/clinicalPresets';
-import { SYSTEMIC_CONDITIONS } from '@/types';
+import { SYSTEMIC_CONDITIONS, KRW_POLICY } from '@/types';
 import type { CaseCategory, Difficulty, Visibility, UploadProgress, BoneClassification, PatientAgeRange, SystemicCondition, ClinicalMetadata } from '@/types';
 
 const CATEGORIES: CaseCategory[] = ['임플란트', '보철', '치주', '교정', '보존', '소아', '구강외과'];
@@ -56,7 +57,7 @@ export default function EditPage({ params }: { params: { id: string } }) {
   };
   const [difficulty, setDifficulty] = useState<Difficulty>('중급');
   const [visibility, setVisibility] = useState<Visibility>('회원전용');
-  const [price, setPrice] = useState<number>(50); // 기본 가격을 50 RAB으로 변경 (0 ~ 10,000 범위)
+  const [priceKrw, setPriceKrw] = useState<number>(KRW_POLICY.DEFAULT_CASE_PRICE_KRW);
   const [consentAgreed, setConsentAgreed] = useState(false);
 
   // 치아 번호 선택형 관련 State
@@ -95,7 +96,7 @@ export default function EditPage({ params }: { params: { id: string } }) {
         setTags(c.tags?.join(", ") || "");
         setDifficulty(c.difficulty);
         setVisibility(c.visibility);
-        setPrice(Math.max(10, c.price || 10));
+        setPriceKrw(getCasePriceKrw(c));
         setOldVideoUrl(c.videoUrl);
         if (c.thumbnailUrl) {
           setExistingThumbnailUrl(c.thumbnailUrl);
@@ -231,8 +232,8 @@ export default function EditPage({ params }: { params: { id: string } }) {
       alert('임상 케이스 업로드 정책 및 면책 동의에 동의해 주세요.');
       return;
     }
-    if (price < 10 || price > 10000) {
-      alert('열람 가격은 최소 10 RAB에서 10,000 RAB 사이여야 합니다.');
+    if (priceKrw < KRW_POLICY.MIN_CASE_PRICE_KRW || priceKrw > KRW_POLICY.MAX_CASE_PRICE_KRW) {
+      alert(`열람 가격은 최소 ${formatKrw(KRW_POLICY.MIN_CASE_PRICE_KRW)}에서 ${formatKrw(KRW_POLICY.MAX_CASE_PRICE_KRW)} 사이여야 합니다.`);
       return;
     }
 
@@ -300,7 +301,8 @@ export default function EditPage({ params }: { params: { id: string } }) {
           tags: tags.split(',').map(t => t.trim()).filter(Boolean),
           difficulty: difficulty as Difficulty,
           visibility: visibility as Visibility,
-          price,
+          price: priceKrw,
+          priceKrw,
           ...(file && newVideoDuration ? { duration: newVideoDuration } : {}),
           clinical: hasClinicalData ? clinical : undefined,
           consentAgreed,
@@ -743,47 +745,47 @@ export default function EditPage({ params }: { params: { id: string } }) {
 
               <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                  열람 가격 (10 ~ 10,000 RAB)
+                  열람 가격 (₩1,000 ~ ₩200,000 · VAT 포함)
                 </label>
                 <div className="flex items-center">
                   <button
                     type="button"
-                    onClick={() => setPrice(p => Math.max(10, p - 10))}
-                    disabled={isUploading || isDone || price <= 10}
+                    onClick={() => setPriceKrw(p => Math.max(KRW_POLICY.MIN_CASE_PRICE_KRW, p - 1000))}
+                    disabled={isUploading || isDone || priceKrw <= KRW_POLICY.MIN_CASE_PRICE_KRW}
                     className="px-3.5 py-2 border border-slate-200 rounded-l-xl bg-slate-50 text-slate-600 hover:bg-slate-100 disabled:opacity-50 transition-colors"
                   >
-                    -10
+                    -1,000
                   </button>
                   <div className="relative flex-1">
                     <input
                       type="number"
-                      min="10"
-                      max="10000"
-                      step="10"
-                      value={price}
+                      min={KRW_POLICY.MIN_CASE_PRICE_KRW}
+                      max={KRW_POLICY.MAX_CASE_PRICE_KRW}
+                      step={1000}
+                      value={priceKrw}
                       onChange={(e) => {
                         let v = Number(e.target.value);
-                        if (v < 10) v = 10;
-                        if (v > 10000) v = 10000;
-                        setPrice(v);
+                        if (v < KRW_POLICY.MIN_CASE_PRICE_KRW) v = KRW_POLICY.MIN_CASE_PRICE_KRW;
+                        if (v > KRW_POLICY.MAX_CASE_PRICE_KRW) v = KRW_POLICY.MAX_CASE_PRICE_KRW;
+                        setPriceKrw(v);
                       }}
-                      className="input-field text-center rounded-none border-x-0 w-full pr-10"
+                      className="input-field text-center rounded-none border-x-0 w-full pr-12"
                       disabled={isUploading || isDone}
                     />
-                    <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-amber-500 pointer-events-none">
-                      RAB
+                    <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-teal-700 pointer-events-none">
+                      KRW
                     </span>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setPrice(p => Math.min(10000, p + 10))}
-                    disabled={isUploading || isDone || price >= 10000}
+                    onClick={() => setPriceKrw(p => Math.min(KRW_POLICY.MAX_CASE_PRICE_KRW, p + 1000))}
+                    disabled={isUploading || isDone || priceKrw >= KRW_POLICY.MAX_CASE_PRICE_KRW}
                     className="px-3.5 py-2 border border-slate-200 rounded-r-xl bg-slate-50 text-slate-600 hover:bg-slate-100 disabled:opacity-50 transition-colors"
                   >
-                    +10
+                    +1,000
                   </button>
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">최소 10 ~ 최대 10,000 RAB (10단위 증감 가능)</p>
+                <p className="text-[10px] text-slate-400 mt-1">최소 ₩1,000 ~ 최대 ₩200,000 (₩1,000 단위 증감)</p>
               </div>
             </div>
 

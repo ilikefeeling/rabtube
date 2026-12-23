@@ -56,6 +56,21 @@ export function formatKrw(amount: number): string {
   return `₩${safe.toLocaleString('ko-KR')}`;
 }
 
+export function formatApproxUsd(amountKrw: number): string {
+  const safe = Math.max(0, Number(amountKrw) || 0);
+  if (safe === 0) return '$0';
+  const usd = Math.max(1, Math.round(safe / KRW_POLICY.APPROX_FX_KRW_PER_USD));
+  return `≈ $${usd.toLocaleString('en-US')} USD`;
+}
+
+export function formatKrwWithUsdHint(amountKrw: number, locale?: string): string {
+  const krw = formatKrw(amountKrw);
+  if (locale === 'en' && amountKrw > 0) {
+    return `${krw} (${formatApproxUsd(amountKrw)})`;
+  }
+  return krw;
+}
+
 /**
  * 영상 단가를 원화(KRW)로 안전하게 정규화.
  * - priceKrw 필드가 있으면 우선 사용
@@ -110,6 +125,8 @@ function mapPaymentDoc(id: string, d: Record<string, any>): KrwPaymentRecord {
     creatorShareKrw: Number(d.creatorShareKrw ?? fallback.creatorGrossKrw),
     platformShareKrw: Number(d.platformShareKrw ?? fallback.platformFeeKrw),
     currency: 'KRW',
+    displayCurrency: d.displayCurrency === 'USD' ? 'USD' : 'KRW',
+    vatRate: typeof d.vatRate === 'number' ? d.vatRate : 0.1,
     provider: (d.provider || 'stripe') as KrwPaymentRecord['provider'],
     providerTxId: d.providerTxId ?? d.stripePaymentId ?? null,
     method: d.method ?? '카드 결제',

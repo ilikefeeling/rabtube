@@ -127,8 +127,7 @@ export default function AdminPage() {
     brand: '',
     modelNumber: '',
     category: '',
-    priceRab: 100,
-    priceCash: 10000,
+    priceKrw: 10000,
     stock: 50,
     unit: '개',
     imageUrl: '',
@@ -334,7 +333,7 @@ export default function AdminPage() {
 
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newProd.name || !newProd.category || !newProd.priceRab) {
+    if (!newProd.name || !newProd.category || !newProd.priceKrw) {
       return alert('필수 항목을 입력해주세요.');
     }
     try {
@@ -348,8 +347,8 @@ export default function AdminPage() {
         brand: newProd.brand || '',
         modelNumber: newProd.modelNumber || '',
         category: newProd.category,
-        priceRab: Number(newProd.priceRab),
-        priceCash: Number(newProd.priceCash || 0),
+        priceKrw: Number(newProd.priceKrw),
+        priceCash: Number(newProd.priceKrw),
         stock: Number(newProd.stock || 0),
         unit: newProd.unit || '개',
         imageUrl: finalImageUrl,
@@ -374,8 +373,7 @@ export default function AdminPage() {
         brand: '',
         modelNumber: '',
         category: '',
-        priceRab: 100,
-        priceCash: 10000,
+        priceKrw: 10000,
         stock: 50,
         unit: '개',
         imageUrl: '',
@@ -491,11 +489,9 @@ export default function AdminPage() {
     { id: 'waitlist', label: '사전 등록 · AI 안경' },
     { id: 'marketplace', label: '마켓플레이스 관리' },
     { id: 'members',  label: `회원 관리 (${members.length})` },
-    { id: 'txs',      label: '트랜잭션 (실시간)' },
     { id: 'materials', label: '재료 관리' },
-    { id: 'supply',   label: 'RAB 공급 현황' },
-    { id: 'settings', label: '플랫폼 설정' },
-    { id: 'simulator', label: '수수료 시뮬레이터' },
+    { id: 'settings', label: '정산 설정' },
+    { id: 'simulator', label: '원화 정산 시뮬레이터' },
   ];
 
   return (
@@ -534,7 +530,7 @@ export default function AdminPage() {
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1F3A] bg-[#F8FAFC] hover:bg-slate-100 border-2 border-[#94A3B8] px-3 py-1.5 rounded-xl transition-colors"
             >
               <ArrowDownToLine size={13} />
-              <span>출금·환전 관리</span>
+              <span>원화 정산 관리</span>
             </Link>
             <button
               type="button"
@@ -568,10 +564,10 @@ export default function AdminPage() {
         <ScaleAlertsBanner />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <StatCard label="총 유통 RAB"     value={fmt(stats?.totalSupply ?? 0)}         sub={`평균 ${fmt(stats?.avgBalance ?? 0)} RAB/회원`}    color="#0B1F3A" />
-          <StatCard label="누적 발행 RAB"   value={fmt(stats?.totalEverIssued ?? 0)}      sub={`소각 ${fmt(stats?.totalEverBurned ?? 0)} RAB`}    color="#0F766E" />
-          <StatCard label="플랫폼 누적 수익" value={fmt(stats?.totalPlatformRevenue ?? 0)} sub={`오늘 트랜잭션 ${stats?.todayTxCount ?? 0}건`}    color="#1D4ED8" />
-          <StatCard label="전체 회원"        value={fmt(stats?.totalMembers ?? 0)}         sub={`케이스 ${fmt(stats?.totalCases ?? 0)}개`}         color="#B45309" />
+          <StatCard label="전체 회원"        value={fmt(stats?.totalMembers ?? 0)}         sub={`면허 인증 폐쇄형 플랫폼`}         color="#0B1F3A" />
+          <StatCard label="등록 임상 영상"   value={fmt(stats?.totalCases ?? 0)}           sub={`원화(KRW) 건당 결제 운영`}       color="#0F766E" />
+          <StatCard label="정산 비율"        value="70 : 30"                               sub={`순매출 기준 크리에이터 70%`}      color="#1D4ED8" />
+          <StatCard label="결제 통화"        value="KRW (₩)"                               sub={`/en 참고 USD 병기 지원`}          color="#B45309" />
         </div>
 
         <div className="flex flex-wrap gap-1.5 mb-5 border-b-2 border-[#CBD5E1] pb-0.5">
@@ -592,16 +588,16 @@ export default function AdminPage() {
         {activeTab === 'overview' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div className="card p-5">
-              <h3 className="text-sm font-medium text-slate-700 mb-4">RAB 공급 구성</h3>
+              <h3 className="text-sm font-medium text-slate-700 mb-4">원화(KRW) 결제·정산 정책 요약</h3>
               {[
-                { label:'유통 중 (확정 잔액)', val: stats?.totalSupply ?? 0, color:'#7c5cbf', pct: stats ? Math.round((stats.totalSupply / Math.max(stats.totalEverIssued, 1)) * 100) : 0 },
-                { label:'누적 소각 (소비)',    val: stats?.totalEverBurned ?? 0, color:'#e24b4a', pct: stats ? Math.round((stats.totalEverBurned / Math.max(stats.totalEverIssued, 1)) * 100) : 0 },
-                { label:'플랫폼 수익',         val: stats?.totalPlatformRevenue ?? 0, color:'#1a9e75', pct: stats ? Math.round((stats.totalPlatformRevenue / Math.max(stats.totalEverIssued, 1)) * 100) : 0 },
+                { label: '결제 방식', val: '건당 원화(KRW) 직접결제 (월구독 없음)', pct: 100, color: '#0F766E' },
+                { label: '크리에이터 정산 (순매출 기준)', val: '70% (VAT·PG수수료 제외 순매출)', pct: 70, color: '#0B1F3A' },
+                { label: '운영자 플랫폼 수수료', val: '30% (순매출 기준)', pct: 30, color: '#1D4ED8' },
               ].map(r => (
                 <div key={r.label} className="mb-3">
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-slate-500">{r.label}</span>
-                    <span className="font-medium text-slate-700">{fmt(r.val)} RAB ({r.pct}%)</span>
+                    <span className="font-medium text-slate-700">{r.val}</span>
                   </div>
                   <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
                     <div className="h-full rounded-full transition-all" style={{ width: `${r.pct}%`, background: r.color }} />
@@ -611,12 +607,12 @@ export default function AdminPage() {
             </div>
 
             <div className="card p-5">
-              <h3 className="text-sm font-medium text-slate-700 mb-4">대기 현황</h3>
+              <h3 className="text-sm font-medium text-slate-700 mb-4">플랫폼 운영 현황</h3>
               <div className="space-y-3">
                 {[
-                  { label:'Pending 트랜잭션', val: `${stats?.pendingTxCount ?? 0}건`, icon:<Clock size={14}/>, color:'text-amber-500', bg:'bg-amber-50' },
-                  { label:'오늘 발생 트랜잭션', val: `${stats?.todayTxCount ?? 0}건`, icon:<TrendingUp size={14}/>, color:'text-blue-500', bg:'bg-blue-50' },
                   { label:'전체 회원', val: `${stats?.totalMembers ?? 0}명`, icon:<Users size={14}/>, color:'text-teal-600', bg:'bg-teal-50' },
+                  { label:'등록 임상 영상', val: `${stats?.totalCases ?? 0}건`, icon:<TrendingUp size={14}/>, color:'text-blue-500', bg:'bg-blue-50' },
+                  { label:'정산 관리 바로가기', val: '원화 정산 탭', icon:<Clock size={14}/>, color:'text-amber-500', bg:'bg-amber-50' },
                 ].map(r => (
                   <div key={r.label} className="flex items-center gap-3">
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${r.bg} ${r.color}`}>
@@ -1323,28 +1319,17 @@ export default function AdminPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-500 mb-1">RAB 가격 *</label>
-                          <input
-                            type="number"
-                            required
-                            min="1"
-                            className="w-full px-3 py-2 border rounded-xl text-sm"
-                            value={newProd.priceRab}
-                            onChange={e => setNewProd({ ...newProd, priceRab: Number(e.target.value) })}
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-500 mb-1">참고 현금가(₩)</label>
-                          <input
-                            type="number"
-                            min="0"
-                            className="w-full px-3 py-2 border rounded-xl text-sm"
-                            value={newProd.priceCash}
-                            onChange={e => setNewProd({ ...newProd, priceCash: Number(e.target.value) })}
-                          />
-                        </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-500 mb-1">판매 가격 (KRW, ₩ · VAT 포함) *</label>
+                        <input
+                          type="number"
+                          required
+                          min="1000"
+                          step="100"
+                          className="w-full px-3 py-2 border rounded-xl text-sm"
+                          value={newProd.priceKrw}
+                          onChange={e => setNewProd({ ...newProd, priceKrw: Number(e.target.value) })}
+                        />
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
@@ -1456,7 +1441,7 @@ export default function AdminPage() {
                             <tr>
                               <th className="px-4 py-3">상품명 / 카테고리</th>
                               <th className="px-4 py-3">브랜드 / 모델</th>
-                              <th className="px-4 py-3">RAB / KRW 가격</th>
+                              <th className="px-4 py-3">판매가 (KRW)</th>
                               <th className="px-4 py-3">재고</th>
                               <th className="px-4 py-3 text-center">관리</th>
                             </tr>
@@ -1473,8 +1458,8 @@ export default function AdminPage() {
                                   <div className="text-xs text-slate-400">{p.modelNumber || '-'}</div>
                                 </td>
                                 <td className="px-4 py-3 font-semibold">
-                                  <div className="text-teal-600">{p.priceRab?.toLocaleString()} RAB</div>
-                                  <div className="text-xs text-slate-400">₩{p.priceCash?.toLocaleString()}</div>
+                                  <div className="text-teal-700">₩{Number(p.priceKrw ?? p.priceCash ?? 0).toLocaleString()}</div>
+                                  <div className="text-[11px] text-slate-400">VAT 포함</div>
                                 </td>
                                 <td className="px-4 py-3">
                                   {p.stock}{p.unit || '개'}

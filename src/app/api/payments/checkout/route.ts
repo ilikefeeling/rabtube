@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
       if (Number(p.stock || 0) < quantity) {
         return NextResponse.json({ error: `재고가 부족합니다. (남은 재고: ${p.stock}개)` }, { status: 400 });
       }
-      const unitKrw = getProductPriceKrw({ priceKrw: p.priceKrw, priceRab: p.priceRab });
+      const unitKrw = getProductPriceKrw({ priceKrw: p.priceKrw ?? p.priceCash, priceRab: p.priceRab });
       if (unitKrw < 1000) {
         return NextResponse.json({ error: '유효하지 않은 상품 가격입니다.' }, { status: 400 });
       }
@@ -152,6 +152,8 @@ export async function POST(req: NextRequest) {
       creatorShareKrw: itemType === 'video' ? breakdown.creatorGrossKrw : 0,
       platformShareKrw: itemType === 'video' ? breakdown.platformFeeKrw : breakdown.netSalesKrw,
       currency: 'KRW',
+      displayCurrency: locale === 'en' ? 'USD' : 'KRW',
+      vatRate: 0.1,
       provider: checkout.provider,
       providerTxId: checkout.providerSessionId ?? null,
       method: null,

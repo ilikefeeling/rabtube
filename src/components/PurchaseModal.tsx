@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { X, CreditCard, ShieldCheck } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { useAuth } from '@/lib/AuthContext';
-import { formatKrw } from '@/lib/settlementService';
+import { formatApproxUsd, formatKrw } from '@/lib/settlementService';
 
 interface Props {
   itemType?: 'video' | 'product';
@@ -96,11 +96,20 @@ export default function PurchaseModal({
           <div className="rounded-xl bg-[#FBF8F3] border border-slate-900/10 p-4">
             <p className="text-xs font-semibold text-slate-500 mb-1">결제 항목</p>
             <p className="text-sm font-bold text-[#0F172A] line-clamp-2">{itemTitle}</p>
-            <div className="mt-3 pt-3 border-t border-slate-900/10 flex items-baseline justify-between">
-              <span className="text-xs font-semibold text-slate-500">총 결제 금액 (VAT 포함)</span>
-              <span className="text-2xl font-black text-teal-700 tabular-nums">
-                {formatKrw(priceKrw)}
+            <div className="mt-3 pt-3 border-t border-slate-900/10 flex items-baseline justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-500">
+                {locale === 'en' ? 'Total (KRW, VAT incl.)' : '총 결제 금액 (VAT 포함)'}
               </span>
+              <div className="text-right">
+                <span className="text-2xl font-black text-teal-700 tabular-nums">
+                  {formatKrw(priceKrw)}
+                </span>
+                {locale === 'en' && (
+                  <p className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                    {formatApproxUsd(priceKrw)} · International cards accepted
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 

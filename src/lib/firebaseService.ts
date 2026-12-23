@@ -370,20 +370,7 @@ export async function uploadCaseVideo(
 
     const docRef = await addDoc(collection(db, COLLECTIONS.CASES), docData);
 
-    // 업로드 보상 지급 (48h pending — 현재 앱 단일 지급 주체)
-    const userCreatedAt =
-      userProfile.createdAt instanceof Date ? userProfile.createdAt : new Date();
-    awardUploadReward(userId, docRef.id, userCreatedAt).catch(console.error);
-
-    // 업로드 일회성 수수료 과금 (현재 전 구간 0 RAB 무료)
-    import('./billingService').then(({ calculateUploadFeeRab }) => {
-      const uploadFee = calculateUploadFeeRab(metadata.price || 0);
-      if (uploadFee > 0) {
-        import('./pointService').then(({ processUploadFee }) => {
-          processUploadFee(userId, docRef.id, metadata.title, uploadFee).catch(console.error);
-        });
-      }
-    });
+    // 원화(KRW) 직접결제 체계 전환 완료: 업로드 수수료 0원, 레거시 RAB 포인트 자동 지급 중단
 
     onProgress({ phase: 'done', percent: 100 });
     return docRef.id;

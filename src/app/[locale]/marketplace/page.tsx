@@ -1,14 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
-import { formatKrw, getProductPriceKrw } from '@/lib/settlementService';
+import { useLocale, useTranslations } from 'next-intl';
+import { formatKrwWithUsdHint, getProductPriceKrw } from '@/lib/settlementService';
 import Link from 'next/link';
 import { DENTAL_CATEGORIES, DentalCategory } from '@/types';
 import { useAuth } from '@/lib/AuthContext';
 import { upvoteRequest } from '@/lib/marketplaceService';
 
 export default function MarketplacePage() {
+  const locale = useLocale();
   const t = useTranslations('Marketplace');
   const [activeTab, setActiveTab] = useState<'shop' | 'requests'>('shop');
   const [category, setCategory] = useState<DentalCategory | ''>('');
@@ -121,11 +122,13 @@ export default function MarketplacePage() {
                 <div className="p-4">
                   <div className="text-xs text-primary-600 font-medium mb-1">{p.brand}</div>
                   <h3 className="font-semibold text-gray-900 line-clamp-2 mb-2">{p.name}</h3>
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-lg text-teal-700 tabular-nums">
-                      {formatKrw(getProductPriceKrw({ priceKrw: p.priceKrw ?? p.priceCash, priceRab: p.priceRab }))}
+                  <div className="flex justify-between items-center gap-2">
+                    <span className="font-bold text-base text-teal-700 tabular-nums">
+                      {formatKrwWithUsdHint(getProductPriceKrw({ priceKrw: p.priceKrw ?? p.priceCash, priceRab: p.priceRab }), locale)}
                     </span>
-                    <span className="text-xs text-slate-400 font-semibold">VAT 포함</span>
+                    <span className="text-xs text-slate-400 font-semibold shrink-0">
+                      {locale === 'en' ? 'VAT incl.' : 'VAT 포함'}
+                    </span>
                   </div>
                 </div>
               </Link>

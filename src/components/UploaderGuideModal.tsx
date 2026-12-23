@@ -90,7 +90,7 @@ export default function UploaderGuideModal() {
     {
       num: '3',
       title: '내장 편집기 · 임상 영상 업로드',
-      desc: '브라우저 내장 수술 편집기(AI 얼굴 블러·컷편집·음성 더빙)와 모바일 빠른 전송으로 올리고, 최소 10 RAB부터 가격을 설정합니다.',
+      desc: '브라우저 내장 수술 편집기(AI 얼굴 블러·컷편집·음성 더빙)와 모바일 빠른 전송으로 올리고, 최소 ₩1,000부터 원화 시청 단가를 설정합니다.',
       href: !isSignedUp ? '/auth/login' : '/upload',
       status: step3Status,
       icon: Upload,
@@ -98,8 +98,8 @@ export default function UploaderGuideModal() {
     },
     {
       num: '4',
-      title: '70% 수익 출금 · AI 안경 확인',
-      desc: '동료 시청 시 70% 수익이 출금 가능 잔액으로 정산됩니다. (충전 RAB는 시청 전용 · 출금 불가)',
+      title: '순매출 70% 원화 정산 · AI 안경 확인',
+      desc: '동료 결제 시 부가세·PG 수수료 제외 순매출의 70%가 원화(KRW)로 정산됩니다.',
       href: !isSignedUp ? '/auth/login' : '/my',
       status: step4Status,
       icon: LayoutDashboard,
