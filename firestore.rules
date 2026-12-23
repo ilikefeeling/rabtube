@@ -47,23 +47,37 @@ service cloud.firestore {
         || (request.auth != null && (resource.data.userId == request.auth.uid || isAdmin()));
       allow create: if request.auth != null && isApproved()
         && request.resource.data.userId == request.auth.uid
+        && !request.resource.data.keys().hasAny(['reportCount', 'reporters', 'autoHidden', 'qualityVerdict', 'qualityScore', 'qualityCheckedAt'])
+        && request.resource.data.get('views', 0) == 0
+        && request.resource.data.get('likes', []).size() == 0
         && (!request.resource.data.keys().hasAny(['priceKrw'])
             || (request.resource.data.priceKrw is number && request.resource.data.priceKrw >= 1000 && request.resource.data.priceKrw <= 200000))
         && (!request.resource.data.keys().hasAny(['price'])
             || (request.resource.data.price is number && request.resource.data.price >= 0 && request.resource.data.price <= 200000))
         && (request.resource.data.get('storageProvider', '') != 'r2'
-            || request.resource.data.get('storageKey', '').matches('^videos/' + request.auth.uid + '/[^.\\\\].*$'));
+            || request.resource.data.get('storageKey', '').matches('^videos/' + request.auth.uid + '/[^./\\\\][^/\\\\]*$'));
       allow update: if request.auth != null && (
-        (
-          resource.data.userId == request.auth.uid
+        isAdmin()
+        || (
+          isApproved()
+          && resource.data.userId == request.auth.uid
           && request.resource.data.userId == resource.data.userId
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'reportCount', 'reporters', 'autoHidden',
+            'qualityVerdict', 'qualityScore', 'qualityCheckedAt',
+            'views', 'completions', 'likes'
+          ])
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['visibility'])
+            || (resource.data.get('autoHidden', false) != true && resource.data.get('qualityVerdict', '') != 'fail')
+          )
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['priceKrw'])
               || (request.resource.data.priceKrw is number && request.resource.data.priceKrw >= 1000 && request.resource.data.priceKrw <= 200000))
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['price'])
               || (request.resource.data.price is number && request.resource.data.price >= 0 && request.resource.data.price <= 200000))
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['storageKey', 'storageProvider'])
               || request.resource.data.get('storageProvider', '') != 'r2'
-              || request.resource.data.get('storageKey', '').matches('^videos/' + request.auth.uid + '/[^.\\\\].*$'))
+              || request.resource.data.get('storageKey', '').matches('^videos/' + request.auth.uid + '/[^./\\\\][^/\\\\]*$'))
         )
         || (
           isApproved()
@@ -80,6 +94,11 @@ service cloud.firestore {
       );
       allow delete: if request.auth != null
         && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // ── PG 거래 ID 전역 리플레이 방지 락 (서버 Admin SDK 전용) ──
+    match /payment_provider_txs/{txLockId} {
+      allow read, write: if false;
     }
 
     // ── @deprecated 구 RAB 원장 컬렉션 (읽기 전용 보관 · 신규 쓰기 전면 차단) ──

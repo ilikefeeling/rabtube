@@ -43,8 +43,23 @@ export async function fulfillKrwPayment(input: FulfillPaymentInput): Promise<{
     }
 
     const expectedGross = Number(pay.grossKrw || 0);
-    if (input.paidAmountKrw && Math.round(input.paidAmountKrw) !== expectedGross) {
+    if (
+      typeof input.paidAmountKrw === 'number' &&
+      Math.round(input.paidAmountKrw) !== expectedGross
+    ) {
       throw new Error(`결제 금액 불일치 (주문 ₩${expectedGross.toLocaleString()} / 승인 ₩${Math.round(input.paidAmountKrw).toLocaleString()})`);
+    }
+
+    // 전역 PG 거래 ID 고유 락: 동일 거래 ID로 타 주문 중복 이행(리플레이) 원천 차단
+    const safeTxId = String(input.providerTxId || '').replace(/[^A-Za-z0-9_-]/g, '_');
+    if (!safeTxId) {
+      throw new Error('유효한 결제 거래 ID(providerTxId)가 필요합니다.');
+    }
+    const providerKey = String(pay.provider || 'stripe');
+    const txLockRef = adminDb.collection('payment_provider_txs').doc(`${providerKey}_${safeTxId}`);
+    const txLockSnap = await tx.get(txLockRef);
+    if (txLockSnap.exists && txLockSnap.data()?.orderId !== input.orderId) {
+      throw new Error('이미 다른 주문에 사용된 결제 거래 ID입니다.');
     }
 
     const now = new Date();
@@ -105,6 +120,17 @@ export async function fulfillKrwPayment(input: FulfillPaymentInput): Promise<{
         status: 'PENDING',
         createdAt: now,
         updatedAt: now,
+      });
+    }
+
+    if (!txLockSnap.exists) {
+      tx.set(txLockRef, {
+        orderId: input.orderId,
+        provider: providerKey,
+        providerTxId: input.providerTxId,
+        userId,
+        grossKrw: expectedGross,
+        createdAt: now,
       });
     }
 

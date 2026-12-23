@@ -38,12 +38,21 @@ export const onVideoUploaded = functions
     const filePath = object.name ?? '';
     const contentType = object.contentType ?? '';
 
-    // videos/ 경로의 영상 파일만 처리
-    if (!filePath.startsWith('videos/') || !contentType.startsWith('video/')) return;
+    // videos/{uid}/{fileName} 경로의 영상 파일만 처리
+    const pathMatch = /^videos\/([^/]+)\/[^/]+$/.exec(filePath);
+    if (!pathMatch || !contentType.startsWith('video/')) return;
+    const uploaderUid = pathMatch[1];
 
-    const caseId = object.metadata?.caseId;
-    if (!caseId) {
-      console.warn(`[QualityCheck] caseId not found in metadata: ${filePath}`);
+    const caseId = String(object.metadata?.caseId || '').trim();
+    if (!caseId || !/^[A-Za-z0-9_-]{1,128}$/.test(caseId)) {
+      console.warn(`[QualityCheck] Valid caseId not found in metadata: ${filePath}`);
+      return;
+    }
+
+    // 소유권 검증: 업로드한 사용자(videos/{uid})가 실제 cases/{caseId}의 소유자인지 확인
+    const caseSnap = await db.collection('cases').doc(caseId).get();
+    if (!caseSnap.exists || caseSnap.data()?.userId !== uploaderUid) {
+      console.warn(`[QualityCheck] Ownership mismatch: uploader=${uploaderUid}, caseId=${caseId}`);
       return;
     }
 
@@ -51,7 +60,7 @@ export const onVideoUploaded = functions
 
     try {
       // 클라이언트에서 썸네일·길이를 이미 생성하므로 전체 파일 다운로드(OOM 위험) 생략
-      const quality = await runQualityCheck(caseId, filePath, object.metadata?.userId ?? '');
+      const quality = await runQualityCheck(caseId, filePath, uploaderUid);
       const verdict = quality?.verdict ?? 'review';
 
       await db.collection('cases').doc(caseId).update({

@@ -5,7 +5,7 @@
  * - 자동 안전 폴백: R2 환경변수가 미설정인 환경에서는 기존 Firebase Storage로 투명 폴백
  */
 
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytesResumable } from 'firebase/storage';
 import { storage } from './firebase';
 import type { CaseVideo, VideoStorageProvider } from '@/types';
 
@@ -69,10 +69,11 @@ function uploadFileViaFirebase(
       },
       (error) => reject(error),
       async () => {
-        const videoUrl = await getDownloadURL(task.snapshot.ref);
+        // 영구 공개 다운로드 토큰(getDownloadURL)을 Firestore에 저장하지 않고,
+        // 재생 시 /api/video/play-url에서 권한·결제 검증 후 15분 단기 Signed URL 발급
         resolve({
           provider: 'firebase',
-          videoUrl,
+          videoUrl: `firebase://${path}`,
           storageKey: path,
         });
       }
@@ -163,7 +164,9 @@ export async function resolveDraftVideoUrl(
   storageProvider: VideoStorageProvider,
   idToken?: string
 ): Promise<string> {
-  if (storageProvider !== 'r2') return fallbackUrl;
+  if (storageProvider !== 'r2' && !fallbackUrl.startsWith('firebase://')) {
+    return fallbackUrl;
+  }
   const res = await fetch('/api/video/play-url', {
     method: 'POST',
     headers: {
@@ -182,17 +185,12 @@ export async function resolveDraftVideoUrl(
 
 /**
  * 케이스 영상의 실제 재생 URL을 해석합니다.
- * - R2 저장 영상: /api/video/play-url에서 15분 단기 만료 Signed URL 발급
- * - 기존 Firebase 영상: 저장된 videoUrl 그대로 반환
+ * - R2 및 Firebase Storage 모두 /api/video/play-url에서 인증·결제 검증 후 15분 단기 Signed URL 발급
  */
 export async function resolvePlayableVideoUrl(
   video: CaseVideo,
   idToken?: string
 ): Promise<string> {
-  if (video.storageProvider !== 'r2' || !video.storageKey) {
-    return video.videoUrl;
-  }
-
   const res = await fetch('/api/video/play-url', {
     method: 'POST',
     headers: {

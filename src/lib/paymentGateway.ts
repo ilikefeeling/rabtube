@@ -154,13 +154,23 @@ export class PortOneAdapter implements PaymentGatewayAdapter {
   }
 
   async confirmPayment(params: ConfirmPaymentParams): Promise<ConfirmPaymentResult> {
-    const txId = params.providerTxId || params.orderId;
+    // 포트원 V2는 주문번호(orderId)를 paymentId로 직접 조회해 타 주문 거래 재사용(리플레이)을 차단
+    const txId = params.orderId;
+    if (params.providerTxId && params.providerTxId !== params.orderId) {
+      throw new Error('포트원 결제 ID가 주문번호와 일치하지 않습니다.');
+    }
     const res = await fetch(`https://api.portone.io/payments/${encodeURIComponent(txId)}`, {
       headers: { Authorization: `PortOne ${this.apiSecret}` },
     });
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data?.message || '포트원 결제 조회 실패');
+    }
+    if (String(data?.id || '') !== params.orderId) {
+      throw new Error('포트원 결제 주문번호 불일치');
+    }
+    if (data?.currency && String(data.currency).toUpperCase() !== 'KRW') {
+      throw new Error('원화(KRW) 결제가 아닙니다.');
     }
     const paidAmt = Number(data?.amount?.total ?? 0);
     if (paidAmt !== params.expectedGrossKrw) {
@@ -258,6 +268,12 @@ export class StripeKrwAdapter implements PaymentGatewayAdapter {
     const session = await this.stripe.checkout.sessions.retrieve(params.providerTxId, {
       expand: ['payment_intent.latest_charge'],
     });
+    if (session.metadata?.type !== 'krw_direct_payment' || session.metadata?.orderId !== params.orderId) {
+      throw new Error('Stripe 결제 세션의 주문번호가 일치하지 않습니다.');
+    }
+    if ((session.currency || '').toLowerCase() !== 'krw') {
+      throw new Error('원화(KRW) 결제가 아닙니다.');
+    }
     const paidAmt = Number(session.amount_total ?? 0);
     if (paidAmt !== params.expectedGrossKrw) {
       throw new Error(`결제 금액 불일치 (요청 ₩${params.expectedGrossKrw}, 결제 ₩${paidAmt})`);

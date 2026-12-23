@@ -380,7 +380,7 @@ export async function uploadCaseVideo(
   }
 }
 
-export function updateCaseVideo(
+export async function updateCaseVideo(
   caseId: string,
   userId: string,
   metadata: Partial<Omit<CaseVideo, 'id' | 'userId' | 'userProfile' | 'videoUrl' | 'thumbnailUrl' | 'duration' | 'views' | 'likes' | 'createdAt' | 'updatedAt'>> & { duration?: number },
@@ -389,70 +389,52 @@ export function updateCaseVideo(
   thumbnailFile: File | Blob | null,
   onProgress: (p: UploadProgress) => void
 ): Promise<void> {
-  return new Promise(async (resolve, reject) => {
-    try {
-      if (file) {
-        const ext = file.name.split('.').pop()?.toLowerCase();
-        const path = `videos/${userId}/${Date.now()}.${ext}`;
-        const storageRef = ref(storage, path);
-        let contentType = file.type || 'video/mp4';
-        if (ext === 'mov' || contentType === 'video/quicktime') {
-          contentType = 'video/mp4';
+  try {
+    const docData: any = { ...metadata, updatedAt: serverTimestamp() };
+
+    if (file) {
+      onProgress({ phase: 'uploading', percent: 0 });
+      const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+      const uploaded = await uploadVideoToBestStorage({
+        file,
+        userId,
+        idToken,
+        onPercent: (pct) => onProgress({ phase: 'uploading', percent: pct }),
+      });
+
+      onProgress({ phase: 'processing', percent: 100 });
+      docData.videoUrl = uploaded.videoUrl;
+      docData.storageProvider = uploaded.provider;
+      docData.storageKey = uploaded.storageKey;
+
+      if (oldVideoUrl && !oldVideoUrl.startsWith('r2://')) {
+        try {
+          const oldPath = oldVideoUrl.startsWith('firebase://')
+            ? oldVideoUrl.slice('firebase://'.length)
+            : oldVideoUrl;
+          await deleteObject(ref(storage, oldPath));
+        } catch {
+          // 기존 파일 정리 실패는 게시 차단 사유 아님
         }
-        
-        const task = uploadBytesResumable(storageRef, file, { contentType });
-        
-        task.on(
-          'state_changed',
-          snapshot => {
-            const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-            onProgress({ phase: 'uploading', percent: pct });
-          },
-          error => {
-            onProgress({ phase: 'error', percent: 0, error: error.message });
-            reject(error);
-          },
-          async () => {
-            onProgress({ phase: 'processing', percent: 100 });
-            const videoUrl = await getDownloadURL(task.snapshot.ref);
-            
-            if (oldVideoUrl) {
-              try { await deleteObject(ref(storage, oldVideoUrl)); } catch(e) {}
-            }
-            
-            const docData: any = { ...metadata, videoUrl, updatedAt: serverTimestamp() };
-            if (thumbnailFile) {
-              const thumbExt = thumbnailFile instanceof File ? thumbnailFile.name.split('.').pop()?.toLowerCase() || 'jpg' : 'jpg';
-              const thumbRef = ref(storage, `thumbnails/${userId}/${Date.now()}_thumb.${thumbExt}`);
-              await uploadBytes(thumbRef, thumbnailFile, { contentType: thumbnailFile.type || 'image/jpeg' });
-              docData.thumbnailUrl = await getDownloadURL(thumbRef);
-            }
-            if (docData.clinical === undefined) delete docData.clinical;
-            
-            await updateDoc(doc(db, COLLECTIONS.CASES, caseId), docData);
-            onProgress({ phase: 'done', percent: 100 });
-            resolve();
-          }
-        );
-      } else {
-        onProgress({ phase: 'processing', percent: 50 });
-        const docData: any = { ...metadata, updatedAt: serverTimestamp() };
-        if (thumbnailFile) {
-          const thumbExt = thumbnailFile instanceof File ? thumbnailFile.name.split('.').pop()?.toLowerCase() || 'jpg' : 'jpg';
-          const thumbRef = ref(storage, `thumbnails/${userId}/${Date.now()}_thumb.${thumbExt}`);
-          await uploadBytes(thumbRef, thumbnailFile, { contentType: thumbnailFile.type || 'image/jpeg' });
-          docData.thumbnailUrl = await getDownloadURL(thumbRef);
-        }
-        if (docData.clinical === undefined) delete docData.clinical;
-        await updateDoc(doc(db, COLLECTIONS.CASES, caseId), docData);
-        onProgress({ phase: 'done', percent: 100 });
-        resolve();
       }
-    } catch (e: any) {
-      onProgress({ phase: 'error', percent: 0, error: e.message });
-      reject(e);
+    } else {
+      onProgress({ phase: 'processing', percent: 50 });
     }
-  });
+
+    if (thumbnailFile) {
+      const thumbExt = thumbnailFile instanceof File ? thumbnailFile.name.split('.').pop()?.toLowerCase() || 'jpg' : 'jpg';
+      const thumbRef = ref(storage, `thumbnails/${userId}/${Date.now()}_thumb.${thumbExt}`);
+      await uploadBytes(thumbRef, thumbnailFile, { contentType: thumbnailFile.type || 'image/jpeg' });
+      docData.thumbnailUrl = await getDownloadURL(thumbRef);
+    }
+    if (docData.clinical === undefined) delete docData.clinical;
+
+    await updateDoc(doc(db, COLLECTIONS.CASES, caseId), docData);
+    onProgress({ phase: 'done', percent: 100 });
+  } catch (e: any) {
+    onProgress({ phase: 'error', percent: 0, error: e?.message || '수정 실패' });
+    throw e;
+  }
 }
 
 export async function quickUpdateCase(

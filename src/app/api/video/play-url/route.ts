@@ -9,8 +9,19 @@ export const dynamic = 'force-dynamic';
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
+import { adminAuth, adminDb, adminStorage } from '@/lib/firebaseAdmin';
 import { createR2PresignedPlayUrl, isR2Configured } from '@/lib/r2Server';
+import { formatKrw, getCasePriceKrw } from '@/lib/settlementService';
+
+async function createFirebaseSignedPlayUrl(storageKey: string, expiresInSec = 900): Promise<string> {
+  const bucket = adminStorage.bucket();
+  const [signedUrl] = await bucket.file(storageKey).getSignedUrl({
+    version: 'v4',
+    action: 'read',
+    expires: Date.now() + expiresInSec * 1000,
+  });
+  return signedUrl;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -50,6 +61,18 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: '48시간 보관 기간이 만료된 초안입니다.' }, { status: 410 });
       }
       if (draftData.storageProvider !== 'r2' || !draftData.storageKey) {
+        const fbKey =
+          draftData.storageKey ||
+          (typeof draftData.videoUrl === 'string' && draftData.videoUrl.startsWith('firebase://')
+            ? draftData.videoUrl.slice('firebase://'.length)
+            : '');
+        if (fbKey) {
+          if (fbKey.includes('..') || fbKey.includes('\\') || !fbKey.startsWith(`drafts/${draftData.userId}/`)) {
+            return NextResponse.json({ error: '유효하지 않은 초안 storageKey입니다.' }, { status: 403 });
+          }
+          const playUrl = await createFirebaseSignedPlayUrl(fbKey, 900);
+          return NextResponse.json({ provider: 'firebase', playUrl, expiresInSec: 900 });
+        }
         return NextResponse.json({ provider: 'firebase', playUrl: draftData.videoUrl || '' });
       }
       const draftKey = String(draftData.storageKey);
@@ -75,14 +98,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '케이스를 찾을 수 없습니다.' }, { status: 404 });
     }
     const caseData = caseSnap.data()!;
-    const effectivePrice = Math.max(10, Number(caseData.price || 0));
+    const priceKrw = getCasePriceKrw({ priceKrw: caseData.priceKrw, price: caseData.price });
 
-    // 모든 임상 영상은 RAB 보유·승인 치과의사 전용 (본인·관리자 외 열람권 필수)
+    // 모든 임상 영상은 면허 승인 치과의사 전용 (본인·관리자 외 원화 결제 열람권 필수)
     {
       const authHeader = req.headers.get('authorization') || '';
       const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
       if (!token) {
-        return NextResponse.json({ error: 'RAB 보유 치과의사 로그인 후 시청할 수 있습니다.' }, { status: 401 });
+        return NextResponse.json({ error: '치과의사 면허 인증 로그인 후 시청할 수 있습니다.' }, { status: 401 });
       }
       const decoded = await adminAuth.verifyIdToken(token);
       const isOwner = caseData.userId === decoded.uid;
@@ -97,19 +120,35 @@ export async function POST(req: NextRequest) {
       if (!isApproved && !isOwner && !isAdmin) {
         return NextResponse.json({ error: '치과의사 면허 승인 회원만 시청할 수 있습니다.' }, { status: 403 });
       }
-      if (effectivePrice > 0 && !isOwner && !isAdmin) {
+      if (!isOwner && !isAdmin) {
         const unlockSnap = await adminDb.collection('video_unlocks').doc(`${decoded.uid}_${caseId}`).get();
         if (!unlockSnap.exists) {
           return NextResponse.json(
-            { error: `영상 시청에는 최소 ${effectivePrice} RAB 결제가 필요합니다.`, code: 'PAYMENT_REQUIRED' },
+            { error: `영상 시청에는 ${formatKrw(priceKrw)} 원화 결제가 필요합니다.`, code: 'PAYMENT_REQUIRED', priceKrw },
             { status: 402 }
           );
         }
       }
     }
 
-    // 기존 Firebase Storage 저장 영상은 하위 호환 반환 (권한 검증 통과 후)
+    // Firebase Storage 저장 영상: storageKey(또는 firebase://) 기반 15분 단기 V4 Signed URL 발급
     if (caseData.storageProvider !== 'r2' || !caseData.storageKey) {
+      const fbKey =
+        caseData.storageKey ||
+        (typeof caseData.videoUrl === 'string' && caseData.videoUrl.startsWith('firebase://')
+          ? caseData.videoUrl.slice('firebase://'.length)
+          : '');
+      if (fbKey) {
+        if (fbKey.includes('..') || fbKey.includes('\\') || !fbKey.startsWith(`videos/${caseData.userId}/`)) {
+          return NextResponse.json({ error: '유효하지 않은 영상 storageKey입니다.' }, { status: 403 });
+        }
+        const playUrl = await createFirebaseSignedPlayUrl(fbKey, 900);
+        return NextResponse.json({
+          provider: 'firebase',
+          playUrl,
+          expiresInSec: 900,
+        });
+      }
       return NextResponse.json({
         provider: 'firebase',
         playUrl: caseData.videoUrl || '',

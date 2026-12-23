@@ -48,11 +48,19 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const storedProviderTxId = pay.providerTxId ? String(pay.providerTxId).trim() : undefined;
+    if (storedProviderTxId && providerTxId && providerTxId !== storedProviderTxId) {
+      return NextResponse.json(
+        { error: '결제 거래 식별자(providerTxId)가 주문 정보와 일치하지 않습니다.' },
+        { status: 400 }
+      );
+    }
+
     const gateway = getActivePaymentGateway(pay.provider as PaymentProvider);
     const verified = await gateway.confirmPayment({
       orderId,
       paymentKey,
-      providerTxId: providerTxId || pay.providerTxId || undefined,
+      providerTxId: storedProviderTxId || providerTxId || undefined,
       expectedGrossKrw: Number(pay.grossKrw || 0),
     });
 
