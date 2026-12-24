@@ -58,7 +58,7 @@ export default function TermsPage() {
                 <ul className="list-disc pl-5 space-y-1">
                   <li><strong>면허 인증 치과의사(dentist_verified)</strong>: 치과의사 면허 인증을 완료한 정회원으로, 전체 임상 영상 유료 열람, 임상 영상 업로드·판매, 원화(KRW) 70% 정산 및 마켓플레이스 이용이 가능합니다.</li>
                   <li><strong>치대·치전원 학생(student_verified)</strong>: 전국 11개 치과대학·치의학전문대학원 공식 이메일(.ac.kr) 자동 인증 또는 해외 치대 재학증명서 수동 검토를 완료한 재학생 회원입니다. 전체 임상 영상을 동일한 원화(KRW) 건당 결제로 열람할 수 있으며(동적 STUDENT 워터마크 적용), 영상 업로드·판매·원화 정산·마켓플레이스 이용은 서버 및 클라이언트 레벨에서 전면 제한됩니다.</li>
-                  <li><strong>연 1회 재인증 및 무보관 원칙</strong>: 학생 인증의 유효기간은 인증일로부터 1년이며, 만료 시 학생 열람 권한이 자동 비활성화되어 재인증(또는 면허 취득 시 치과의사 전환)이 필요합니다. 치과의사 면허증 사본 및 예외 학생 재학증명서 원본 파일은 검토 완료 즉시 서버에서 자동 파기됩니다.</li>
+                  <li><strong>연 1회 재인증 및 무보관(Zero-Storage) 원칙</strong>: 학생 인증의 유효기간은 인증일로부터 1년이며, 만료 시 학생 열람 권한이 자동 비활성화되어 재인증(또는 면허 취득 시 치과의사 전환)이 필요합니다. 현재 베타 단계에서는 마스킹된 면허증·재학증명서 사본을 검토 완료 즉시 서버에서 자동 파기하며, 정식 서비스 전환 시 보건복지부 면허 조회 등 공공 API 기반 실시간 무보관(Zero-Storage) 검증 체계로 고도화할 예정입니다.</li>
                 </ul>
               </section>
 
@@ -110,7 +110,7 @@ export default function TermsPage() {
               <section className="space-y-2">
                 <h2 className="text-base font-bold text-[#0F172A]">2. Eligibility, Two-Tier RBAC &amp; Verification</h2>
                 <p>
-                  RabTube enforces strict two-tier role-based access control: (1) <strong>Verified Dentists (dentist_verified)</strong> may view all cases, upload, monetize with 70% KRW net-sales settlement, and use the marketplace; (2) <strong>Verified Dental Students (student_verified)</strong> verified via official dental school email (.ac.kr) or manual overseas enrollment review may purchase and view clinical cases in KRW with a dynamic STUDENT watermark, and are blocked from uploading, selling, settlement, and marketplace features. Student status expires after 1 year and requires annual re-verification. All submitted license scans and student certificates are automatically purged immediately upon review completion.
+                  RabTube enforces strict two-tier role-based access control: (1) <strong>Verified Dentists (dentist_verified)</strong> may view all cases, upload, monetize with 70% KRW net-sales settlement, and use the marketplace; (2) <strong>Verified Dental Students (student_verified)</strong> verified via official dental school email (.ac.kr) or manual overseas enrollment review may purchase and view clinical cases in KRW with a dynamic STUDENT watermark, and are blocked from uploading, selling, settlement, and marketplace features. Student status expires after 1 year and requires annual re-verification. All submitted license scans and student certificates are automatically purged immediately upon review completion, with a roadmap to real-time Zero-Storage public license API verification at full commercial launch.
                 </p>
               </section>
               <section className="space-y-2">

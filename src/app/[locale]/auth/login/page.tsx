@@ -3,15 +3,32 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { useLocale } from 'next-intl';
+import { ArrowLeft, ArrowRight, CheckCircle2, GraduationCap, ShieldCheck, Stethoscope } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 
 function LoginContent() {
   const searchParams = useSearchParams();
+  const locale = useLocale();
+  const isEn = locale === 'en';
   const error = searchParams.get('error');
-  const { user, profile } = useAuth();
+  const { user, profile, isStudent } = useAuth();
 
   const getErrorMessage = (errorCode: string) => {
+    if (isEn) {
+      switch (errorCode) {
+        case 'kakao_login_failed':
+          return 'Kakao sign-in failed.';
+        case 'kakao_token_error':
+          return 'Could not obtain Kakao authentication token.';
+        case 'kakao_profile_error':
+          return 'Could not retrieve Kakao profile information.';
+        case 'server_error':
+          return 'A server error occurred while signing in.';
+        default:
+          return 'An error occurred during sign-in.';
+      }
+    }
     switch (errorCode) {
       case 'kakao_login_failed':
         return '카카오 로그인에 실패했습니다.';
@@ -29,27 +46,25 @@ function LoginContent() {
   return (
     <div className="min-h-[calc(100vh-56px)] bg-[#EDF2F7] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md space-y-4">
-        {/* Top quick breadcrumb / back link */}
         <div className="flex items-center justify-between text-xs font-semibold text-[#516178]">
           <Link
-            href="/"
+            href={`/${locale}`}
             className="inline-flex items-center gap-1.5 hover:text-[#0B1F3A] transition-colors"
           >
             <ArrowLeft size={14} aria-hidden="true" />
-            <span>피드로 돌아가기</span>
+            <span>{isEn ? 'Back to Feed' : '피드로 돌아가기'}</span>
           </Link>
           <Link
-            href="/about"
+            href={`/${locale}/about`}
             className="hover:text-[#0B1F3A] transition-colors"
           >
-            서비스 소개
+            {isEn ? 'About RabTube' : '서비스 소개'}
           </Link>
         </div>
 
-        {/* Main Login Card (Consistent 2px Bordered Clinical Surface) */}
         <div className="bg-white rounded-2xl border-2 border-[#94A3B8] shadow-[0_2px_8px_rgba(11,31,58,0.06)] p-7 sm:p-8 space-y-6">
           <div className="text-center space-y-2">
-            <Link href="/" className="inline-flex items-center gap-2">
+            <Link href={`/${locale}`} className="inline-flex items-center gap-2">
               <div className="w-8 h-8 bg-[#0B1F3A] rounded-lg flex items-center justify-center relative">
                 <span className="text-white font-extrabold text-base leading-none">R</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-teal-400 absolute -top-0.5 -right-0.5 ring-2 ring-white" />
@@ -59,12 +74,22 @@ function LoginContent() {
               </span>
             </Link>
             <h1 className="text-xl sm:text-2xl font-extrabold text-[#0B1F3A] pt-1">
-              {user ? '이미 로그인되어 있습니다' : '시작하기'}
+              {user
+                ? isEn
+                  ? 'Already Signed In'
+                  : '이미 로그인되어 있습니다'
+                : isEn
+                  ? 'Get Started'
+                  : '시작하기'}
             </h1>
             <p className="text-xs sm:text-sm text-[#516178] leading-relaxed">
               {user
-                ? `${profile?.name || '회원'}님으로 접속 중입니다.`
-                : 'RabTube는 치과의사 면허 인증 후 이용 가능한 폐쇄형 임상 영상 플랫폼입니다.'}
+                ? isEn
+                  ? `Signed in as ${profile?.name || 'Member'}.`
+                  : `${profile?.name || '회원'}님으로 접속 중입니다.`
+                : isEn
+                  ? 'RabTube is a closed clinical dental platform for verified licensed dentists and dental school students.'
+                  : 'RabTube는 치과의사 면허 인증 및 치대·치전원 학생 인증으로 이용하는 2단계 폐쇄형 임상 영상 플랫폼입니다.'}
             </p>
           </div>
 
@@ -72,20 +97,26 @@ function LoginContent() {
             <div className="space-y-2.5">
               <div className="rounded-xl bg-teal-50 border border-teal-200 p-4 flex items-center gap-2.5 text-xs font-semibold text-teal-800">
                 <CheckCircle2 size={17} className="text-teal-700 shrink-0" aria-hidden="true" />
-                <span>바로 크리에이터 스튜디오나 피드로 이동하실 수 있습니다.</span>
+                <span>
+                  {isEn
+                    ? 'You can continue directly to the clinical feed.'
+                    : '바로 피드 또는 스튜디오로 이동하실 수 있습니다.'}
+                </span>
               </div>
-              <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <div className={`grid ${isStudent ? 'grid-cols-1' : 'grid-cols-2'} gap-2.5 pt-1`}>
+                {!isStudent && (
+                  <Link
+                    href={`/${locale}/my`}
+                    className="py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#132E52] text-white text-xs sm:text-sm font-bold text-center transition-colors"
+                  >
+                    {isEn ? 'Creator Studio' : '크리에이터 스튜디오'}
+                  </Link>
+                )}
                 <Link
-                  href="/my"
-                  className="py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#132E52] text-white text-xs sm:text-sm font-bold text-center transition-colors"
-                >
-                  크리에이터 스튜디오
-                </Link>
-                <Link
-                  href="/"
+                  href={`/${locale}`}
                   className="py-2.5 rounded-xl bg-white hover:bg-[#F7F9FB] border border-[#CBD5E1] text-[#0B1F3A] text-xs sm:text-sm font-bold text-center transition-colors"
                 >
-                  피드 둘러보기
+                  {isEn ? 'Browse Feed' : '피드 둘러보기'}
                 </Link>
               </div>
             </div>
@@ -106,7 +137,9 @@ function LoginContent() {
                       fill="#000000"
                     />
                   </svg>
-                  <span>카카오로 3초 만에 시작하기</span>
+                  <span>
+                    {isEn ? 'Continue with Kakao (3 sec)' : '카카오로 3초 만에 시작하기'}
+                  </span>
                 </button>
 
                 {error && (
@@ -116,48 +149,61 @@ function LoginContent() {
                 )}
               </div>
 
-              {/* 3-Step Next Journey Preview */}
-              <div className="rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] p-4 space-y-2.5">
+              {/* 2-Track Verification Guide (Dentist vs Dental Student) */}
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] p-4 space-y-3">
                 <p className="text-xs font-bold text-[#0B1F3A] inline-flex items-center gap-1.5">
                   <ShieldCheck size={14} className="text-teal-700" aria-hidden="true" />
-                  <span>가입 후 진행 순서</span>
+                  <span>
+                    {isEn
+                      ? 'Two Verification Tracks Available After Sign-In'
+                      : '로그인 후 2가지 인증 트랙 중 선택'}
+                  </span>
                 </p>
-                <ol className="space-y-1.5 text-xs text-[#516178]">
-                  <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-md bg-[#0B1F3A] text-white font-bold text-[11px] inline-flex items-center justify-center shrink-0">
-                      1
-                    </span>
-                    <span className="font-semibold text-[#0B1F3A]">카카오 3초 간편가입</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-md bg-white border border-[#CBD5E1] text-[#516178] font-bold text-[11px] inline-flex items-center justify-center shrink-0">
-                      2
-                    </span>
-                    <span>치과의사 면허 인증 (정회원 승인)</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-md bg-white border border-[#CBD5E1] text-[#516178] font-bold text-[11px] inline-flex items-center justify-center shrink-0">
-                      3
-                    </span>
-                    <span>임상 영상 무료 업로드 (₩0) · 순매출 70% 원화 정산</span>
-                  </li>
-                </ol>
+
+                <div className="grid grid-cols-1 gap-2 text-xs">
+                  <div className="rounded-lg bg-white border border-slate-200 p-2.5 flex items-start gap-2.5">
+                    <Stethoscope size={15} className="text-[#0B1F3A] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <p className="font-bold text-[#0B1F3A]">
+                        {isEn ? 'Licensed Dentist (dentist_verified)' : '치과의사 면허 인증 (정회원)'}
+                      </p>
+                      <p className="text-[11px] text-[#516178] mt-0.5">
+                        {isEn
+                          ? 'Full viewing, ₩0 upload, 70% KRW net-sales settlement & marketplace'
+                          : '전체 열람 · ₩0 무료 업로드 · 순매출 70% 원화 정산 · 마켓플레이스'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg bg-teal-50/60 border border-teal-200 p-2.5 flex items-start gap-2.5">
+                    <GraduationCap size={15} className="text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <p className="font-bold text-teal-900">
+                        {isEn ? 'Dental School Student (student_verified)' : '치대·치전원 학생 인증 (.ac.kr 자동)'}
+                      </p>
+                      <p className="text-[11px] text-teal-800 mt-0.5">
+                        {isEn
+                          ? 'Instant .ac.kr verification · Pay-per-case KRW viewing (annual renewal; upload/settlement blocked)'
+                          : '11개 치대 .ac.kr 자동 인증 · 유료 영상 시청 가능 (연 1회 재인증 · 업로드/정산 제한)'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              {/* Quiet escape links */}
               <div className="pt-2 border-t border-[#E5EAF0] flex items-center justify-between text-xs">
                 <Link
-                  href="/"
+                  href={`/${locale}`}
                   className="text-[#516178] hover:text-[#0B1F3A] font-semibold inline-flex items-center gap-1 transition-colors"
                 >
-                  <span>로그인 없이 피드 둘러보기</span>
+                  <span>{isEn ? 'Browse without sign-in' : '로그인 없이 피드 둘러보기'}</span>
                   <ArrowRight size={13} aria-hidden="true" />
                 </Link>
                 <Link
-                  href="/about"
+                  href={`/${locale}/about`}
                   className="text-teal-700 hover:text-teal-800 font-semibold transition-colors"
                 >
-                  자세히 보기
+                  {isEn ? 'Learn More' : '자세히 보기'}
                 </Link>
               </div>
             </>

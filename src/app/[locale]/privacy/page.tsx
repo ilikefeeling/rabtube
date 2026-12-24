@@ -56,7 +56,7 @@ export default function PrivacyPage() {
               <section className="space-y-2">
                 <h2 className="text-base font-bold text-[#0F172A]">3. 개인정보의 보유 및 이용 기간</h2>
                 <ul className="list-disc pl-5 space-y-1">
-                  <li><strong>치과의사 면허증 사본 및 학생 재학증명서 사본 파일</strong>: 승인 또는 반려 처리 완료 즉시 서버에서 자동 파기 (무보관 원칙)</li>
+                  <li><strong>치과의사 면허증 사본 및 학생 재학증명서 사본 파일</strong>: 승인 또는 반려 처리 완료 즉시 서버에서 자동 파기 (무보관 원칙 · 정식 서비스 전환 시 공공 API 실시간 Zero-Storage 검증 체계로 고도화 예정)</li>
                   <li><strong>학생 인증 유효 정보</strong>: 인증일로부터 1년간 유지 후 만료 시 권한 자동 비활성화 (연 1회 재인증)</li>
                   <li><strong>회원 정보</strong>: 회원 탈퇴 시 지체 없이 파기(단, 전자상거래법 등 관계 법령에 따라 보존 의무가 있는 거래 기록은 법정 기간 동안 보관)</li>
                   <li><strong>사전등록 정보</strong>: 오픈 초대 및 임대 안내 목적 달성 시 또는 동의 철회 요청 시 즉시 파기</li>
@@ -97,7 +97,7 @@ export default function PrivacyPage() {
               <section className="space-y-2">
                 <h2 className="text-base font-bold text-[#0F172A]">2. Purpose &amp; Retention</h2>
                 <p>
-                  Data is used solely for licensed dentist verification, clinical video streaming/settlement, waitlist invitations, and customer support. License scan files are purged automatically upon approval; account data is deleted upon account closure unless retention is required by law.
+                  Data is used solely for licensed dentist and dental student verification, clinical video streaming/settlement, waitlist invitations, and customer support. Submitted license scans and student certificates are purged automatically upon review (with a roadmap to real-time Zero-Storage public license API verification at full launch); account data is deleted upon account closure unless retention is required by law.
                 </p>
               </section>
               <section className="space-y-2 pt-4 border-t border-slate-900/10 text-xs text-slate-500">

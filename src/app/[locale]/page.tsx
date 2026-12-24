@@ -10,7 +10,7 @@ import LandingV3Popup, { V3_POPUP_DISMISS_KEY } from '@/components/LandingV3Popu
 import { getCases, getCaseById } from '@/lib/firebaseService';
 import { useAuth } from '@/lib/AuthContext';
 import type { CaseVideo } from '@/types';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 const CATEGORIES = ['전체', '임플란트', '보철', '치주', '교정', '보존', '소아', '구강외과'] as const;
 
@@ -24,6 +24,8 @@ export default function HomePage() {
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [showV3Popup, setShowV3Popup] = useState(false);
   const t = useTranslations('HomePage');
+  const locale = useLocale();
+  const isEn = locale === 'en';
   const [mounted, setMounted] = useState(false);
 
   const getCatLabel = (key: string) => {
@@ -170,7 +172,11 @@ export default function HomePage() {
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0F766E]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E]" aria-hidden="true" />
-                <span>면허 인증 치과의사 전용 임상 영상 아카이브</span>
+                <span>
+                  {isEn
+                    ? 'Closed Clinical Dental Archive (Verified Dentists & Dental Students)'
+                    : '치과의사 면허·치대생 인증 폐쇄형 임상 영상 아카이브'}
+                </span>
               </div>
               <h1 className="text-lg sm:text-xl font-extrabold tracking-[-0.02em] text-[#0F172A]">
                 {t('banner_title')} <span className="text-[#0F766E]">RabTube</span>
@@ -183,7 +189,7 @@ export default function HomePage() {
                 className="btn-primary inline-flex items-center gap-1.5 !px-4 !py-2.5 text-xs sm:text-sm"
               >
                 <Gift size={15} aria-hidden="true" />
-                <span>AI 안경 무료 임대 지원</span>
+                <span>{isEn ? 'Apply for Free AI Glasses' : 'AI 안경 무료 임대 지원'}</span>
                 <ArrowUpRight size={14} aria-hidden="true" />
               </a>
               <button
