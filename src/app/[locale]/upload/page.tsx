@@ -178,6 +178,7 @@ export default function UploadPage() {
   };
   const [difficulty, setDifficulty] = useState<Difficulty>('중급');
   const [visibility, setVisibility] = useState<Visibility>('회원전용');
+  const [allowStudentAccess, setAllowStudentAccess] = useState<boolean>(false);
   const [priceKrw, setPriceKrw] = useState<number>(KRW_POLICY.DEFAULT_CASE_PRICE_KRW);
   const [consentAgreed, setConsentAgreed] = useState(false);
 
@@ -575,6 +576,7 @@ export default function UploadPage() {
           tags: tags.split(',').map((item) => item.trim()).filter(Boolean),
           difficulty: difficulty as Difficulty,
           visibility: visibility as Visibility,
+          allowStudentAccess,
           price: priceKrw,
           priceKrw,
           duration: Math.max(0, Math.round(videoDurationSec || 0)),
@@ -1972,6 +1974,25 @@ export default function UploadPage() {
                   })}
                 </div>
               </div>
+
+              {/* 치대·치전원 학생 공개 허용 옵션 (기본값 해제) */}
+              <label className="flex items-start gap-3 p-4 rounded-xl border-2 border-slate-200 bg-slate-50/80 hover:border-teal-400 transition-colors cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={allowStudentAccess}
+                  disabled={isUploading || isDone}
+                  onChange={(e) => setAllowStudentAccess(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                />
+                <div className="space-y-1">
+                  <p className="text-sm font-bold text-slate-800">
+                    치대·치전원 학생 공개 허용 (교육용·기초 임상 영상)
+                  </p>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    체크 시 학교 이메일(.ac.kr) 등으로 인증된 치대·치전원 재학생에게도 이 영상이 노출됩니다. 학생도 동일한 원화(KRW) 건당 결제 후 시청하며, 화면에 동적 <code className="font-mono text-[11px] bg-slate-200/70 px-1 rounded">STUDENT</code> 워터마크가 표시됩니다. (기본값: 해제 — 면허 치과의사 전용)
+                  </p>
+                </div>
+              </label>
 
               {/* Price (KRW) Setting with Quick Presets & 70:30 Net-Sales Preview */}
               <div className="space-y-3">

@@ -21,19 +21,25 @@ import { useLocale, useTranslations } from 'next-intl';
 export default function Sidebar() {
   const pathname = usePathname();
   const normalizedPath = pathname.replace(/^\/[a-zA-Z]{2}/, '') || '/';
-  const { profile } = useAuth();
+  const { profile, isStudent } = useAuth();
   const { setIsUploaderGuideOpen } = useUIStore();
   const locale = useLocale();
   const t = useTranslations('Sidebar');
 
-  const navItems = [
-    { href: '/', icon: Home, label: t('feed') },
-    { href: '/about', icon: Info, label: t('about') },
-    { href: '/marketplace', icon: ShoppingBag, label: t('marketplace') },
-    { href: '/my', icon: LayoutDashboard, label: t('my_cases') },
-    { href: '/settlements', icon: Wallet, label: locale === 'en' ? 'Settlements (70%)' : '정산 관리' },
-    { href: '/billing', icon: CreditCard, label: t('billing') },
-  ];
+  const navItems = isStudent
+    ? [
+        { href: '/', icon: Home, label: locale === 'en' ? 'Student Feed' : '교육용 피드' },
+        { href: '/about', icon: Info, label: t('about') },
+        { href: '/billing', icon: CreditCard, label: t('billing') },
+      ]
+    : [
+        { href: '/', icon: Home, label: t('feed') },
+        { href: '/about', icon: Info, label: t('about') },
+        { href: '/marketplace', icon: ShoppingBag, label: t('marketplace') },
+        { href: '/my', icon: LayoutDashboard, label: t('my_cases') },
+        { href: '/settlements', icon: Wallet, label: locale === 'en' ? 'Settlements (70%)' : '정산 관리' },
+        { href: '/billing', icon: CreditCard, label: t('billing') },
+      ];
 
   const isAdminRoute = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/');
   const adminItems =
@@ -81,16 +87,20 @@ export default function Sidebar() {
           );
         })}
 
-        <div className="pt-3 mt-3 border-t border-[#CBD5E1]">
-          <button
-            type="button"
-            onClick={() => setIsUploaderGuideOpen(true)}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border-2 border-[#94A3B8] bg-[#F8FAFC] hover:border-[#0B1F3A] hover:bg-white text-[#0B1F3A] font-bold transition-colors cursor-pointer"
-          >
-            <BookOpen size={18} className="text-teal-700 shrink-0" aria-hidden="true" />
-            <span className="text-[13.5px] tracking-[-0.01em] truncate">업로더 가이드</span>
-          </button>
-        </div>
+        {!isStudent && (
+          <div className="pt-3 mt-3 border-t border-[#CBD5E1]">
+            <button
+              type="button"
+              onClick={() => setIsUploaderGuideOpen(true)}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border-2 border-[#94A3B8] bg-[#F8FAFC] hover:border-[#0B1F3A] hover:bg-white text-[#0B1F3A] font-bold transition-colors cursor-pointer"
+            >
+              <BookOpen size={18} className="text-teal-700 shrink-0" aria-hidden="true" />
+              <span className="text-[13.5px] tracking-[-0.01em] truncate">
+                {locale === 'en' ? 'Uploader Guide' : '업로더 가이드'}
+              </span>
+            </button>
+          </div>
+        )}
 
         {adminItems.length > 0 && (
           <>

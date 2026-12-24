@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
 import { deleteR2Object, isR2Configured } from '@/lib/r2Server';
+import { canUploadCase } from '@/lib/rbac';
 
 export async function POST(req: NextRequest) {
   try {
@@ -33,16 +34,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '유효하지 않은 storageKey입니다.' }, { status: 400 });
     }
 
+    // 치과의사 정회원(dentist_verified) 또는 관리자만 영상 삭제 허용 (학생 계정 403 차단)
+    const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
+    const userData = userSnap.exists ? userSnap.data()! : null;
+    if (!canUploadCase(userData)) {
+      return NextResponse.json(
+        { error: '면허 인증 치과의사만 영상 파일을 삭제할 수 있습니다.' },
+        { status: 403 }
+      );
+    }
+
     // 소유자(videos/{uid}/ 또는 drafts/{uid}/ 본인 경로) 또는 관리자 전용
     let isAllowed =
       storageKey.startsWith(`videos/${decoded.uid}/`) ||
-      storageKey.startsWith(`drafts/${decoded.uid}/`);
-    if (!isAllowed) {
-      const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
-      if (userSnap.exists && userSnap.data()?.role === 'admin') {
-        isAllowed = true;
-      }
-    }
+      storageKey.startsWith(`drafts/${decoded.uid}/`) ||
+      userData?.role === 'admin';
 
     if (!isAllowed) {
       return NextResponse.json({ error: '삭제 권한이 없습니다.' }, { status: 403 });

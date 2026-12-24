@@ -51,10 +51,15 @@ export default function TermsPage() {
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-[#0F172A]">제3조 (회원가입 및 면허 인증)</h2>
+                <h2 className="text-base font-bold text-[#0F172A]">제3조 (회원가입, 등급 분리 및 인증)</h2>
                 <p>
-                  서비스는 면허를 보유한 치과의사 전용 폐쇄형 플랫폼입니다. 회원은 정확한 본인 정보와 치과의사 면허 정보를 제출하여야 하며, 허위 정보 제출 또는 타인의 면허 도용 시 즉시 이용이 제한될 수 있습니다. 정회원 승인 완료 시 제출된 면허증 사본 파일은 개인정보처리방침에 따라 즉시 자동 파기됩니다.
+                  서비스는 치과의사 면허 인증 폐쇄형 원칙을 기반으로 하되, 교육 목적을 위해 회원 등급을 아래와 같이 2단계로 엄격히 분리(RBAC)하여 운영합니다.
                 </p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li><strong>면허 인증 치과의사(dentist_verified)</strong>: 치과의사 면허 인증을 완료한 정회원으로, 전체 임상 영상 유료 열람, 임상 영상 업로드·판매, 원화(KRW) 70% 정산 및 마켓플레이스 이용이 가능합니다.</li>
+                  <li><strong>치대·치전원 학생(student_verified)</strong>: 전국 11개 치과대학·치의학전문대학원 공식 이메일(.ac.kr) 자동 인증 또는 해외 치대 재학증명서 수동 검토를 완료한 재학생 회원입니다. <strong>업로더가 학생 공개를 허용한 교육용·기초 임상 영상에 한해</strong> 동일한 원화(KRW) 건당 결제로 열람할 수 있으며, 영상 업로드·판매·원화 정산·마켓플레이스 이용은 서버 및 클라이언트 레벨에서 전면 제한됩니다.</li>
+                  <li><strong>연 1회 재인증 및 무보관 원칙</strong>: 학생 인증의 유효기간은 인증일로부터 1년이며, 만료 시 학생 열람 권한이 자동 비활성화되어 재인증(또는 면허 취득 시 치과의사 전환)이 필요합니다. 치과의사 면허증 사본 및 예외 학생 재학증명서 원본 파일은 검토 완료 즉시 서버에서 자동 파기됩니다.</li>
+                </ul>
               </section>
 
               <section className="space-y-2">
@@ -62,7 +67,7 @@ export default function TermsPage() {
                 <ul className="list-disc pl-5 space-y-1">
                   <li>업로드되는 임상 영상의 저작권은 원 저작자(크리에이터)에게 귀속되며, 크리에이터는 서비스 내 스트리밍·미리보기·프로모션 노출에 필요한 비독점적 이용권을 회사에 부여합니다.</li>
                   <li>크리에이터는 환자의 안면·성명·주민등록번호·차트번호 등 개인을 식별할 수 있는 정보를 반드시 비식별화(얼굴 블러 등) 처리한 뒤 게시해야 하며, 환자 동의 및 의료법 등 관련 법령 준수 책임을 집니다.</li>
-                  <li>회원은 서비스 내 영상을 무단 녹화, 캡처, 재배포하거나 동적 면허번호 워터마크를 훼손해서는 안 됩니다.</li>
+                  <li>회원은 서비스 내 영상을 무단 녹화, 캡처, 재배포하거나 동적 면허번호·학생 식별 워터마크(STUDENT · 마스킹 이메일 · 접속 시각)를 훼손해서는 안 됩니다.</li>
                 </ul>
               </section>
 
@@ -103,9 +108,9 @@ export default function TermsPage() {
                 </p>
               </section>
               <section className="space-y-2">
-                <h2 className="text-base font-bold text-[#0F172A]">2. Eligibility &amp; License Verification</h2>
+                <h2 className="text-base font-bold text-[#0F172A]">2. Eligibility, Two-Tier RBAC &amp; Verification</h2>
                 <p>
-                  Access is restricted to verified licensed dentists. Submitted license scan files are automatically purged upon full membership approval in accordance with our Privacy Policy.
+                  RabTube enforces strict two-tier role-based access control: (1) <strong>Verified Dentists (dentist_verified)</strong> may view all cases, upload, monetize with 70% KRW net-sales settlement, and use the marketplace; (2) <strong>Verified Dental Students (student_verified)</strong> verified via official dental school email (.ac.kr) or manual overseas enrollment review may purchase and view <strong>only creator-approved educational videos</strong> with a dynamic STUDENT watermark, and are blocked from uploading, selling, settlement, and marketplace features. Student status expires after 1 year and requires annual re-verification. All submitted license scans and student certificates are automatically purged immediately upon review completion.
                 </p>
               </section>
               <section className="space-y-2">

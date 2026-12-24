@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
 import { getActivePaymentGateway } from '@/lib/paymentGateway';
+import { canAccessCase, canPurchaseMarketplace } from '@/lib/rbac';
 import { calculateKrwSettlement, getCasePriceKrw, getProductPriceKrw } from '@/lib/settlementService';
 import { KRW_POLICY, type KrwPaymentItemType, type PaymentProvider } from '@/types';
 
@@ -45,14 +46,6 @@ export async function POST(req: NextRequest) {
     const userSnap = await adminDb.collection('users').doc(userId).get();
     const userData = userSnap.exists ? userSnap.data()! : null;
     const isAdmin = userData?.role === 'admin';
-    const isApproved = userData?.status === 'approved';
-
-    if (!isApproved && !isAdmin) {
-      return NextResponse.json(
-        { error: '치과의사 면허 승인 완료 회원만 결제할 수 있습니다.' },
-        { status: 403 }
-      );
-    }
 
     let grossKrw = 0;
     let itemTitle = '';
@@ -68,8 +61,17 @@ export async function POST(req: NextRequest) {
       }
       const c = caseSnap.data()!;
       const isOwner = c.userId === userId;
-      if (c.visibility === '비공개' && !isOwner && !isAdmin) {
-        return NextResponse.json({ error: '비공개 영상은 결제할 수 없습니다.' }, { status: 403 });
+      const access = canAccessCase(userData, c, userId);
+      if (!access.allowed) {
+        const errorMsg =
+          access.reason === 'STUDENT_EXPIRED'
+            ? '치대·치전원 학생 인증 유효기간(1년)이 만료되었습니다. 재인증 후 결제·시청해 주세요.'
+            : access.reason === 'STUDENT_RESTRICTED'
+              ? '치과의사 면허 인증 회원 전용 임상 영상입니다. (학생 공개 허용 영상만 결제·열람 가능)'
+              : access.reason === 'PRIVATE'
+                ? '비공개 영상은 결제할 수 없습니다.'
+                : '치과의사 면허 인증 또는 치대·치전원 학생 인증 완료 후 결제할 수 있습니다.';
+        return NextResponse.json({ error: errorMsg, code: access.reason }, { status: 403 });
       }
       if (isOwner || isAdmin) {
         return NextResponse.json({ unlocked: true, freeAccess: true, grossKrw: 0 });
@@ -87,6 +89,12 @@ export async function POST(req: NextRequest) {
       itemTitle = String(c.title || '치과 임상 영상 열람권');
       creatorId = String(c.userId || '');
     } else {
+      if (!canPurchaseMarketplace(userData)) {
+        return NextResponse.json(
+          { error: '치과 기자재 마켓플레이스는 면허 인증 치과의사(dentist_verified) 전용입니다.' },
+          { status: 403 }
+        );
+      }
       quantity = Number(body.quantity || 1);
       shippingAddress = String(body.shippingAddress || '').trim();
       memo = typeof body.memo === 'string' ? body.memo.trim().slice(0, 500) : '';

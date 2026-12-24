@@ -2,36 +2,42 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, ShoppingBag, Upload, LayoutDashboard, Wallet } from 'lucide-react';
+import { Home, ShoppingBag, Upload, LayoutDashboard, Wallet, Info, CreditCard } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useLocale } from 'next-intl';
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
   const normalizedPath = pathname.replace(/^\/[a-zA-Z]{2}/, '') || '/';
-  const { user } = useAuth();
+  const { user, isStudent } = useAuth();
   const locale = useLocale();
   const isEn = locale === 'en';
 
-  const items = [
-    { href: '/', icon: Home, label: isEn ? 'Feed' : '피드', isUpload: false },
-    { href: '/marketplace', icon: ShoppingBag, label: isEn ? 'Market' : '마켓', isUpload: false },
-    {
-      href: user ? '/upload' : '/auth/login',
-      icon: Upload,
-      label: isEn ? 'Upload' : '업로드',
-      isUpload: true,
-    },
-    { href: '/my', icon: LayoutDashboard, label: isEn ? 'Studio' : '스튜디오', isUpload: false },
-    { href: '/settlements', icon: Wallet, label: isEn ? 'Payout' : '정산', isUpload: false },
-  ];
+  const items = isStudent
+    ? [
+        { href: '/', icon: Home, label: isEn ? 'Feed' : '교육 피드', isUpload: false },
+        { href: '/about', icon: Info, label: isEn ? 'About' : '소개', isUpload: false },
+        { href: '/billing', icon: CreditCard, label: isEn ? 'Payments' : '결제내역', isUpload: false },
+      ]
+    : [
+        { href: '/', icon: Home, label: isEn ? 'Feed' : '피드', isUpload: false },
+        { href: '/marketplace', icon: ShoppingBag, label: isEn ? 'Market' : '마켓', isUpload: false },
+        {
+          href: user ? '/upload' : '/auth/login',
+          icon: Upload,
+          label: isEn ? 'Upload' : '업로드',
+          isUpload: true,
+        },
+        { href: '/my', icon: LayoutDashboard, label: isEn ? 'Studio' : '스튜디오', isUpload: false },
+        { href: '/settlements', icon: Wallet, label: isEn ? 'Payout' : '정산', isUpload: false },
+      ];
 
   return (
     <nav
       aria-label="모바일 하단 탐색"
       className="md:hidden shrink-0 z-30 bg-[#FCFAF6]/95 backdrop-blur-md border-t border-slate-900/10 pb-[env(safe-area-inset-bottom,0px)]"
     >
-      <div className="grid grid-cols-5 h-14 items-center px-1">
+      <div className={`grid ${isStudent ? 'grid-cols-3' : 'grid-cols-5'} h-14 items-center px-1`}>
         {items.map((item) => {
           const Icon = item.icon;
           const isActive =

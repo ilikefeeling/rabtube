@@ -37,7 +37,8 @@ export default function PrivacyPage() {
               <section className="space-y-2">
                 <h2 className="text-base font-bold text-[#0F172A]">1. 수집하는 개인정보 항목</h2>
                 <ul className="list-disc pl-5 space-y-1">
-                  <li><strong>회원가입 및 면허 인증</strong>: 소셜 로그인(카카오) 식별자, 성명, 이메일, 병원/소속명, 치과의사 면허번호 및 면허증 사본(주민등록번호 뒷자리 마스킹 제출 · 승인 즉시 자동 파기)</li>
+                  <li><strong>회원가입 및 면허 인증 (치과의사)</strong>: 소셜 로그인(카카오) 식별자, 성명, 이메일, 병원/소속명, 치과의사 면허번호 및 면허증 사본(주민등록번호 뒷자리 마스킹 제출 · 승인 즉시 자동 파기)</li>
+                  <li><strong>치대·치전원 학생 인증 (무보관 원칙 우선)</strong>: 학교 공식 이메일(.ac.kr) 도메인, 소속 대학명, 학년, 인증일·만료일(1년). 해외 치대 등 예외 수동 검토 시 재학증명서 사본(학번·성명·재학 상태 외 민감정보 마스킹 필수 · 검토 완료 즉시 원본 자동 파기)</li>
                   <li><strong>창립 아티스트 사전등록 및 AI 안경 임대 지원</strong>: 참여 유형, 성함, 병원/소속, 이메일, 휴대폰 번호</li>
                   <li><strong>원화 결제 및 70% 정산</strong>: PG 결제 거래 식별자, 영수증 URL, 정산 계좌 정보 및 세무 구분(사업자등록번호 또는 3.3% 원천징수 정보) — 카드번호 등 결제 민감정보는 회사가 직접 저장하지 않음</li>
                 </ul>
@@ -55,7 +56,8 @@ export default function PrivacyPage() {
               <section className="space-y-2">
                 <h2 className="text-base font-bold text-[#0F172A]">3. 개인정보의 보유 및 이용 기간</h2>
                 <ul className="list-disc pl-5 space-y-1">
-                  <li><strong>치과의사 면허증 사본 파일</strong>: 정회원 승인(또는 반려 처리) 완료 즉시 자동 파기</li>
+                  <li><strong>치과의사 면허증 사본 및 학생 재학증명서 사본 파일</strong>: 승인 또는 반려 처리 완료 즉시 서버에서 자동 파기 (무보관 원칙)</li>
+                  <li><strong>학생 인증 유효 정보</strong>: 인증일로부터 1년간 유지 후 만료 시 권한 자동 비활성화 (연 1회 재인증)</li>
                   <li><strong>회원 정보</strong>: 회원 탈퇴 시 지체 없이 파기(단, 전자상거래법 등 관계 법령에 따라 보존 의무가 있는 거래 기록은 법정 기간 동안 보관)</li>
                   <li><strong>사전등록 정보</strong>: 오픈 초대 및 임대 안내 목적 달성 시 또는 동의 철회 요청 시 즉시 파기</li>
                 </ul>
@@ -89,7 +91,7 @@ export default function PrivacyPage() {
               <section className="space-y-2">
                 <h2 className="text-base font-bold text-[#0F172A]">1. Information We Collect</h2>
                 <p>
-                  We collect account credentials (Kakao OAuth ID, name, email, clinic/affiliation), dental license verification info (scan files are automatically purged immediately upon approval), waitlist/AI glasses application info (name, clinic, email, phone), and Stripe transaction identifiers.
+                  We collect account credentials (Kakao OAuth ID, name, email, clinic/affiliation), dental license verification info (scan files are automatically purged immediately upon approval), dental student verification info (.ac.kr school email domain, school name, grade, 1-year validity; manual overseas enrollment certificates are masked and immediately purged upon review), waitlist/AI glasses application info, and payment transaction identifiers.
                 </p>
               </section>
               <section className="space-y-2">

@@ -32,6 +32,16 @@ service firebase.storage {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
+    // 치대·치전원 해외/예외 학생 재학증명서 (검토 즉시 자동 파기 대상 · 래스터 이미지/PDF 전용)
+    match /student_docs/{userId}/{fileName} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.size < 10 * 1024 * 1024  // 10MB 제한
+        && request.resource.contentType.matches('(image/(jpeg|jpg|png|webp)|application/pdf)');
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
     // 마켓 상품 이미지 (관리자 전용 업로드, 회원 읽기, SVG 차단)
     match /products/{fileName} {
       allow read: if request.auth != null;

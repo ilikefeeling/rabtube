@@ -101,37 +101,88 @@ export default function AdminUsersPage() {
     });
   }, [users, filter, searchQuery]);
 
-  const handleApprove = async (userId: string) => {
-    if (!confirm('해당 유저를 정회원으로 승인하시겠습니까?')) return;
+  const isStudentManualRequest = (u: UserProfile) =>
+    Boolean(u.studentDocUrl || (u.studentSchoolName && !u.licenseUrl && !u.licenseNumber));
+
+  const handleApprove = async (target: UserProfile) => {
+    const studentReq = isStudentManualRequest(target);
+    if (
+      !confirm(
+        studentReq
+          ? '해당 학생 회원을 치대·치전원 학생(1년 유효)으로 승인하고 재학증명서 원본을 즉시 파기하시겠습니까?'
+          : '해당 유저를 정회원 치과의사로 승인하고 면허증 사본을 즉시 파기하시겠습니까?'
+      )
+    )
+      return;
     setIsUpdating(true);
     try {
-      await updateUserStatus(userId, 'approved');
+      if (studentReq && user) {
+        const idToken = await user.getIdToken();
+        const res = await fetch('/api/admin/purge-student-doc', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({ userId: target.uid, decision: 'approve' }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '학생 승인 처리 실패');
+      } else {
+        await updateUserStatus(target.uid, 'approved');
+      }
       setSelectedUser(null);
       setRejectionReason('');
       await fetchUsers();
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      alert('승인 처리 중 오류가 발생했습니다.');
+      alert(e?.message || '승인 처리 중 오류가 발생했습니다.');
     } finally {
       setIsUpdating(false);
     }
   };
 
-  const handleReject = async (userId: string) => {
+  const handleReject = async (target: UserProfile) => {
     if (!rejectionReason.trim()) {
       alert('반려 사유를 입력해주세요.');
       return;
     }
-    if (!confirm('해당 유저의 가입을 반려하시겠습니까?')) return;
+    const studentReq = isStudentManualRequest(target);
+    if (
+      !confirm(
+        studentReq
+          ? '해당 학생 인증을 반려하고 재학증명서 원본을 즉시 파기하시겠습니까?'
+          : '해당 유저의 가입을 반려하시겠습니까?'
+      )
+    )
+      return;
     setIsUpdating(true);
     try {
-      await updateUserStatus(userId, 'rejected', rejectionReason.trim());
+      if (studentReq && user) {
+        const idToken = await user.getIdToken();
+        const res = await fetch('/api/admin/purge-student-doc', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            userId: target.uid,
+            decision: 'reject',
+            rejectionReason: rejectionReason.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '학생 반려 처리 실패');
+      } else {
+        await updateUserStatus(target.uid, 'rejected', rejectionReason.trim());
+      }
       setSelectedUser(null);
       setRejectionReason('');
       await fetchUsers();
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      alert('반려 처리 중 오류가 발생했습니다.');
+      alert(e?.message || '반려 처리 중 오류가 발생했습니다.');
     } finally {
       setIsUpdating(false);
     }
@@ -260,10 +311,21 @@ export default function AdminUsersPage() {
                         </td>
                         <td className="px-4 py-3.5 text-xs text-[#516178]">{u.email || '-'}</td>
                         <td className="px-4 py-3.5 text-xs font-medium text-[#0B1F3A]">
-                          {u.hospital || '-'}
+                          {u.memberTier === 'student_verified' || isStudentManualRequest(u) ? (
+                            <span className="inline-flex items-center gap-1">
+                              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                                학생
+                              </span>
+                              <span>{u.studentSchoolName || u.verifiedEmailDomain || '-'}</span>
+                            </span>
+                          ) : (
+                            u.hospital || '-'
+                          )}
                         </td>
                         <td className="px-4 py-3.5 text-xs font-mono font-semibold text-[#0B1F3A] tabular-nums">
-                          {u.licenseNumber || '-'}
+                          {u.memberTier === 'student_verified' || isStudentManualRequest(u)
+                            ? u.studentGrade || '재학생'
+                            : u.licenseNumber || '-'}
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           <span
@@ -377,6 +439,25 @@ export default function AdminUsersPage() {
                         {selectedUser.licenseNumber || '-'}
                       </strong>
                     </p>
+                    {(selectedUser.memberTier === 'student_verified' || isStudentManualRequest(selectedUser)) && (
+                      <>
+                        <p className="flex justify-between gap-2 pt-1.5 border-t border-amber-200">
+                          <span className="text-[#516178]">학생 소속 / 학년</span>
+                          <strong className="text-amber-800">
+                            {selectedUser.studentSchoolName || selectedUser.verifiedEmailDomain || '-'}{' '}
+                            {selectedUser.studentGrade ? `(${selectedUser.studentGrade})` : ''}
+                          </strong>
+                        </p>
+                        {selectedUser.studentExpiresAt && (
+                          <p className="flex justify-between gap-2">
+                            <span className="text-[#516178]">학생 인증 만료일</span>
+                            <span className="text-[#0B1F3A] tabular-nums">
+                              {new Date(selectedUser.studentExpiresAt).toLocaleDateString('ko-KR')}
+                            </span>
+                          </p>
+                        )}
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -402,7 +483,7 @@ export default function AdminUsersPage() {
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => handleReject(selectedUser.uid)}
+                      onClick={() => handleReject(selectedUser)}
                       disabled={isUpdating}
                       className="flex-1 bg-rose-50 text-rose-700 hover:bg-rose-100 border-2 border-rose-200 py-2.5 rounded-xl font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
                     >
@@ -411,13 +492,17 @@ export default function AdminUsersPage() {
                     {selectedUser.status !== 'approved' && (
                       <button
                         type="button"
-                        onClick={() => handleApprove(selectedUser.uid)}
+                        onClick={() => handleApprove(selectedUser)}
                         disabled={isUpdating}
                         className="flex-1 bg-teal-600 text-white hover:bg-teal-700 py-2.5 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <CheckCircle size={14} />
                         <span>
-                          {selectedUser.status === 'rejected' ? '재승인하기' : '정회원 승인'}
+                          {isStudentManualRequest(selectedUser)
+                            ? '학생 승인 (+원본 파기)'
+                            : selectedUser.status === 'rejected'
+                              ? '재승인하기'
+                              : '정회원 승인'}
                         </span>
                       </button>
                     )}
@@ -425,13 +510,13 @@ export default function AdminUsersPage() {
                 </div>
               </div>
 
-              {/* 면허증 이미지 */}
+              {/* 면허증 또는 학생 재학증명서 이미지 */}
               <div>
                 <h3 className="text-xs font-bold text-[#516178] mb-2 flex items-center justify-between">
-                  <span>면허증 사본</span>
-                  {selectedUser.licenseUrl && (
+                  <span>{isStudentManualRequest(selectedUser) ? '재학증명서 사본 (검토 즉시 파기)' : '면허증 사본'}</span>
+                  {(selectedUser.studentDocUrl || selectedUser.licenseUrl) && (
                     <a
-                      href={selectedUser.licenseUrl}
+                      href={selectedUser.studentDocUrl || selectedUser.licenseUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="text-teal-700 flex items-center gap-1 text-xs font-bold hover:underline"
@@ -441,14 +526,14 @@ export default function AdminUsersPage() {
                   )}
                 </h3>
                 <div className="bg-[#F8FAFC] rounded-xl overflow-hidden aspect-[3/4] flex items-center justify-center border-2 border-[#CBD5E1] relative">
-                  {selectedUser.licenseUrl ? (
+                  {selectedUser.studentDocUrl || selectedUser.licenseUrl ? (
                     <img
-                      src={selectedUser.licenseUrl}
-                      alt="면허증 사본"
+                      src={selectedUser.studentDocUrl || selectedUser.licenseUrl}
+                      alt={isStudentManualRequest(selectedUser) ? '재학증명서 사본' : '면허증 사본'}
                       className="w-full h-full object-contain"
                     />
                   ) : (
-                    <p className="text-[#516178] text-xs font-medium">제출된 면허증이 없습니다.</p>
+                    <p className="text-[#516178] text-xs font-medium">제출된 인증 서류가 없습니다.</p>
                   )}
                 </div>
               </div>

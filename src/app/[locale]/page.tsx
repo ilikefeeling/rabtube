@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl';
 const CATEGORIES = ['전체', '임플란트', '보철', '치주', '교정', '보존', '소아', '구강외과'] as const;
 
 export default function HomePage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, isStudent } = useAuth();
   const router = useRouter();
   const [cases, setCases] = useState<CaseVideo[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>('전체');
@@ -106,6 +106,8 @@ export default function HomePage() {
     }
   };
 
+  const visibleCases = isStudent ? cases.filter((c) => c.allowStudentAccess === true) : cases;
+
   useEffect(() => {
     if (!mounted || authLoading) return;
     const openFromUrl = async () => {
@@ -118,14 +120,16 @@ export default function HomePage() {
         setShowLoginPrompt(true);
         return;
       }
-      const existing = cases.find((c) => c.id === caseId);
+      const existing = visibleCases.find((c) => c.id === caseId);
       if (existing) {
         setSelectedVideo(existing);
         return;
       }
       try {
         const fetched = await getCaseById(caseId);
-        if (fetched) setSelectedVideo(fetched);
+        if (fetched && (!isStudent || fetched.allowStudentAccess === true)) {
+          setSelectedVideo(fetched);
+        }
       } catch (e) {
         console.error(e);
       }
@@ -133,7 +137,7 @@ export default function HomePage() {
     openFromUrl();
     window.addEventListener('popstate', openFromUrl);
     return () => window.removeEventListener('popstate', openFromUrl);
-  }, [mounted, authLoading, user, cases]);
+  }, [mounted, authLoading, user, cases, isStudent]);
 
   const handleVideoClick = (video: CaseVideo) => {
     if (!user) {
@@ -234,6 +238,20 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* 학생 열람 모드 안내 배너 */}
+      {isStudent && (
+        <div className="bg-amber-50/90 border-b border-amber-300/70 px-4 sm:px-6 py-2.5 text-xs text-amber-950">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold">
+              치대·치전원 학생 열람 모드 — 업로더가 학생 공개를 허용한 교육용 임상 영상만 표시됩니다.
+            </span>
+            <span className="text-[11px] text-amber-800">
+              유료 건당 결제 동일 · 업로드·정산·마켓플레이스 불가
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Main Clinical Case Feed Grid */}
       <main className="flex-1 px-4 sm:px-6 py-6 pb-14">
         {loadingCases ? (
@@ -251,33 +269,39 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-        ) : cases.length === 0 ? (
+        ) : visibleCases.length === 0 ? (
           <div className="max-w-md mx-auto my-16 ceramic-surface rounded-2xl p-10 text-center">
             <div className="w-14 h-14 rounded-2xl bg-[#F4F0E8] text-[#0F766E] flex items-center justify-center mx-auto mb-4">
               <Film size={26} aria-hidden="true" />
             </div>
-            <h2 className="text-base font-bold text-[#0F172A]">{t('empty_title')}</h2>
+            <h2 className="text-base font-bold text-[#0F172A]">
+              {isStudent ? '현재 학생 공개 허용 영상이 없습니다' : t('empty_title')}
+            </h2>
             <p className="text-xs sm:text-sm text-[#475569] mt-1.5 leading-relaxed">
-              {t('empty_desc')}
+              {isStudent
+                ? '업로더가 치대·치전원 학생 공개를 허용한 교육용 임상 영상이 등록되면 이곳에 표시됩니다.'
+                : t('empty_desc')}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                if (!user) {
-                  setShowLoginPrompt(true);
-                } else {
-                  router.push('/upload');
-                }
-              }}
-              className="btn-primary mt-6 inline-flex items-center gap-1.5 !px-5 !py-2.5 text-sm"
-            >
-              <Plus size={15} aria-hidden="true" />
-              <span>{t('btn_upload')}</span>
-            </button>
+            {!isStudent && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!user) {
+                    setShowLoginPrompt(true);
+                  } else {
+                    router.push('/upload');
+                  }
+                }}
+                className="btn-primary mt-6 inline-flex items-center gap-1.5 !px-5 !py-2.5 text-sm"
+              >
+                <Plus size={15} aria-hidden="true" />
+                <span>{t('btn_upload')}</span>
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-5 gap-y-8">
-            {cases.map((v) => (
+            {visibleCases.map((v) => (
               <VideoCard key={v.id} video={v} onClick={handleVideoClick} />
             ))}
           </div>

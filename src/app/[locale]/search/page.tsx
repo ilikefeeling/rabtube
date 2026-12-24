@@ -6,6 +6,7 @@ import Header from '@/components/Header';
 import SearchResultCard from '@/components/SearchResultCard';
 import VideoPlayer from '@/components/VideoPlayer';
 import { getAllCasesForSearch } from '@/lib/firebaseService';
+import { useAuth } from '@/lib/AuthContext';
 import { searchCases, SearchQuery, MatchResult } from '@/lib/searchService';
 import { DIAGNOSIS_OPTIONS, TECHNIQUE_OPTIONS, MATERIAL_PRESETS } from '@/lib/clinicalPresets';
 import type { CaseVideo, CaseCategory, BoneClassification, PatientAgeRange, SystemicCondition } from '@/types';
@@ -16,6 +17,7 @@ const BONE_CLASSES: BoneClassification[] = ['Class I', 'Class II', 'Class III', 
 const PATIENT_AGES: PatientAgeRange[] = ['10대', '20대', '30대', '40대', '50대', '60대', '70대이상'];
 
 export default function SearchPage() {
+  const { isStudent } = useAuth();
   const [mode, setMode] = useState<'clinical' | 'keyword'>('clinical');
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -40,7 +42,8 @@ export default function SearchPage() {
 
     try {
       const qCategory = category;
-      const allCases = await getAllCasesForSearch(qCategory || undefined);
+      const rawCases = await getAllCasesForSearch(qCategory || undefined);
+      const allCases = isStudent ? rawCases.filter((c) => c.allowStudentAccess === true) : rawCases;
       
       const query: SearchQuery = {
         mode,
@@ -90,6 +93,11 @@ export default function SearchPage() {
           <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
             <Search size={24} className="text-teal-600" />
             케이스 검색
+            {isStudent && (
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                학생 허용 영상 전용
+              </span>
+            )}
           </h1>
           <div className="flex bg-slate-200 p-1 rounded-lg">
             <button

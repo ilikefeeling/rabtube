@@ -12,6 +12,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
 import { createR2PresignedUploadUrl, isR2Configured } from '@/lib/r2Server';
+import { canUploadCase } from '@/lib/rbac';
 import { VIDEO_LIMIT_POLICY } from '@/lib/videoGate';
 
 export async function POST(req: NextRequest) {
@@ -35,15 +36,15 @@ export async function POST(req: NextRequest) {
     const decoded = await adminAuth.verifyIdToken(token);
     const userId = decoded.uid;
 
-    // 3. 승인된 치과의사 또는 관리자 권한 검증
+    // 3. 승인된 치과의사(dentist_verified) 또는 관리자 권한 검증 (학생 계정 403 차단)
     const userSnap = await adminDb.collection('users').doc(userId).get();
     if (!userSnap.exists) {
       return NextResponse.json({ error: '회원 정보를 찾을 수 없습니다.' }, { status: 403 });
     }
     const userData = userSnap.data()!;
-    if (userData.status !== 'approved' && userData.role !== 'admin') {
+    if (!canUploadCase(userData)) {
       return NextResponse.json(
-        { error: '치과의사 면허 승인 완료 후 영상을 업로드할 수 있습니다.' },
+        { error: '면허 인증 치과의사(dentist_verified)만 임상 영상을 업로드할 수 있습니다. (학생 계정은 업로드 불가)' },
         { status: 403 }
       );
     }

@@ -26,7 +26,7 @@ export default function MobileDrawer() {
   const { isDrawerOpen, setIsDrawerOpen, setIsUploaderGuideOpen } = useUIStore();
   const pathname = usePathname();
   const normalizedPath = pathname.replace(/^\/[a-zA-Z]{2}/, '') || '/';
-  const { user, profile } = useAuth();
+  const { user, profile, isStudent } = useAuth();
   const t = useTranslations('Sidebar');
   const locale = useLocale();
   const [mounted, setMounted] = useState(false);
@@ -48,14 +48,20 @@ export default function MobileDrawer() {
     return () => document.removeEventListener('keydown', onKey);
   }, [isDrawerOpen, setIsDrawerOpen]);
 
-  const navItems = [
-    { href: '/', icon: Home, label: t('feed') },
-    { href: '/about', icon: Info, label: t('about') },
-    { href: '/marketplace', icon: ShoppingBag, label: t('marketplace') },
-    { href: '/my', icon: LayoutDashboard, label: t('my_cases') },
-    { href: '/settlements', icon: Wallet, label: locale === 'en' ? 'Settlements (70%)' : '정산 관리 (70%)' },
-    { href: '/billing', icon: CreditCard, label: t('billing') },
-  ];
+  const navItems = isStudent
+    ? [
+        { href: '/', icon: Home, label: locale === 'en' ? 'Student Feed' : '교육용 피드' },
+        { href: '/about', icon: Info, label: t('about') },
+        { href: '/billing', icon: CreditCard, label: t('billing') },
+      ]
+    : [
+        { href: '/', icon: Home, label: t('feed') },
+        { href: '/about', icon: Info, label: t('about') },
+        { href: '/marketplace', icon: ShoppingBag, label: t('marketplace') },
+        { href: '/my', icon: LayoutDashboard, label: t('my_cases') },
+        { href: '/settlements', icon: Wallet, label: locale === 'en' ? 'Settlements (70%)' : '정산 관리 (70%)' },
+        { href: '/billing', icon: CreditCard, label: t('billing') },
+      ];
 
   const isAdminRoute = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/');
   const adminItems =
@@ -110,10 +116,16 @@ export default function MobileDrawer() {
         {user && (
           <div className="px-4 py-3 border-b border-slate-900/10 bg-white/70 shrink-0">
             <p className="text-xs font-bold text-[#0F172A] truncate">
-              {profile?.name ? `${profile.name} 원장` : user.email}
+              {isStudent
+                ? `${profile?.name || user.email} (학생)`
+                : profile?.name
+                  ? `${profile.name} 원장`
+                  : user.email}
             </p>
-            {profile?.hospital && (
-              <p className="text-[11px] text-slate-500 truncate">{profile.hospital}</p>
+            {(profile?.studentSchoolName || profile?.hospital) && (
+              <p className="text-[11px] text-slate-500 truncate">
+                {isStudent ? profile?.studentSchoolName : profile?.hospital}
+              </p>
             )}
           </div>
         )}
@@ -150,19 +162,23 @@ export default function MobileDrawer() {
             );
           })}
 
-          <div className="pt-3 mt-3 border-t border-slate-900/10">
-            <button
-              type="button"
-              onClick={() => {
-                setIsDrawerOpen(false);
-                setIsUploaderGuideOpen(true);
-              }}
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-teal-700/30 bg-white hover:border-teal-700 text-[#0F172A] font-bold transition-colors cursor-pointer shadow-sm"
-            >
-              <BookOpen size={18} className="text-teal-700 shrink-0" aria-hidden="true" />
-              <span className="text-[13.5px] tracking-[-0.01em]">업로더 가이드</span>
-            </button>
-          </div>
+          {!isStudent && (
+            <div className="pt-3 mt-3 border-t border-slate-900/10">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsDrawerOpen(false);
+                  setIsUploaderGuideOpen(true);
+                }}
+                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-teal-700/30 bg-white hover:border-teal-700 text-[#0F172A] font-bold transition-colors cursor-pointer shadow-sm"
+              >
+                <BookOpen size={18} className="text-teal-700 shrink-0" aria-hidden="true" />
+                <span className="text-[13.5px] tracking-[-0.01em]">
+                  {locale === 'en' ? 'Uploader Guide' : '업로더 가이드'}
+                </span>
+              </button>
+            </div>
+          )}
 
           {adminItems.length > 0 && (
             <>

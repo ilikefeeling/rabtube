@@ -95,7 +95,9 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
 
   return {
     ...d,
-    createdAt: (d.createdAt as Timestamp)?.toDate() ?? new Date(),
+    createdAt: (d.createdAt as Timestamp)?.toDate?.() ?? new Date(),
+    studentVerifiedAt: (d.studentVerifiedAt as Timestamp)?.toDate?.() ?? (d.studentVerifiedAt ? new Date(d.studentVerifiedAt) : undefined),
+    studentExpiresAt: (d.studentExpiresAt as Timestamp)?.toDate?.() ?? (d.studentExpiresAt ? new Date(d.studentExpiresAt) : undefined),
   } as UserProfile;
 }
 
@@ -110,7 +112,9 @@ export async function getAllUsers(): Promise<UserProfile[]> {
     return {
       ...data,
       uid: d.id,
-      createdAt: (data.createdAt as Timestamp)?.toDate() ?? new Date(),
+      createdAt: (data.createdAt as Timestamp)?.toDate?.() ?? new Date(),
+      studentVerifiedAt: (data.studentVerifiedAt as Timestamp)?.toDate?.() ?? (data.studentVerifiedAt ? new Date(data.studentVerifiedAt) : undefined),
+      studentExpiresAt: (data.studentExpiresAt as Timestamp)?.toDate?.() ?? (data.studentExpiresAt ? new Date(data.studentExpiresAt) : undefined),
     } as UserProfile;
   });
 }
@@ -122,6 +126,7 @@ export async function updateUserStatus(userId: string, newStatus: string, reject
     dataToUpdate.rejectionReason = rejectionReason || '면허증 정보가 일치하지 않거나 식별이 어렵습니다.';
   } else if (newStatus === 'approved') {
     dataToUpdate.rejectionReason = '';
+    dataToUpdate.memberTier = 'dentist_verified';
   }
   await updateDoc(userRef, dataToUpdate);
 
@@ -472,6 +477,37 @@ export async function deleteCaseVideo(caseId: string, videoUrl: string) {
 
 /* ───────────────── LICENSE ───────────────── */
 
+export function uploadStudentDocFile(
+  file: File,
+  userId: string,
+  onProgress: (p: UploadProgress) => void
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const path = `student_docs/${userId}/${Date.now()}.${ext}`;
+    const storageRef = ref(storage, path);
+    const task = uploadBytesResumable(storageRef, file, { contentType: file.type });
+
+    task.on(
+      'state_changed',
+      snapshot => {
+        const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+        onProgress({ phase: 'uploading', percent: pct });
+      },
+      error => {
+        onProgress({ phase: 'error', percent: 0, error: error.message });
+        reject(error);
+      },
+      async () => {
+        onProgress({ phase: 'processing', percent: 100 });
+        const url = await getDownloadURL(task.snapshot.ref);
+        onProgress({ phase: 'done', percent: 100 });
+        resolve(url);
+      }
+    );
+  });
+}
+
 export function uploadLicenseFile(
   file: File,
   userId: string,
@@ -604,6 +640,7 @@ function docToCase(snap: any): CaseVideo {
   return {
     ...d,
     id: snap.id,
+    allowStudentAccess: Boolean(d.allowStudentAccess),
     createdAt: (d.createdAt as Timestamp)?.toDate() ?? new Date(),
     updatedAt: (d.updatedAt as Timestamp)?.toDate() ?? new Date(),
   } as CaseVideo;

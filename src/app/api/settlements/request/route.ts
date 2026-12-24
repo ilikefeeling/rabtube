@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
+import { canRequestSettlement } from '@/lib/rbac';
 import { KRW_POLICY, type SettlementTaxType } from '@/types';
 
 export async function POST(req: NextRequest) {
@@ -38,9 +39,9 @@ export async function POST(req: NextRequest) {
 
     const userSnap = await adminDb.collection('users').doc(creatorId).get();
     const userData = userSnap.exists ? userSnap.data()! : null;
-    if (!userData || (userData.status !== 'approved' && userData.role !== 'admin')) {
+    if (!userData || !canRequestSettlement(userData)) {
       return NextResponse.json(
-        { error: '승인된 정회원 치과의사만 원화 정산을 신청할 수 있습니다.' },
+        { error: '면허 인증 치과의사(dentist_verified)만 원화 정산을 신청할 수 있습니다. (학생 계정은 판매·정산 불가)' },
         { status: 403 }
       );
     }

@@ -10,6 +10,7 @@ export type CaseCategory =
 export type Visibility = '회원전용' | '비공개' | '전체공개';
 export type Difficulty = '초급' | '중급' | '고급';
 export type UserStatus = 'associate' | 'pending' | 'approved' | 'rejected' | 'deleted';
+export type MemberTier = 'unverified' | 'student_verified' | 'dentist_verified';
 
 export interface UserProfile {
   uid: string;
@@ -24,6 +25,15 @@ export interface UserProfile {
   licenseNumber: string;
   status: UserStatus;
   role: 'user' | 'admin';
+  memberTier?: MemberTier;         // 2단계 RBAC 등급 (dentist_verified / student_verified / unverified)
+  verifiedEmailDomain?: string;    // 학생 인증 완료된 공식 대학 도메인 (.ac.kr)
+  studentEmail?: string;           // 학생 인증 이메일 (마스킹 표시용)
+  studentSchoolName?: string;      // 소속 치과대학 / 치전원명
+  studentGrade?: string;           // 학년 (예: 본과 3학년)
+  studentVerifiedAt?: Date;        // 학생 인증 완료 일시
+  studentExpiresAt?: Date;         // 학생 인증 만료 일시 (인증일 + 1년)
+  studentDocUrl?: string;          // 예외 수동 검토용 재학증명서 임시 URL (승인/반려 즉시 파기)
+  studentSubmittedAt?: Date;
   createdAt: Date;
   avatarUrl?: string;
   licenseUrl?: string;
@@ -114,6 +124,7 @@ export interface CaseVideo {
   likes: string[]; // array of userIds
   price: number; // @deprecated 레거시 호환용 (신규 원화 단가는 priceKrw 사용)
   priceKrw?: number; // 업로더가 설정한 원화(KRW) 건당 시청 단가 (₩1,000 ~ ₩200,000)
+  allowStudentAccess?: boolean; // 치대·치전원 학생 공개 허용 여부 (기본값 false)
   clinical?: ClinicalMetadata;
   consentAgreed?: boolean;
   createdAt: Date;

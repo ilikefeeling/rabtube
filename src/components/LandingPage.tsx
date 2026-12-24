@@ -50,6 +50,7 @@ export default function LandingPage() {
     { q: t('faq_q4'), a: t('faq_a4') },
     { q: t('faq_q5'), a: t('faq_a5') },
     { q: t('faq_q6'), a: t('faq_a6') },
+    { q: t('faq_q7'), a: t('faq_a7') },
   ];
 
   const principles = isKo

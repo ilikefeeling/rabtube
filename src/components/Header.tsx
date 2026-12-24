@@ -22,7 +22,7 @@ import { useTranslations, useLocale } from 'next-intl';
 export default function Header() {
   const t = useTranslations('Header');
   const locale = useLocale();
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, isStudent, signOut } = useAuth();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -157,13 +157,19 @@ export default function Header() {
 
         {user ? (
           <>
-            <Link
-              href="/upload"
-              className="btn-primary inline-flex items-center gap-1.5 !rounded-full text-xs sm:text-[13px] !px-3.5 !py-2"
-            >
-              <Upload size={14} aria-hidden="true" />
-              <span className="hidden sm:inline">{t('upload')}</span>
-            </Link>
+            {!isStudent ? (
+              <Link
+                href="/upload"
+                className="btn-primary inline-flex items-center gap-1.5 !rounded-full text-xs sm:text-[13px] !px-3.5 !py-2"
+              >
+                <Upload size={14} aria-hidden="true" />
+                <span className="hidden sm:inline">{t('upload')}</span>
+              </Link>
+            ) : (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-800 text-[11px] font-bold">
+                {locale === 'en' ? 'STUDENT' : '치대·치전원 학생'}
+              </span>
+            )}
 
             <div ref={dropdownRef} className="relative ml-0.5">
               <button
@@ -180,33 +186,39 @@ export default function Header() {
               </button>
 
               {isOpen && (
-                <div className="absolute right-0 top-11 bg-white border border-[#E5EAF0] rounded-2xl shadow-xl shadow-slate-900/10 p-1.5 min-w-[180px] z-50">
+                <div className="absolute right-0 top-11 bg-white border border-[#E5EAF0] rounded-2xl shadow-xl shadow-slate-900/10 p-1.5 min-w-[190px] z-50">
                   <div className="px-3 py-2.5 border-b border-[#F1F5F9] mb-1">
                     <p className="text-xs font-bold text-[#0B1F3A] truncate">
-                      {t('doctor', { name: profile?.name ?? '' })}
+                      {isStudent
+                        ? `${profile?.name ?? ''} (${locale === 'en' ? 'Student' : '학생'})`
+                        : t('doctor', { name: profile?.name ?? '' })}
                     </p>
-                    {profile?.hospital && (
+                    {(profile?.studentSchoolName || profile?.hospital) && (
                       <p className="text-[11px] text-[#516178] truncate mt-0.5">
-                        {profile.hospital}
+                        {isStudent ? profile?.studentSchoolName : profile?.hospital}
                       </p>
                     )}
                   </div>
-                  <Link
-                    href="/my"
-                    onClick={() => setIsOpen(false)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
-                  >
-                    <Bookmark size={14} className="text-slate-400" aria-hidden="true" />
-                    <span>{t('my_cases')}</span>
-                  </Link>
-                  <Link
-                    href="/settlements"
-                    onClick={() => setIsOpen(false)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
-                  >
-                    <Wallet size={14} className="text-teal-700" aria-hidden="true" />
-                    <span>{locale === 'en' ? 'Settlements (70%)' : '정산 관리 (70%)'}</span>
-                  </Link>
+                  {!isStudent && (
+                    <>
+                      <Link
+                        href="/my"
+                        onClick={() => setIsOpen(false)}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
+                      >
+                        <Bookmark size={14} className="text-slate-400" aria-hidden="true" />
+                        <span>{t('my_cases')}</span>
+                      </Link>
+                      <Link
+                        href="/settlements"
+                        onClick={() => setIsOpen(false)}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
+                      >
+                        <Wallet size={14} className="text-teal-700" aria-hidden="true" />
+                        <span>{locale === 'en' ? 'Settlements (70%)' : '정산 관리 (70%)'}</span>
+                      </Link>
+                    </>
+                  )}
                   <Link
                     href="/billing"
                     onClick={() => setIsOpen(false)}
@@ -215,14 +227,16 @@ export default function Header() {
                     <CreditCard size={14} className="text-slate-400" aria-hidden="true" />
                     <span>{locale === 'en' ? 'Payments' : '결제 내역'}</span>
                   </Link>
-                  <Link
-                    href="/marketplace"
-                    onClick={() => setIsOpen(false)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
-                  >
-                    <ShoppingBag size={14} className="text-slate-400" aria-hidden="true" />
-                    <span>마켓플레이스</span>
-                  </Link>
+                  {!isStudent && (
+                    <Link
+                      href="/marketplace"
+                      onClick={() => setIsOpen(false)}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F7F9FB] hover:text-[#0B1F3A] rounded-xl transition-colors"
+                    >
+                      <ShoppingBag size={14} className="text-slate-400" aria-hidden="true" />
+                      <span>{locale === 'en' ? 'Marketplace' : '마켓플레이스'}</span>
+                    </Link>
+                  )}
                   <div className="my-1 border-t border-[#F1F5F9]" />
                   <button
                     type="button"

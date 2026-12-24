@@ -13,7 +13,11 @@ service cloud.firestore {
         isAdmin()
         || (
           request.auth.uid == userId
-          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'rejectionReason', 'licensePurgedAt', 'licensePurgedBy'])
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'role', 'rejectionReason', 'licensePurgedAt', 'licensePurgedBy',
+            'memberTier', 'verifiedEmailDomain', 'studentVerifiedAt', 'studentExpiresAt',
+            'studentDocPurgedAt', 'studentDocPurgedBy'
+          ])
           && (
             resource.data.status != 'approved'
             || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['licenseNumber', 'name', 'phoneNumber', 'ciValue', 'ciName', 'licenseUrl', 'email'])
@@ -45,11 +49,13 @@ service cloud.firestore {
     match /cases/{caseId} {
       allow read: if resource.data.visibility != '비공개'
         || (request.auth != null && (resource.data.userId == request.auth.uid || isAdmin()));
-      allow create: if request.auth != null && isApproved()
+      allow create: if request.auth != null && isDentistVerified()
         && request.resource.data.userId == request.auth.uid
         && !request.resource.data.keys().hasAny(['reportCount', 'reporters', 'autoHidden', 'qualityVerdict', 'qualityScore', 'qualityCheckedAt'])
         && request.resource.data.get('views', 0) == 0
         && request.resource.data.get('likes', []).size() == 0
+        && (!request.resource.data.keys().hasAny(['allowStudentAccess'])
+            || request.resource.data.allowStudentAccess is bool)
         && (!request.resource.data.keys().hasAny(['priceKrw'])
             || (request.resource.data.priceKrw is number && request.resource.data.priceKrw >= 1000 && request.resource.data.priceKrw <= 200000))
         && (!request.resource.data.keys().hasAny(['price'])
@@ -59,7 +65,7 @@ service cloud.firestore {
       allow update: if request.auth != null && (
         isAdmin()
         || (
-          isApproved()
+          isDentistVerified()
           && resource.data.userId == request.auth.uid
           && request.resource.data.userId == resource.data.userId
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
@@ -67,6 +73,8 @@ service cloud.firestore {
             'qualityVerdict', 'qualityScore', 'qualityCheckedAt',
             'views', 'completions', 'likes'
           ])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['allowStudentAccess'])
+              || request.resource.data.allowStudentAccess is bool)
           && (
             !request.resource.data.diff(resource.data).affectedKeys().hasAny(['visibility'])
             || (resource.data.get('autoHidden', false) != true && resource.data.get('qualityVerdict', '') != 'fail')
@@ -80,7 +88,7 @@ service cloud.firestore {
               || request.resource.data.get('storageKey', '').matches('^videos/' + request.auth.uid + '/[^./\\\\][^/\\\\]*$'))
         )
         || (
-          isApproved()
+          (isDentistVerified() || (isActiveStudent() && resource.data.get('allowStudentAccess', false) == true))
           && onlyUpdating(['likes', 'views', 'completions'])
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['views']) || request.resource.data.views == resource.data.views + 1)
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['completions']) || request.resource.data.completions == resource.data.completions + 1)
@@ -220,17 +228,17 @@ service cloud.firestore {
       allow delete: if request.auth != null && (resource.data.requesterId == request.auth.uid || isAdmin());
     }
 
-    // ── Video Drafts (AI 안경 · 모바일 48시간 임시 초안함) ──
+    // ── Video Drafts (AI 안경 · 모바일 48시간 임시 초안함 — 치과의사 전용) ──
     match /video_drafts/{draftId} {
       allow read: if request.auth != null && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if request.auth != null && isApproved()
+      allow create: if request.auth != null && isDentistVerified()
         && request.resource.data.userId == request.auth.uid
         && (request.resource.data.get('storageProvider', '') != 'r2'
             || request.resource.data.get('storageKey', '').matches('^drafts/' + request.auth.uid + '/[^.\\\\].*$'));
       allow update: if request.auth != null && (
         isAdmin()
         || (
-          isApproved()
+          isDentistVerified()
           && resource.data.userId == request.auth.uid
           && request.resource.data.userId == resource.data.userId
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['storageKey', 'storageProvider'])
@@ -255,6 +263,11 @@ service cloud.firestore {
         && (resource.data.followerId == request.auth.uid || isAdmin());
     }
 
+    // ── 치대·치전원 학생 이메일 인증 1회용 토큰 (서버 Admin SDK 전용) ──
+    match /student_email_tokens/{tokenHash} {
+      allow read, write: if false;
+    }
+
     // ── Waitlist (랜딩페이지 사전 등록 — 서버 API 전용) ──
     match /waitlist/{docId} {
       allow read: if isAdmin();
@@ -270,6 +283,19 @@ service cloud.firestore {
       return request.auth != null && 
              exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved';
+    }
+    function isDentistVerified() {
+      return isAdmin() || (
+        isApproved() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('memberTier', 'dentist_verified') != 'student_verified'
+      );
+    }
+    function isActiveStudent() {
+      let u = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return isApproved()
+        && u.get('memberTier', '') == 'student_verified'
+        && u.studentExpiresAt is timestamp
+        && u.studentExpiresAt > request.time;
     }
     function onlyUpdating(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);

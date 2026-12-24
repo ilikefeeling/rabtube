@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
+import { canUploadCase } from '@/lib/rbac';
 
 interface RawSubtitleCue {
   startSec: number;
@@ -60,9 +61,9 @@ export async function POST(req: NextRequest) {
     }
     const userData = userSnap.data()!;
     const isAdmin = userData.role === 'admin';
-    if (userData.status !== 'approved' && !isAdmin) {
+    if (!canUploadCase(userData)) {
       return NextResponse.json(
-        { error: '승인된 정회원 치과의사만 자동 자막을 생성할 수 있습니다.' },
+        { error: '면허 인증 치과의사(dentist_verified)만 AI 자동 자막을 생성할 수 있습니다.' },
         { status: 403 }
       );
     }

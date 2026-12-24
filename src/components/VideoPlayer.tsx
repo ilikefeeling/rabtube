@@ -32,6 +32,7 @@ import { resolvePlayableVideoUrl } from '@/lib/videoStorageProvider';
 import { formatTimeSec } from '@/lib/videoGate';
 import { parseVtt, getActiveCueText } from '@/lib/vttUtils';
 import { formatKrw, getCasePriceKrw } from '@/lib/settlementService';
+import { maskEmailForWatermark } from '@/lib/dentalSchoolDomains';
 import PurchaseModal from '@/components/PurchaseModal';
 import type { CaseVideo } from '@/types';
 
@@ -77,7 +78,16 @@ export default function VideoPlayer({ video, onClose }: Props) {
   const t = useTranslations('VideoPlayer');
   const tHome = useTranslations('HomePage');
   const locale = useLocale();
-  const { user, profile } = useAuth();
+  const { user, profile, isStudent } = useAuth();
+  const [accessStamp] = useState(() =>
+    new Date().toLocaleString('ko-KR', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+  );
 
   const [likes, setLikes] = useState<string[]>(video.likes ?? []);
   const liked = user ? likes.includes(user.uid) : false;
@@ -215,11 +225,13 @@ export default function VideoPlayer({ video, onClose }: Props) {
     }
   }, [playbackRate, resolvedSrc]);
 
-  const watermarkText = profile?.licenseNumber
-    ? `RabTube · 면허 ${profile.licenseNumber} · ${profile.name || ''}`
-    : user?.email
-    ? `RabTube · ${user.email}`
-    : 'RabTube · Clinical Learning';
+  const watermarkText = isStudent
+    ? `STUDENT · ${maskEmailForWatermark(profile?.studentEmail || user?.email)} · ${accessStamp}`
+    : profile?.licenseNumber
+      ? `RabTube · 면허 ${profile.licenseNumber} · ${profile.name || ''}`
+      : user?.email
+        ? `RabTube · ${user.email}`
+        : 'RabTube · Clinical Learning';
 
   const handleStepTime = useCallback((deltaSec: number, pauseForFrame = false) => {
     const el = videoElRef.current;

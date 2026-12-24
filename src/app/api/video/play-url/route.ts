@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb, adminStorage } from '@/lib/firebaseAdmin';
 import { createR2PresignedPlayUrl, isR2Configured } from '@/lib/r2Server';
+import { canAccessCase, canUploadCase } from '@/lib/rbac';
 import { formatKrw, getCasePriceKrw } from '@/lib/settlementService';
 
 async function createFirebaseSignedPlayUrl(storageKey: string, expiresInSec = 900): Promise<string> {
@@ -49,12 +50,11 @@ export async function POST(req: NextRequest) {
       const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
       const userData = userSnap.exists ? userSnap.data()! : null;
       const isAdmin = userData?.role === 'admin';
-      const isApproved = userData?.status === 'approved';
       if (draftData.userId !== decoded.uid && !isAdmin) {
         return NextResponse.json({ error: '초안 접근 권한이 없습니다.' }, { status: 403 });
       }
-      if (!isApproved && !isAdmin) {
-        return NextResponse.json({ error: '치과의사 면허 승인 후 초안을 열람할 수 있습니다.' }, { status: 403 });
+      if (!canUploadCase(userData)) {
+        return NextResponse.json({ error: '면허 인증 치과의사(dentist_verified)만 초안을 열람할 수 있습니다.' }, { status: 403 });
       }
       const expiresAtDate = draftData.expiresAt?.toDate ? draftData.expiresAt.toDate() : null;
       if (expiresAtDate && expiresAtDate.getTime() < Date.now()) {
@@ -100,25 +100,30 @@ export async function POST(req: NextRequest) {
     const caseData = caseSnap.data()!;
     const priceKrw = getCasePriceKrw({ priceKrw: caseData.priceKrw, price: caseData.price });
 
-    // 모든 임상 영상은 면허 승인 치과의사 전용 (본인·관리자 외 원화 결제 열람권 필수)
+    // 모든 임상 영상은 면허 인증 치과의사 또는 허용된 학생 전용 (본인·관리자 외 원화 결제 열람권 필수)
     {
       const authHeader = req.headers.get('authorization') || '';
       const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
       if (!token) {
-        return NextResponse.json({ error: '치과의사 면허 인증 로그인 후 시청할 수 있습니다.' }, { status: 401 });
+        return NextResponse.json({ error: '치과의사 면허 인증 또는 학생 인증 로그인 후 시청할 수 있습니다.' }, { status: 401 });
       }
       const decoded = await adminAuth.verifyIdToken(token);
       const isOwner = caseData.userId === decoded.uid;
       const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
       const userData = userSnap.exists ? userSnap.data()! : null;
       const isAdmin = userData?.role === 'admin';
-      const isApproved = userData?.status === 'approved';
 
-      if (caseData.visibility === '비공개' && !isOwner && !isAdmin) {
-        return NextResponse.json({ error: '비공개 영상 접근 권한이 없습니다.' }, { status: 403 });
-      }
-      if (!isApproved && !isOwner && !isAdmin) {
-        return NextResponse.json({ error: '치과의사 면허 승인 회원만 시청할 수 있습니다.' }, { status: 403 });
+      const access = canAccessCase(userData, caseData, decoded.uid);
+      if (!access.allowed) {
+        const errorMsg =
+          access.reason === 'STUDENT_EXPIRED'
+            ? '치대·치전원 학생 인증 유효기간(1년)이 만료되었습니다. 재인증 후 시청해 주세요.'
+            : access.reason === 'STUDENT_RESTRICTED'
+              ? '치과의사 면허 인증 회원 전용 임상 영상입니다. (학생 공개 허용 영상만 열람 가능)'
+              : access.reason === 'PRIVATE'
+                ? '비공개 영상 접근 권한이 없습니다.'
+                : '치과의사 면허 인증 또는 치대·치전원 학생 인증 완료 후 시청할 수 있습니다.';
+        return NextResponse.json({ error: errorMsg, code: access.reason }, { status: 403 });
       }
       if (!isOwner && !isAdmin) {
         const unlockSnap = await adminDb.collection('video_unlocks').doc(`${decoded.uid}_${caseId}`).get();

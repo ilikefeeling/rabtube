@@ -13,7 +13,7 @@ import { useUIStore } from '@/store/uiStore';
 export default function ClientAppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, isStudent, isStudentAuthExpired } = useAuth();
   const { isDesktopSidebarOpen } = useUIStore();
   const [mounted, setMounted] = useState(false);
 
@@ -28,11 +28,20 @@ export default function ClientAppLayout({ children }: { children: React.ReactNod
     pathname?.includes('/auth/admin-login') || pathname?.includes('/auth/kakao/success');
   const isVerifyPage = pathname?.includes('/dashboard/verify');
   const isAboutPage = pathname?.includes('/about');
+  const isLegalPage = ['/terms', '/privacy', '/consent-guide', '/settlement-policy'].some(
+    (p) => normalizedPath === p || normalizedPath.startsWith(`${p}/`)
+  );
   const PROTECTED_PREFIXES = ['/my', '/settlements', '/points', '/billing', '/upload', '/edit'];
+  const DENTIST_ONLY_PREFIXES = ['/my', '/settlements', '/upload', '/edit', '/marketplace'];
   const isProtectedRoute = PROTECTED_PREFIXES.some(
     (p) => normalizedPath === p || normalizedPath.startsWith(`${p}/`)
   );
-  const needsVerification = user && profile && ['associate', 'pending', 'rejected'].includes(profile.status);
+  const isDentistOnlyRoute = DENTIST_ONLY_PREFIXES.some(
+    (p) => normalizedPath === p || normalizedPath.startsWith(`${p}/`)
+  );
+  const needsVerification =
+    Boolean(user && profile) &&
+    (['associate', 'pending', 'rejected'].includes(profile?.status || '') || isStudentAuthExpired);
 
   // 비로그인 사용자가 인증 필요 페이지(/my, /settlements, /upload 등) 접근 시 UI 셸 노출 없이 즉시 로그인으로 리다이렉트
   useEffect(() => {
@@ -41,12 +50,19 @@ export default function ClientAppLayout({ children }: { children: React.ReactNod
     }
   }, [authLoading, user, isProtectedRoute, router, locale]);
 
-  // 로그인한 미승인 유저만 면허 인증 페이지로 안내 (비로그인 유저 및 /about 안내는 자유 탐색 허용)
+  // 로그인한 미승인 또는 학생 만료 유저는 인증 페이지로 안내 (공개 안내/약관 페이지는 허용)
   useEffect(() => {
-    if (!authLoading && user && needsVerification && !isVerifyPage && !isAuthPage && !isAboutPage) {
-      router.push('/dashboard/verify');
+    if (!authLoading && user && needsVerification && !isVerifyPage && !isAuthPage && !isAboutPage && !isLegalPage) {
+      router.replace(isStudentAuthExpired ? `/${locale}/dashboard/verify?expired=1` : `/${locale}/dashboard/verify`);
     }
-  }, [authLoading, user, needsVerification, isVerifyPage, isAuthPage, isAboutPage, router]);
+  }, [authLoading, user, needsVerification, isStudentAuthExpired, isVerifyPage, isAuthPage, isAboutPage, isLegalPage, router, locale]);
+
+  // 치대·치전원 학생(student_verified)은 업로드·스튜디오·정산·마켓플레이스 접근 차단
+  useEffect(() => {
+    if (!authLoading && user && isStudent && isDentistOnlyRoute) {
+      router.replace(`/${locale}?restricted=dentist_only`);
+    }
+  }, [authLoading, user, isStudent, isDentistOnlyRoute, router, locale]);
 
   if (isStandaloneAuthPage) {
     return <>{children}</>;
@@ -61,8 +77,17 @@ export default function ClientAppLayout({ children }: { children: React.ReactNod
     );
   }
 
+  // 학생 계정의 치과의사 전용 라우트 접근 시 UI 셸 차단
+  if (isStudent && isDentistOnlyRoute) {
+    return (
+      <div className="h-[100dvh] bg-[#F4F0E8] flex items-center justify-center text-sm font-semibold text-[#516178]">
+        치과의사 면허 인증 회원 전용 메뉴입니다. 피드로 이동합니다…
+      </div>
+    );
+  }
+
   // 리다이렉션 도중 화면 깜빡임 방지
-  if (needsVerification && !isVerifyPage && !isAboutPage && !isAuthPage) {
+  if (needsVerification && !isVerifyPage && !isAboutPage && !isAuthPage && !isLegalPage) {
     return <div className="h-screen bg-[#EDF2F7] flex items-center justify-center text-sm font-semibold text-[#516178]">인증 상태를 확인 중입니다…</div>;
   }
 

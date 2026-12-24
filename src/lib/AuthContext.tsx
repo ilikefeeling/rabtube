@@ -5,19 +5,36 @@ import { onAuthStateChanged, User, signOut as fbSignOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile } from '@/lib/firebaseService';
 import { awardSignupBonus } from '@/lib/pointService';
-import type { UserProfile } from '@/types';
+import {
+  getEffectiveMemberTier,
+  isActiveStudent,
+  isDentistVerified,
+  isStudentExpired,
+} from '@/lib/rbac';
+import type { MemberTier, UserProfile } from '@/types';
 
 interface AuthCtx {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
   isApproved: boolean;
+  memberTier: MemberTier;
+  isDentist: boolean;
+  isStudent: boolean;
+  isStudentAuthExpired: boolean;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthCtx>({
-  user: null, profile: null, loading: true, isApproved: false,
+  user: null,
+  profile: null,
+  loading: true,
+  isApproved: false,
+  memberTier: 'unverified',
+  isDentist: false,
+  isStudent: false,
+  isStudentAuthExpired: false,
   signOut: async () => {},
   refreshProfile: async () => {},
 });
@@ -56,10 +73,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const isApproved = profile?.status === 'approved';
+  const memberTier = getEffectiveMemberTier(profile);
+  const isDentist = isDentistVerified(profile);
+  const isStudent = isActiveStudent(profile);
+  const isStudentAuthExpired = isStudentExpired(profile);
+  const isApproved = isDentist || isStudent;
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isApproved, signOut, refreshProfile }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        loading,
+        isApproved,
+        memberTier,
+        isDentist,
+        isStudent,
+        isStudentAuthExpired,
+        signOut,
+        refreshProfile,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
