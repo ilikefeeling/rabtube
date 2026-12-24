@@ -241,9 +241,10 @@ function VerifyContent() {
           Authorization: `Bearer ${idToken}`,
         },
         body: JSON.stringify({
-          studentEmail: studentEmail.trim(),
+          email: studentEmail.trim(),
           name: studentName.trim(),
           grade: studentGrade,
+          pledgeAgreed: studentPledge,
           locale,
         }),
       });
@@ -291,7 +292,8 @@ function VerifyContent() {
           name: studentName.trim(),
           schoolName: manualSchool.trim(),
           grade: studentGrade,
-          docUrl,
+          studentDocUrl: docUrl,
+          pledgeAgreed: studentPledge,
         }),
       });
       const data = await res.json();
@@ -381,11 +383,13 @@ function VerifyContent() {
           <div className="mb-5 rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-700 flex items-center gap-2">
             <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
             <span>
-              {studentErrorParam === 'expired'
+              {studentErrorParam === 'token_expired' || studentErrorParam === 'expired'
                 ? '인증 링크 유효시간(15분)이 만료되었습니다. 아래에서 인증 메일을 다시 요청해 주세요.'
-                : studentErrorParam === 'used'
+                : studentErrorParam === 'token_already_used' || studentErrorParam === 'used'
                   ? '이미 사용된 인증 링크입니다. 로그인 상태를 새로고침하거나 다시 요청해 주세요.'
-                  : '유효하지 않은 학생 인증 링크입니다. 아래에서 다시 요청해 주세요.'}
+                  : studentErrorParam === 'already_dentist'
+                    ? '이미 치과의사 면허 정회원으로 승인된 계정입니다.'
+                    : '유효하지 않은 학생 인증 링크입니다. 아래에서 다시 요청해 주세요.'}
             </span>
           </div>
         )}

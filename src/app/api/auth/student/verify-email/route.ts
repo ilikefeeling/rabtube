@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { adminDb } from '@/lib/firebaseAdmin';
+import { isDentistVerified } from '@/lib/rbac';
 
 const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -50,17 +51,22 @@ export async function GET(req: NextRequest) {
       const userRef = adminDb.collection('users').doc(uid);
       const userSnap = await tx.get(userRef);
       const userData = userSnap.exists ? userSnap.data()! : null;
-      if (userData?.memberTier === 'dentist_verified' && userData?.status === 'approved') {
+      if (isDentistVerified(userData)) {
         throw new Error('ALREADY_DENTIST');
       }
 
       const now = new Date();
       const studentExpiresAt = new Date(now.getTime() + ONE_YEAR_MS);
+      const tokenName = String(data.name || '').trim();
+      const currentName = String(userData?.name || '').trim();
+      const resolvedName =
+        tokenName && (!currentName || currentName === '카카오 유저') ? tokenName : currentName;
 
       tx.update(tokenRef, { usedAt: now });
       tx.set(
         userRef,
         {
+          ...(resolvedName ? { name: resolvedName } : {}),
           status: 'approved',
           memberTier: 'student_verified',
           verifiedEmailDomain: String(data.domain || ''),

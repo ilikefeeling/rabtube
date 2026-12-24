@@ -11,8 +11,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
 import { matchDentalSchoolDomain } from '@/lib/dentalSchoolDomains';
+import { isDentistVerified, toDateOrNull } from '@/lib/rbac';
 
 const TOKEN_TTL_MS = 15 * 60 * 1000; // 15분
+const RESEND_COOLDOWN_MS = 60 * 1000; // 60초 재발송 쿨다운
 
 export async function POST(req: NextRequest) {
   try {
@@ -25,7 +27,8 @@ export async function POST(req: NextRequest) {
     const decoded = await adminAuth.verifyIdToken(idToken);
     const body = await req.json();
 
-    const studentEmail = String(body.email || '').trim().toLowerCase();
+    const studentEmail = String(body.email || body.studentEmail || '').trim().toLowerCase();
+    const studentName = String(body.name || '').trim().slice(0, 60);
     const studentGrade = String(body.grade || '').trim().slice(0, 40);
     const pledgeAgreed = body.pledgeAgreed === true;
     const locale = body.locale === 'en' ? 'en' : 'ko';
@@ -53,12 +56,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const userSnap = await adminDb.collection('users').doc(decoded.uid).get();
+    const userRef = adminDb.collection('users').doc(decoded.uid);
+    const userSnap = await userRef.get();
     const userData = userSnap.exists ? userSnap.data()! : null;
-    if (userData?.memberTier === 'dentist_verified' && userData?.status === 'approved') {
+    if (isDentistVerified(userData)) {
       return NextResponse.json(
         { error: '이미 치과의사 면허 정회원으로 승인된 계정입니다.' },
         { status: 400 }
+      );
+    }
+
+    const lastSent = toDateOrNull(userData?.lastStudentEmailSentAt);
+    if (lastSent && Date.now() - lastSent.getTime() < RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - lastSent.getTime())) / 1000);
+      return NextResponse.json(
+        { error: `인증 메일은 1분에 1회만 요청할 수 있습니다. (${waitSec}초 후 다시 시도해 주세요.)` },
+        { status: 429 }
       );
     }
 
@@ -68,17 +81,21 @@ export async function POST(req: NextRequest) {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + TOKEN_TTL_MS);
 
-    await adminDb.collection('student_email_tokens').doc(tokenHash).set({
-      uid: decoded.uid,
-      email: studentEmail,
-      domain: matchedSchool.domain,
-      schoolName: matchedSchool.schoolNameKo,
-      grade: studentGrade || '재학생',
-      pledgeAgreedAt: now,
-      createdAt: now,
-      expiresAt,
-      usedAt: null,
-    });
+    await Promise.all([
+      adminDb.collection('student_email_tokens').doc(tokenHash).set({
+        uid: decoded.uid,
+        name: studentName,
+        email: studentEmail,
+        domain: matchedSchool.domain,
+        schoolName: matchedSchool.schoolNameKo,
+        grade: studentGrade || '재학생',
+        pledgeAgreedAt: now,
+        createdAt: now,
+        expiresAt,
+        usedAt: null,
+      }),
+      userRef.set({ lastStudentEmailSentAt: now }, { merge: true }),
+    ]);
 
     const appUrl = (
       process.env.NEXT_PUBLIC_APP_URL ||
@@ -108,7 +125,7 @@ export async function POST(req: NextRequest) {
             <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
               <h2 style="color: #0f766e; margin-top: 0;">RabTube 치대·치전원 학생 인증</h2>
               <p><strong>${matchedSchool.schoolNameKo}</strong> 재학생 인증 요청이 접수되었습니다.</p>
-              <p>아래 버튼을 클릭하면 <strong>교육용 허용 영상 열람 권한(1년 유효)</strong>이 즉시 활성화됩니다. (업로드·판매·정산 기능은 면허 인증 치과의사 전용입니다.)</p>
+              <p>아래 버튼을 클릭하면 <strong>전체 임상 영상 유료 열람 권한(1년 유효)</strong>이 즉시 활성화됩니다. (업로드·판매·정산·마켓플레이스는 면허 인증 치과의사 전용입니다.)</p>
               <div style="margin: 24px 0; text-align: center;">
                 <a href="${verifyUrl}" style="display: inline-block; background: #0f766e; color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">
                   학생 이메일 인증 완료하기

@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebaseAdmin';
+import { isDentistVerified } from '@/lib/rbac';
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
     const name = String(body.name || '').trim().slice(0, 60);
     const schoolName = String(body.schoolName || '').trim().slice(0, 100);
     const grade = String(body.grade || '').trim().slice(0, 40);
-    const studentDocUrl = String(body.studentDocUrl || '').trim();
+    const studentDocUrl = String(body.studentDocUrl || body.docUrl || '').trim();
     const pledgeAgreed = body.pledgeAgreed === true;
 
     if (!pledgeAgreed) {
@@ -38,11 +39,21 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+    const expectedPathEncoded = `student_docs%2F${encodeURIComponent(decoded.uid)}%2F`;
+    if (
+      !studentDocUrl.startsWith('https://firebasestorage.googleapis.com/') ||
+      !studentDocUrl.includes(expectedPathEncoded)
+    ) {
+      return NextResponse.json(
+        { error: '유효하지 않은 재학증명서 파일 경로입니다. 다시 업로드해 주세요.' },
+        { status: 400 }
+      );
+    }
 
     const userRef = adminDb.collection('users').doc(decoded.uid);
     const userSnap = await userRef.get();
     const userData = userSnap.exists ? userSnap.data()! : null;
-    if (userData?.memberTier === 'dentist_verified' && userData?.status === 'approved') {
+    if (isDentistVerified(userData)) {
       return NextResponse.json(
         { error: '이미 치과의사 면허 정회원으로 승인된 계정입니다.' },
         { status: 400 }
