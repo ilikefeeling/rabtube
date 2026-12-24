@@ -19,7 +19,7 @@ export default function middleware(request: NextRequest) {
   if (ROOT_LEGAL_PATHS.has(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = `/ko${pathname}`;
-    return NextResponse.redirect(url, 307);
+    return NextResponse.redirect(url, 301);
   }
   return intlMiddleware(request);
 }

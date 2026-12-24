@@ -314,7 +314,7 @@
     "faq_q2": "Can I upload surgical videos without external editing software?",
     "faq_a2": "Yes. Our built-in 3-minute browser surgical editor supports clip trimming, on-device AI face blur, handpiece-noise-reduced voiceovers, AI glasses folder import, and 48-hour mobile quick transfer with zero installation.",
     "faq_q3": "How are patient privacy and video security protected?",
-    "faq_a3": "On-device AI face blur anonymizes patient faces inside your browser before upload. RabTube operates as a verified closed clinical network where license scans and student certificates are automatically purged upon review, and dynamic viewer watermarks (license number or STUDENT ID) apply.",
+    "faq_a3": "On-device AI face blur anonymizes patient faces inside your browser before upload. RabTube operates as a two-tier closed clinical network (dentists & dental students) where license scans and student certificates are automatically purged immediately upon review—with a roadmap to real-time Zero-Storage public license API verification at full launch—and dynamic viewer watermarks (license number or STUDENT ID) apply.",
     "faq_q4": "Are there monthly subscriptions or upload limits?",
     "faq_a4": "No subscriptions and no monthly upload count caps. You can freely upload standard clips up to 15 min (450MB) or extended surgical cases up to 30 min (900MB) with ₩0 upload fee.",
     "faq_q5": "How are creator KRW earnings settled?",
