@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useLocale } from 'next-intl';
 import {
   X,
   CheckCircle2,
@@ -22,6 +23,8 @@ export default function UploaderGuideModal() {
   const { isUploaderGuideOpen, setIsUploaderGuideOpen } = useUIStore();
   const { user, profile } = useAuth();
   const router = useRouter();
+  const locale = useLocale();
+  const isEn = locale === 'en';
   const [uploadedCount, setUploadedCount] = useState<number>(0);
 
   useEffect(() => {
@@ -68,44 +71,83 @@ export default function UploaderGuideModal() {
     : 'upcoming';
   const step4Status: StepStatus = hasUploaded ? 'current' : 'upcoming';
 
-  const steps = [
-    {
-      num: '1',
-      title: '카카오 회원가입',
-      desc: '카카오 계정으로 3초 만에 간편 가입합니다.',
-      href: isSignedUp ? '/my' : '/auth/login',
-      status: step1Status,
-      icon: MessageCircle,
-      actionLabel: isSignedUp ? '가입 완료' : '가입하기',
-    },
-    {
-      num: '2',
-      title: '치과의사 면허 인증',
-      desc: '병원 정보·면허증 제출 후 정회원 승인되며, 승인 완료 즉시 면허증 사본은 자동 파기됩니다.',
-      href: !isSignedUp ? '/auth/login' : isVerified ? '/my' : '/dashboard/verify',
-      status: step2Status,
-      icon: ShieldCheck,
-      actionLabel: isVerified ? '인증 완료' : isVerifyPending ? '승인 대기 중' : '인증하기',
-    },
-    {
-      num: '3',
-      title: '내장 편집기 · 임상 영상 업로드',
-      desc: '브라우저 내장 수술 편집기(AI 얼굴 블러·컷편집·음성 더빙)와 모바일 빠른 전송으로 올리고, 최소 ₩1,000부터 원화 시청 단가를 설정합니다.',
-      href: !isSignedUp ? '/auth/login' : '/upload',
-      status: step3Status,
-      icon: Upload,
-      actionLabel: hasUploaded ? `${uploadedCount}건 등록됨` : '업로드',
-    },
-    {
-      num: '4',
-      title: '순매출 70% 원화 정산 · AI 안경 확인',
-      desc: '동료 결제 시 부가세·PG 수수료 제외 순매출의 70%가 원화(KRW)로 정산됩니다.',
-      href: !isSignedUp ? '/auth/login' : '/my',
-      status: step4Status,
-      icon: LayoutDashboard,
-      actionLabel: '스튜디오',
-    },
-  ];
+  const steps = isEn
+    ? [
+        {
+          num: '1',
+          title: 'Sign In with Kakao',
+          desc: 'Start in 3 seconds with your Kakao account.',
+          href: isSignedUp ? `/${locale}/my` : `/${locale}/auth/login`,
+          status: step1Status,
+          icon: MessageCircle,
+          actionLabel: isSignedUp ? 'Completed' : 'Sign In',
+        },
+        {
+          num: '2',
+          title: 'Dental License Verification',
+          desc: 'Submit clinic details and license scan. Copies are automatically purged upon approval.',
+          href: !isSignedUp ? `/${locale}/auth/login` : isVerified ? `/${locale}/my` : `/${locale}/dashboard/verify`,
+          status: step2Status,
+          icon: ShieldCheck,
+          actionLabel: isVerified ? 'Verified' : isVerifyPending ? 'Pending Review' : 'Verify Now',
+        },
+        {
+          num: '3',
+          title: 'Built-in Editor & Video Upload',
+          desc: 'Edit with on-device AI face blur and noise-reduced voiceover, then set your price from ₩1,000 KRW.',
+          href: !isSignedUp ? `/${locale}/auth/login` : `/${locale}/upload`,
+          status: step3Status,
+          icon: Upload,
+          actionLabel: hasUploaded ? `${uploadedCount} Uploaded` : 'Upload',
+        },
+        {
+          num: '4',
+          title: '70% Net-Sales KRW Settlement',
+          desc: 'Receive 70% of net sales (after VAT & PG fee) in KRW whenever verified dentists unlock your case.',
+          href: !isSignedUp ? `/${locale}/auth/login` : `/${locale}/settlements`,
+          status: step4Status,
+          icon: LayoutDashboard,
+          actionLabel: 'Settlements',
+        },
+      ]
+    : [
+        {
+          num: '1',
+          title: '카카오 회원가입',
+          desc: '카카오 계정으로 3초 만에 간편 가입합니다.',
+          href: isSignedUp ? `/${locale}/my` : `/${locale}/auth/login`,
+          status: step1Status,
+          icon: MessageCircle,
+          actionLabel: isSignedUp ? '가입 완료' : '가입하기',
+        },
+        {
+          num: '2',
+          title: '치과의사 면허 인증',
+          desc: '병원 정보·면허증 제출 후 정회원 승인되며, 승인 완료 즉시 면허증 사본은 자동 파기됩니다.',
+          href: !isSignedUp ? `/${locale}/auth/login` : isVerified ? `/${locale}/my` : `/${locale}/dashboard/verify`,
+          status: step2Status,
+          icon: ShieldCheck,
+          actionLabel: isVerified ? '인증 완료' : isVerifyPending ? '승인 대기 중' : '인증하기',
+        },
+        {
+          num: '3',
+          title: '내장 편집기 · 임상 영상 업로드',
+          desc: '브라우저 내장 수술 편집기(AI 얼굴 블러·컷편집·음성 더빙)와 모바일 빠른 전송으로 올리고, 최소 ₩1,000부터 원화 시청 단가를 설정합니다.',
+          href: !isSignedUp ? `/${locale}/auth/login` : `/${locale}/upload`,
+          status: step3Status,
+          icon: Upload,
+          actionLabel: hasUploaded ? `${uploadedCount}건 등록됨` : '업로드',
+        },
+        {
+          num: '4',
+          title: '순매출 70% 원화 정산 · AI 안경 확인',
+          desc: '동료 결제 시 부가세·PG 수수료 제외 순매출의 70%가 원화(KRW)로 정산됩니다.',
+          href: !isSignedUp ? `/${locale}/auth/login` : `/${locale}/settlements`,
+          status: step4Status,
+          icon: LayoutDashboard,
+          actionLabel: '정산 관리',
+        },
+      ];
 
   const handleStepClick = (href: string) => {
     setIsUploaderGuideOpen(false);
@@ -131,10 +173,12 @@ export default function UploaderGuideModal() {
               id="uploader-guide-title"
               className="text-base sm:text-lg font-extrabold text-[#0B1F3A] tracking-[-0.02em]"
             >
-              업로더 빠른 시작 가이드
+              {isEn ? 'Creator Quick-Start Guide' : '업로더 빠른 시작 가이드'}
             </h2>
             <p className="text-xs text-[#516178] mt-0.5">
-              원하는 단계를 클릭하면 해당 페이지로 바로 이동합니다.
+              {isEn
+                ? 'Click any step below to jump directly to that page.'
+                : '원하는 단계를 클릭하면 해당 페이지로 바로 이동합니다.'}
             </p>
           </div>
           <button
@@ -228,13 +272,17 @@ export default function UploaderGuideModal() {
 
         {/* Quiet Footer Note */}
         <div className="px-6 py-3.5 bg-white border-t-2 border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11.5px] text-[#516178]">
-          <span>AI 안경 무료 임대: 회원가입 · 업로드 10건(유료 5건 이상) · 영상 시간 30분 이상</span>
+          <span>
+            {isEn
+              ? 'Free AI Glasses Rental: Sign up · 10+ uploads (5+ paid) · 30+ total minutes'
+              : 'AI 안경 무료 임대: 회원가입 · 업로드 10건(유료 5건 이상) · 영상 시간 30분 이상'}
+          </span>
           <button
             type="button"
             onClick={() => setIsUploaderGuideOpen(false)}
             className="text-xs font-semibold text-[#0B1F3A] hover:underline self-end sm:self-auto cursor-pointer"
           >
-            닫기
+            {isEn ? 'Close' : '닫기'}
           </button>
         </div>
       </div>

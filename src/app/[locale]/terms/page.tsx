@@ -84,7 +84,10 @@ export default function TermsPage() {
               </section>
 
               <section className="space-y-2 pt-4 border-t border-slate-900/10 text-xs text-slate-500">
-                <h2 className="text-sm font-bold text-[#0F172A]">사업자 정보</h2>
+                <h2 className="text-sm font-bold text-[#0F172A]">사업자 정보 (예비창업 단계 안내)</h2>
+                <p className="text-[#0F766E] font-semibold">
+                  ※ 현재 RabTube는 예비창업(베타) 단계로 운영 중이며, 정식 유료 서비스 오픈 전 아래 사업자등록·통신판매업 정보를 일괄 확정하여 고지할 예정입니다.
+                </p>
                 <p>상호(법인명): [상호/법인명 입력 예정] · 대표자: [대표자명 입력 예정]</p>
                 <p>사업자등록번호: [사업자등록번호 입력 예정] · 통신판매업신고번호: [통신판매업신고번호 입력 예정]</p>
                 <p>사업장 주소: [사업장 주소 입력 예정]</p>

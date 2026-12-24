@@ -75,7 +75,14 @@ export default function Footer() {
           </div>
         </div>
         <div className="foot-bot">
-          <div className="fcopy">{t('foot_copy')}</div>
+          <div>
+            <div className="fcopy">{t('foot_copy')}</div>
+            <p className="text-[11px] text-slate-400 mt-1">
+              {locale === 'en'
+                ? 'Pre-launch (Beta) stage: Official business registration & e-commerce filing details will be finalized prior to commercial launch.'
+                : '※ 현재 예비창업(베타) 단계이며, 정식 유료 오픈 전 사업자등록·통신판매업 정보를 일괄 확정·고지합니다.'}
+            </p>
+          </div>
           <div className="frab">KRW DIRECT · 70:30 SETTLEMENT</div>
         </div>
       </footer>

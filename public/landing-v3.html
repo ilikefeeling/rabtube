@@ -779,47 +779,47 @@
 
       <div class="preset-tabs" role="tablist" aria-label="예상 수익 프리셋">
         <button type="button" data-preset="light" class="preset-tab">
-          가볍게<span>4편 · 월 30회</span>
+          보수적 예시<span>4편 · 월 20명 · ₩1만</span>
         </button>
         <button type="button" data-preset="pro" class="preset-tab active">
-          본격 아티스트<span>10편 · 월 80회</span>
+          중립적 예시<span>10편 · 월 40명 · ₩2만</span>
         </button>
         <button type="button" data-preset="master" class="preset-tab">
-          글로벌 마스터<span>20편 · 월 150회</span>
+          적극적 예시<span>15편 · 월 80명 · ₩3만</span>
         </button>
       </div>
 
       <div class="sim-stage">
         <div>
-          <span id="v3-mult" class="sim-mult tabular">유튜브 대비 649배 수익</span>
-          <p style="font-size:13px; color:var(--ink-soft); font-weight:700;">RabTube 월 예상 정산 (업로더 70% · 출금 가능)</p>
-          <p id="v3-month" class="sim-month tabular">₩1,558,592</p>
-          <p class="sim-year tabular">연간 <span id="v3-year">₩18,703,104</span></p>
+          <span id="v3-mult" class="sim-mult tabular">순매출(VAT·PG 3.3% 제외) 70% 원화 정산</span>
+          <p style="font-size:13px; color:var(--ink-soft); font-weight:700;">RabTube 월 예상 크리에이터 정산액 (세전 70%)</p>
+          <p id="v3-month" class="sim-month tabular">₩4,906,109</p>
+          <p class="sim-year tabular">연간 예상 <span id="v3-year">₩58,873,308</span></p>
         </div>
         <div class="sim-compare">
-          <p>월 총 조회수 <strong id="v3-views-total" class="tabular" style="color:var(--ink);">800회</strong> 기준</p>
-          <p>같은 조회수 일반 유튜버 예상 수익: <strong id="v3-yt" class="tabular" style="color:var(--crimson); text-decoration:line-through;">₩2,400</strong></p>
+          <p>월 총 결제 <strong id="v3-views-total" class="tabular" style="color:var(--ink);">400건 (₩8,000,000)</strong></p>
+          <p>VAT(10%)·PG(3.3%) 제외 순매출: <strong id="v3-yt" class="tabular" style="color:var(--teal);">₩7,008,727</strong></p>
           <p>업로드 수수료 <strong style="color:var(--ink);">₩0 무료</strong> · 월 구독 없음 · 원화 건당 직접결제</p>
         </div>
       </div>
 
       <details class="editorial-details">
         <summary>
-          <span>영상 수 · 조회수 · 단가 직접 조절하기</span>
+          <span>영상 수 · 결제 건수 · 단가 직접 조절하기</span>
           <i data-lucide="sliders-horizontal" width="16" height="16"></i>
         </summary>
         <div class="slider-grid">
           <div>
-            <div class="slider-label"><span>영상 수</span><span id="lbl-c" class="tabular">10편</span></div>
-            <input id="sl-c" type="range" min="1" max="30" value="10" aria-label="영상 수" />
+            <div class="slider-label"><span>보유 영상 수</span><span id="lbl-c" class="tabular">10편</span></div>
+            <input id="sl-c" type="range" min="1" max="30" value="10" aria-label="보유 영상 수" />
           </div>
           <div>
-            <div class="slider-label"><span>편당 월 조회수</span><span id="lbl-v" class="tabular">80회</span></div>
-            <input id="sl-v" type="range" min="10" max="300" step="10" value="80" aria-label="편당 월 조회수" />
+            <div class="slider-label"><span>편당 월 유료 결제</span><span id="lbl-v" class="tabular">40명</span></div>
+            <input id="sl-v" type="range" min="5" max="150" step="5" value="40" aria-label="편당 월 유료 결제" />
           </div>
           <div>
-            <div class="slider-label"><span>단가 (최소 ₩1,000)</span><span id="lbl-p" class="tabular">₩22,000</span></div>
-            <input id="sl-p" type="range" min="10" max="1000" step="10" value="100" aria-label="단가" />
+            <div class="slider-label"><span>건당 단가 (VAT 포함)</span><span id="lbl-p" class="tabular">₩20,000</span></div>
+            <input id="sl-p" type="range" min="5000" max="100000" step="1000" value="20000" aria-label="건당 단가" />
           </div>
         </div>
       </details>
@@ -968,11 +968,16 @@
       <footer class="site-footer">
         <span>© 2026 RabTube. Stop laboring. Start arting, Doc.</span>
         <div style="display:flex; gap:18px; flex-wrap:wrap;">
-          <a href="promo-video-v3.html">V3 55초 낭독 영상</a>
-          <a href="landing.html">V2 랜딩</a>
-          <a href="promo-video-v2.html">V2 낭독 영상</a>
+          <a href="/ko/terms">이용약관</a>
+          <a href="/ko/privacy">개인정보처리방침</a>
+          <a href="/ko/consent-guide">환자 비식별화 가이드</a>
+          <a href="/ko/settlement-policy">결제·70:30 정산 정책</a>
+          <a href="promo-video-v3.html">55초 낭독 영상</a>
           <a href="/ko">RabTube 홈</a>
         </div>
+        <p style="width:100%; margin-top:10px; font-size:11px; color:var(--ink-muted); line-height:1.6;">
+          ※ 본 서비스는 현재 예비창업(베타) 단계로 운영 중이며, 정식 유료 서비스 오픈 전 사업자등록번호·통신판매업신고번호 등 법정 사업자 정보를 일괄 확정·고지할 예정입니다.
+        </p>
       </footer>
     </div>
   </section>
@@ -981,12 +986,10 @@
     document.addEventListener('DOMContentLoaded', () => {
       if (window.lucide) lucide.createIcons();
 
-      const KRW_PER_KRW = 0.01988 * 1400;
-      const YT_KRW_PER_VIEW = 3;
       const PRESETS = {
-        light:  { c: 4,  v: 30,  p: 100 },
-        pro:    { c: 10, v: 80,  p: 100 },
-        master: { c: 20, v: 150, p: 200 },
+        light:  { c: 4,  v: 20, p: 10000 },
+        pro:    { c: 10, v: 40, p: 20000 },
+        master: { c: 15, v: 80, p: 30000 },
       };
 
       const slC = document.getElementById('sl-c');
@@ -996,21 +999,23 @@
       function renderSim() {
         const c = Number(slC.value);
         const v = Number(slV.value);
-        const p = Math.max(10, Number(slP.value));
+        const p = Math.max(1000, Number(slP.value));
         const totalV = c * v;
-        const monthlyRab = totalV * Math.floor(p * 0.7);
-        const monthlyKrw = Math.round(monthlyRab * KRW_PER_KRW);
-        const ytKrw = Math.max(1, totalV * YT_KRW_PER_VIEW);
-        const mult = Math.max(1, Math.round(monthlyKrw / ytKrw));
+        const grossKrw = totalV * p;
+        const vatKrw = Math.round(grossKrw / 11);
+        const pgFeeKrw = Math.round(grossKrw * 0.033);
+        const netSalesKrw = Math.max(0, grossKrw - vatKrw - pgFeeKrw);
+        const monthlyKrw = Math.round(netSalesKrw * 0.70);
 
         document.getElementById('lbl-c').textContent = c + '편';
-        document.getElementById('lbl-v').textContent = v + '회';
-        document.getElementById('lbl-p').textContent = p.toLocaleString('ko-KR') + ' KRW';
+        document.getElementById('lbl-v').textContent = v + '명';
+        document.getElementById('lbl-p').textContent = '₩' + p.toLocaleString('ko-KR');
         document.getElementById('v3-month').textContent = '₩' + monthlyKrw.toLocaleString('ko-KR');
         document.getElementById('v3-year').textContent = '₩' + (monthlyKrw * 12).toLocaleString('ko-KR');
-        document.getElementById('v3-views-total').textContent = totalV.toLocaleString('ko-KR') + '회';
-        document.getElementById('v3-yt').textContent = '₩' + ytKrw.toLocaleString('ko-KR');
-        document.getElementById('v3-mult').textContent = '유튜브 대비 ' + mult.toLocaleString('ko-KR') + '배 수익';
+        document.getElementById('v3-views-total').textContent =
+          totalV.toLocaleString('ko-KR') + '건 (₩' + grossKrw.toLocaleString('ko-KR') + ')';
+        document.getElementById('v3-yt').textContent = '₩' + netSalesKrw.toLocaleString('ko-KR');
+        document.getElementById('v3-mult').textContent = '순매출(VAT·PG 3.3% 제외) 70% 원화 정산';
       }
 
       document.querySelectorAll('.preset-tab').forEach((btn) => {

@@ -21,6 +21,14 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: false,
   },
+  async redirects() {
+    return [
+      { source: '/terms', destination: '/ko/terms', permanent: false },
+      { source: '/privacy', destination: '/ko/privacy', permanent: false },
+      { source: '/consent-guide', destination: '/ko/consent-guide', permanent: false },
+      { source: '/settlement-policy', destination: '/ko/settlement-policy', permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

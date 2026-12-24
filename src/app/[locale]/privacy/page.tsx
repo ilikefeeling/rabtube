@@ -76,7 +76,10 @@ export default function PrivacyPage() {
               </section>
 
               <section className="space-y-2 pt-4 border-t border-slate-900/10 text-xs text-slate-500">
-                <h2 className="text-sm font-bold text-[#0F172A]">개인정보 보호책임자</h2>
+                <h2 className="text-sm font-bold text-[#0F172A]">개인정보 보호책임자 (예비창업 단계 안내)</h2>
+                <p className="text-[#0F766E] font-semibold">
+                  ※ 현재 예비창업(베타) 단계이며, 정식 유료 서비스 오픈 전 개인정보 보호책임자 및 사업자 연락처를 일괄 확정하여 고지할 예정입니다.
+                </p>
                 <p>성명: [보호책임자 성명 입력 예정] · 직책: [직책 입력 예정]</p>
                 <p>이메일: support@rabtube.com · 연락처: [연락처 입력 예정]</p>
               </section>
