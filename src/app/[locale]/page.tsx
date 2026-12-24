@@ -106,7 +106,7 @@ export default function HomePage() {
     }
   };
 
-  const visibleCases = isStudent ? cases.filter((c) => c.allowStudentAccess === true) : cases;
+  const visibleCases = cases;
 
   useEffect(() => {
     if (!mounted || authLoading) return;
@@ -120,14 +120,14 @@ export default function HomePage() {
         setShowLoginPrompt(true);
         return;
       }
-      const existing = visibleCases.find((c) => c.id === caseId);
+      const existing = cases.find((c) => c.id === caseId);
       if (existing) {
         setSelectedVideo(existing);
         return;
       }
       try {
         const fetched = await getCaseById(caseId);
-        if (fetched && (!isStudent || fetched.allowStudentAccess === true)) {
+        if (fetched) {
           setSelectedVideo(fetched);
         }
       } catch (e) {
@@ -137,7 +137,7 @@ export default function HomePage() {
     openFromUrl();
     window.addEventListener('popstate', openFromUrl);
     return () => window.removeEventListener('popstate', openFromUrl);
-  }, [mounted, authLoading, user, cases, isStudent]);
+  }, [mounted, authLoading, user, cases]);
 
   const handleVideoClick = (video: CaseVideo) => {
     if (!user) {
@@ -243,10 +243,10 @@ export default function HomePage() {
         <div className="bg-amber-50/90 border-b border-amber-300/70 px-4 sm:px-6 py-2.5 text-xs text-amber-950">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
             <span className="font-bold">
-              치대·치전원 학생 열람 모드 — 업로더가 학생 공개를 허용한 교육용 임상 영상만 표시됩니다.
+              치대·치전원 학생 열람 모드 — 전체 임상 영상을 원화(KRW) 건당 결제로 시청할 수 있습니다.
             </span>
             <span className="text-[11px] text-amber-800">
-              유료 건당 결제 동일 · 업로드·정산·마켓플레이스 불가
+              동적 STUDENT 워터마크 적용 · 업로드·정산·마켓플레이스 불가
             </span>
           </div>
         </div>
@@ -274,13 +274,9 @@ export default function HomePage() {
             <div className="w-14 h-14 rounded-2xl bg-[#F4F0E8] text-[#0F766E] flex items-center justify-center mx-auto mb-4">
               <Film size={26} aria-hidden="true" />
             </div>
-            <h2 className="text-base font-bold text-[#0F172A]">
-              {isStudent ? '현재 학생 공개 허용 영상이 없습니다' : t('empty_title')}
-            </h2>
+            <h2 className="text-base font-bold text-[#0F172A]">{t('empty_title')}</h2>
             <p className="text-xs sm:text-sm text-[#475569] mt-1.5 leading-relaxed">
-              {isStudent
-                ? '업로더가 치대·치전원 학생 공개를 허용한 교육용 임상 영상이 등록되면 이곳에 표시됩니다.'
-                : t('empty_desc')}
+              {t('empty_desc')}
             </p>
             {!isStudent && (
               <button

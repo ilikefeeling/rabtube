@@ -2,7 +2,7 @@
  * RabTube 2단계 권한 분리(RBAC) 공용 판정 모듈 (서버 API · 클라이언트 UI 공용)
  *
  * - dentist_verified: 치과의사 면허 인증 완료 (전체 열람, 업로드, 판매, 원화 정산, 마켓플레이스 가능)
- * - student_verified: 치대·치전원 재학생 인증 완료 (allowStudentAccess === true 영상만 유료 열람 가능; 업로드·판매·정산·마켓 불가; 1년 만료)
+ * - student_verified: 치대·치전원 재학생 인증 완료 (전체 임상 영상 유료 열람 가능; 업로드·판매·정산·마켓 불가; 1년 만료)
  * - unverified: 미인증 또는 학생 인증 만료 (공개 랜딩 및 인증 화면만 접근 가능)
  *
  * 하위 호환: 기존 status === 'approved' 이고 memberTier가 미설정된 회원은 dentist_verified로 간주합니다.
@@ -99,10 +99,8 @@ export function canAccessCase(
   }
 
   const tier = getEffectiveMemberTier(user);
-  if (tier === 'dentist_verified') return { allowed: true };
-  if (tier === 'student_verified') {
-    if (caseData.allowStudentAccess === true) return { allowed: true };
-    return { allowed: false, reason: 'STUDENT_RESTRICTED' };
+  if (tier === 'dentist_verified' || tier === 'student_verified') {
+    return { allowed: true };
   }
 
   return { allowed: false, reason: 'UNVERIFIED' };

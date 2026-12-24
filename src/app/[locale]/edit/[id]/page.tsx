@@ -792,24 +792,6 @@ export default function EditPage({ params }: { params: { id: string } }) {
               </div>
             </div>
 
-            <label className="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/80 hover:border-teal-400 transition-colors cursor-pointer">
-              <input
-                type="checkbox"
-                checked={allowStudentAccess}
-                disabled={isUploading || isDone}
-                onChange={(e) => setAllowStudentAccess(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
-              />
-              <div className="space-y-0.5">
-                <p className="text-xs font-bold text-slate-800">
-                  치대·치전원 학생 공개 허용 (교육용·기초 임상 영상)
-                </p>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
-                  체크 시 인증된 치대·치전원 재학생에게도 노출되며, 학생도 동일한 원화(KRW) 건당 결제 후 동적 STUDENT 워터마크와 함께 시청합니다.
-                </p>
-              </div>
-            </label>
-
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">난이도</label>

@@ -135,11 +135,11 @@ function VerifyContent() {
           <h1 className="text-xl font-extrabold text-[#0B1F3A]">치대·치전원 학생 인증 완료</h1>
           <p className="text-sm text-[#516178] leading-relaxed">
             <strong>{profile.studentSchoolName || profile.verifiedEmailDomain}</strong> 학생 회원으로 승인되었습니다.
-            업로더가 학생 공개를 허용한 교육용 임상 영상을 원화(KRW) 건당 결제로 시청할 수 있습니다.
+            RabTube의 모든 공개 임상 영상을 원화(KRW) 건당 결제로 시청할 수 있습니다.
           </p>
           <div className="rounded-xl bg-amber-50/80 border border-amber-300/60 p-3.5 text-left text-xs text-amber-900 space-y-1">
             <p className="font-bold">학생 회원 이용 범위 안내</p>
-            <p>• 열람: 학생 공개 허용(allowStudentAccess) 교육용 영상 (유료 건당 결제 동일)</p>
+            <p>• 열람: 전체 임상 영상 원화(KRW) 건당 결제 후 시청 (동적 STUDENT 워터마크 적용)</p>
             <p>• 제한: 영상 업로드, 판매·원화 정산, 치과 기자재 마켓플레이스 불가</p>
             <p>• 유효기간: 인증일로부터 1년 (만료 시 연 1회 재인증 필요)</p>
           </div>
@@ -405,7 +405,7 @@ function VerifyContent() {
               <p className="font-bold text-[#0B1F3A]">승인 대기 동안 안내사항</p>
               <ul className="space-y-1.5 text-[#516178] leading-relaxed">
                 <li>• 치과의사 정회원: 업로드 수수료 ₩0 무료 · 순매출(VAT·PG 제외) 70% 원화 정산</li>
-                <li>• 치대·치전원 학생 회원: 학생 공개 허용 교육용 영상 유료 열람(업로드·정산 불가)</li>
+                <li>• 치대·치전원 학생 회원: 전체 임상 영상 원화(KRW) 건당 결제 시청 (업로드·정산 불가)</li>
                 <li>• 제출한 면허증·재학증명서 원본은 검토 완료 즉시 자동 삭제됩니다.</li>
               </ul>
             </div>
@@ -586,7 +586,7 @@ function VerifyContent() {
                 <ShieldCheck size={14} className="text-teal-700" aria-hidden="true" />
                 <span>학생 회원(student_verified) 이용 범위</span>
               </p>
-              <p>• <strong>열람</strong>: 업로더가 학생 공개를 허용한 교육용·기초 임상 영상만 유료 건당 결제(KRW)로 시청</p>
+              <p>• <strong>열람</strong>: 전체 임상 영상을 원화(KRW) 건당 결제로 시청 (동적 STUDENT 워터마크 적용)</p>
               <p>• <strong>제한</strong>: 임상 영상 업로드, 판매·원화 정산, 치과 기자재 마켓플레이스 이용 불가</p>
               <p>• <strong>유효기간</strong>: 인증일로부터 1년 (만료 시 연 1회 재인증 필요)</p>
             </div>

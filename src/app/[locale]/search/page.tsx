@@ -42,8 +42,7 @@ export default function SearchPage() {
 
     try {
       const qCategory = category;
-      const rawCases = await getAllCasesForSearch(qCategory || undefined);
-      const allCases = isStudent ? rawCases.filter((c) => c.allowStudentAccess === true) : rawCases;
+      const allCases = await getAllCasesForSearch(qCategory || undefined);
       
       const query: SearchQuery = {
         mode,
@@ -95,7 +94,7 @@ export default function SearchPage() {
             케이스 검색
             {isStudent && (
               <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-                학생 허용 영상 전용
+                학생 열람 모드
               </span>
             )}
           </h1>
