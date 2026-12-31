@@ -4,6 +4,7 @@ import '../globals.css';
 import { AuthProvider } from '@/lib/AuthContext';
 import { NextIntlClientProvider } from 'next-intl';
 import ClientAppLayout from '@/components/layout/ClientAppLayout';
+import GoogleAnalytics from '@/components/GoogleAnalytics';
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
@@ -18,36 +19,81 @@ const dmSerif = DM_Serif_Display({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL('https://www.rabtube.com'),
-  title: '랩튜브 | 잠자는 임상 영상이 원장님의 새로운 수익으로',
-  description: '하드디스크에 쌓인 치과 임상 영상, 동영상 올리고 전세계 치과의사 대상으로 수익화하세요. 전국의 치과의사들과 노하우를 나누며 새로운 가치를 창출합니다.',
-  alternates: {
-    canonical: 'https://www.rabtube.com/ko',
-  },
-  openGraph: {
-    title: '랩튜브 | 잠자는 임상 영상이 원장님의 새로운 수익으로',
-    description: '하드디스크에 쌓인 치과 임상 영상, 동영상 올리고 전세계 치과의사 대상으로 수익화하세요. 전국의 치과의사들과 노하우를 나누며 새로운 가치를 창출합니다.',
-    url: 'https://www.rabtube.com/ko',
-    siteName: 'Rabtube (랩튜브)',
-    images: [
-      {
-        url: 'https://www.rabtube.com/images/og-image-dental.png',
-        width: 1200,
-        height: 630,
-        alt: '치과의사를 위한 임상 영상 수익화 플랫폼, 랩튜브',
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.rabtube.com')
+  .trim()
+  .replace(/\/+$/, '');
+
+export async function generateMetadata({
+  params: { locale },
+}: {
+  params: { locale: string };
+}): Promise<Metadata> {
+  const isEn = locale === 'en';
+  const currentLocale = isEn ? 'en' : 'ko';
+  const canonicalUrl = `${SITE_URL}/${currentLocale}`;
+  const ogImageUrl = `${SITE_URL}/images/og-image-dental.png`;
+
+  const title = isEn
+    ? 'RabTube | Closed Clinical Dental Video Archive & 70% KRW Royalties'
+    : '랩튜브 (RabTube) | 치과의사·치대생 폐쇄형 임상 영상 아카이브 · 순매출 70% 원화 정산';
+  const description = isEn
+    ? 'Turn clinical dental procedures into lasting royalties. On-device AI face blur, two-tier RBAC for licensed dentists & dental students, and direct KRW pay-per-case settlement (70% to creators).'
+    : '치과의사 면허·치대생 인증 폐쇄형 임상 영상 플랫폼. 온디바이스 AI 얼굴 블러 편집, 업로드 ₩0 무료, 원화 건당 직접결제 및 순매출 70% 크리에이터 원화 정산을 지원합니다.';
+
+  const naverCode = (process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION || '').trim();
+  const bingCode = (process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION || '').trim();
+  const otherVerification: Record<string, string> = {};
+  if (naverCode) otherVerification['naver-site-verification'] = naverCode;
+  if (bingCode) otherVerification['msvalidate.01'] = bingCode;
+
+  return {
+    metadataBase: new URL(SITE_URL),
+    title,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+      languages: {
+        ko: `${SITE_URL}/ko`,
+        en: `${SITE_URL}/en`,
       },
-    ],
-    locale: 'ko_KR',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: '랩튜브 | 잠자는 임상 영상이 원장님의 새로운 수익으로',
-    description: '하드디스크에 쌓인 치과 임상 영상, 동영상 올리고 전세계 치과의사 대상으로 수익화하세요. 전국의 치과의사들과 노하우를 나누며 새로운 가치를 창출합니다.',
-    images: ['https://www.rabtube.com/images/og-image-dental.png'],
-  },
-};
+    },
+    manifest: '/site.webmanifest',
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: 'any' },
+        { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+      ],
+      apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+    },
+    openGraph: {
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: isEn ? 'RabTube' : 'RabTube (랩튜브)',
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: isEn
+            ? 'RabTube — Closed Clinical Dental Video Platform'
+            : '치과의사를 위한 임상 영상 수익화 플랫폼, 랩튜브',
+        },
+      ],
+      locale: isEn ? 'en_US' : 'ko_KR',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImageUrl],
+    },
+    ...(Object.keys(otherVerification).length > 0
+      ? { verification: { other: otherVerification } }
+      : {}),
+  };
+}
 
 // Force Next.js App Router to generate individual static layouts for both ko and en
 export function generateStaticParams() {
@@ -56,21 +102,54 @@ export function generateStaticParams() {
 
 export default async function RootLayout({
   children,
-  params: { locale }
+  params: { locale },
 }: {
   children: React.ReactNode;
   params: { locale: string };
 }) {
-  // Avoid static caching issues with getMessages() by directly importing the correct JSON translation
+  const isEn = locale === 'en';
+  const currentLocale = isEn ? 'en' : 'ko';
+
   let messages;
   try {
-    messages = (await import(`../../../messages/${locale || 'ko'}.json`)).default;
-  } catch (e) {
-    messages = (await import(`../../../messages/ko.json`)).default;
+    messages = (await import(`../../../messages/${currentLocale}.json`)).default;
+  } catch {
+    messages = (await import('../../../messages/ko.json')).default;
   }
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        name: 'RabTube',
+        url: SITE_URL,
+        logo: `${SITE_URL}/web-app-manifest-512x512.png`,
+      },
+      {
+        '@type': 'WebSite',
+        name: isEn ? 'RabTube' : 'RabTube (랩튜브)',
+        url: `${SITE_URL}/${currentLocale}`,
+        inLanguage: isEn ? 'en' : 'ko',
+      },
+      {
+        '@type': 'WebApplication',
+        name: isEn
+          ? 'RabTube — Clinical Dental Video Archive'
+          : '랩튜브 (RabTube) — 치과 임상 영상 아카이브',
+        url: `${SITE_URL}/${currentLocale}`,
+        description: isEn
+          ? 'Closed clinical dental video platform with on-device AI face blur and 70% KRW creator settlement.'
+          : '치과의사 면허·치대생 2단계 인증 폐쇄형 임상 영상 플랫폼. 온디바이스 AI 비식별화 및 순매출 70% 원화 정산 지원.',
+        applicationCategory: 'EducationalApplication',
+        operatingSystem: 'Web',
+        image: `${SITE_URL}/images/og-image-dental.png`,
+      },
+    ],
+  };
+
   return (
-    <html lang={locale}>
+    <html lang={currentLocale}>
       <head>
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
         <link
@@ -82,26 +161,18 @@ export default async function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              '@context': 'https://schema.org',
-              '@type': 'SoftwareApplication',
-              name: '랩튜브 | 잠자는 임상 영상이 원장님의 새로운 수익으로',
-              url: 'https://www.rabtube.com/ko',
-              description:
-                '하드디스크에 쌓인 치과 임상 영상, 동영상 올리고 전세계 치과의사 대상으로 수익화하세요. 전국의 치과의사들과 노하우를 나누며 새로운 가치를 창출합니다.',
-              applicationCategory: 'Media',
-              operatingSystem: 'Web',
-              image: 'https://www.rabtube.com/images/og-image-dental.png',
-            }),
+            __html: JSON.stringify(jsonLd),
           }}
         />
       </head>
-      <body suppressHydrationWarning className={`${dmSans.variable} ${dmSerif.variable} font-sans bg-[#EDF2F7] text-[#0B1F3A] antialiased selection:bg-teal-100 selection:text-teal-950`}>
-        <NextIntlClientProvider locale={locale} messages={messages}>
+      <body
+        suppressHydrationWarning
+        className={`${dmSans.variable} ${dmSerif.variable} font-sans bg-[#EDF2F7] text-[#0B1F3A] antialiased selection:bg-teal-100 selection:text-teal-950`}
+      >
+        <GoogleAnalytics />
+        <NextIntlClientProvider locale={currentLocale} messages={messages}>
           <AuthProvider>
-            <ClientAppLayout>
-              {children}
-            </ClientAppLayout>
+            <ClientAppLayout>{children}</ClientAppLayout>
           </AuthProvider>
         </NextIntlClientProvider>
       </body>

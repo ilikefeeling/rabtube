@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { ArrowLeft, ArrowRight, CheckCircle2, GraduationCap, ShieldCheck, Stethoscope } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
+import { trackEvent } from '@/lib/analytics';
 
 function LoginContent() {
   const searchParams = useSearchParams();
@@ -126,6 +127,7 @@ function LoginContent() {
                 <button
                   type="button"
                   onClick={() => {
+                    trackEvent('login_start', { method: 'kakao', locale });
                     window.location.href = '/api/auth/kakao/login';
                   }}
                   className="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl font-bold text-sm sm:text-[15px] transition-opacity hover:opacity-95 active:scale-[0.99] cursor-pointer shadow-sm"
